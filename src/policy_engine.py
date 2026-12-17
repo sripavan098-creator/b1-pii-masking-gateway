@@ -2,14 +2,45 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from typing import Any
 
 
 class PolicyEngine:
-    """Evaluates (role, purpose, column, sensitivity) -> masking action."""
+    """Evaluates (role, purpose, column, sensitivity) + blast-radius / purpose-drift guard."""
 
     def __init__(self, policy: dict[str, Any]):
         self.policy = policy
+        self._query_counts: dict[str, int] = defaultdict(int)
+
+    def check_blast_radius_and_drift(
+        self,
+        session_user: str,
+        role: str,
+        purpose: str,
+        columns: list[str],
+        row_count: int,
+    ) -> tuple[str, list[str]]:
+        """Return (effective_role, policy_reasons); downgrades Support -> Analyst on drift/spike."""
+        if role == "Admin":
+            return role, []
+        self._query_counts[session_user] += 1
+        br = self.policy.get("blast_radius", {})
+        max_q = int(br.get("max_queries_per_session", 20))
+        max_r = int(br.get("max_rows_per_query_non_admin", 50))
+        restricted = {c.lower() for c in br.get("purpose_restricted_columns", [])}
+        reasons: list[str] = []
+
+        if self._query_counts[session_user] > max_q:
+            reasons.append("BLAST_RADIUS_QUERY_SPIKE")
+        if row_count > max_r:
+            reasons.append("BLAST_RADIUS_BULK_ROWS")
+        if role == "Support" and purpose == "general" and any(c.lower() in restricted for c in columns):
+            reasons.append("PURPOSE_DRIFT_NO_TICKET_CONTEXT")
+
+        if reasons:
+            return "Analyst", reasons
+        return role, []
 
     def decide_action(
         self,
