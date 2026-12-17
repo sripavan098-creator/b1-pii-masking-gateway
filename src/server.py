@@ -20,21 +20,29 @@ from scanner import scan_database  # noqa: E402
 
 _HTML = """<!doctype html>
 <html><head><meta charset="utf-8"><title>Saffron Bank — B1 PII Masking Gateway</title>
-<style>body{font-family:system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem}
+<style>body{font-family:system-ui,sans-serif;max-width:1050px;margin:1.5rem auto;padding:0 1rem}
 textarea,select{width:100%;padding:.5rem;margin:.25rem 0}button{padding:.5rem 1rem;margin-top:.5rem}
-pre{background:#f4f4f4;padding:1rem;border-radius:6px;overflow:auto}</style></head>
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem}
+pre{background:#f4f4f4;padding:.8rem;border-radius:6px;overflow:auto;font-size:.82rem}</style></head>
 <body><h2>Saffron Bank — Pre-Inference Role-Aware PII Gateway</h2>
 <label>User / Role:</label>
 <select id="u"><option>admin_anita</option><option selected>support_ravi</option><option>analyst_kavya</option></select>
+<label>Purpose:</label>
+<select id="p"><option value="ticket_support">Active Support Ticket</option><option value="general">General / Ad-Hoc (Triggers Drift Guard)</option></select>
 <label>Read-Only SQL Query:</label>
-<textarea id="sql" rows="3">SELECT c.customer_id, c.cust_nm, c.mob_no, k.pan_no, k.aadhaar_no, a.curr_bal FROM customers c JOIN kyc_records k ON c.customer_id=k.customer_id JOIN accounts a ON c.customer_id=a.customer_id LIMIT 5</textarea>
+<textarea id="sql" rows="3">SELECT c.customer_id, c.cust_nm, c.mob_no, k.pan_no, k.aadhaar_no, a.curr_bal FROM customers c JOIN kyc_records k ON c.customer_id=k.customer_id JOIN accounts a ON c.customer_id=a.customer_id LIMIT 3</textarea>
 <button onclick="runQ()">Execute Masked Query</button>
-<pre id="out"></pre>
+<div class="grid">
+  <div><h4>Role-Scoped Output + Policy Reasons</h4><pre id="out"></pre></div>
+  <div><h4>Exact Pre-Inference Prompt Context (Zero Raw PII)</h4><pre id="prompt"></pre></div>
+</div>
 <script>
 async function runQ(){
   const r = await fetch('/api/query',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({user:document.getElementById('u').value,sql:document.getElementById('sql').value})});
-  document.getElementById('out').textContent = JSON.stringify(await r.json(), null, 2);
+    body:JSON.stringify({user:document.getElementById('u').value,purpose:document.getElementById('p').value,sql:document.getElementById('sql').value})});
+  const d = await r.json();
+  document.getElementById('out').textContent = JSON.stringify(d, null, 2);
+  document.getElementById('prompt').textContent = JSON.stringify({role:d.role, records:d.rows}, null, 2);
 }
 </script></body></html>"""
 
@@ -64,7 +72,7 @@ def run_server(db_path: Path, users_csv: Path | None, port: int = 8086) -> None:
             length = int(self.headers.get("Content-Length", 0))
             payload = json.loads(self.rfile.read(length).decode("utf-8"))
             try:
-                res = gw.execute_query(db, payload["user"], payload["sql"])
+                res = gw.execute_query(db, payload["user"], payload["sql"], purpose=payload.get("purpose", "ticket_support"))
                 self.send_response(200)
             except Exception as exc:
                 res = {"error": str(exc)}
