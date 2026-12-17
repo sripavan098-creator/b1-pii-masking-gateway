@@ -1,0 +1,71 @@
+{
+  "token_ttl_seconds": 60,
+  "roles": {
+    "Admin": {
+      "default_action": "raw",
+      "free_text_masking": false,
+      "column_overrides": {}
+    },
+    "Support": {
+      "default_action": "raw",
+      "free_text_masking": true,
+      "tier_actions": {
+        "PII_HIGH": "partial",
+        "PII_MODERATE": "partial",
+        "FINANCIAL_CONFIDENTIAL": "partial"
+      },
+      "column_overrides": {
+        "ssn": "redact",
+        "aadhaar_no": "partial_aadhaar",
+        "pan_no": "partial_pan",
+        "card_no": "partial_card",
+        "account_no": "partial_account",
+        "linked_acct": "partial_account",
+        "mob_no": "partial_phone",
+        "alt_mob": "partial_phone",
+        "us_phone": "partial_phone",
+        "emailid": "partial_email",
+        "dob_dt": "redact",
+        "kyc_meta": "redact",
+        "curr_bal": "raw",
+        "cust_nm": "raw",
+        "name_on_card": "raw"
+      }
+    },
+    "Analyst": {
+      "default_action": "raw",
+      "free_text_masking": true,
+      "tier_actions": {
+        "PII_HIGH": "redact",
+        "PII_MODERATE": "tokenize",
+        "FINANCIAL_CONFIDENTIAL": "bucket"
+      },
+      "column_overrides": {
+        "ssn": "redact",
+        "aadhaar_no": "redact",
+        "pan_no": "redact",
+        "card_no": "hash",
+        "account_no": "hash",
+        "linked_acct": "hash",
+        "cust_nm": "tokenize",
+        "name_on_card": "tokenize",
+        "mob_no": "redact",
+        "alt_mob": "redact",
+        "us_phone": "redact",
+        "emailid": "redact",
+        "addr_line1": "redact",
+        "addr_line2": "redact",
+        "us_addr": "redact",
+        "pita_nm": "redact",
+        "nominee_nm": "redact",
+        "dob_dt": "year_only",
+        "kyc_meta": "redact",
+        "curr_bal": "bucket",
+        "declared_income_inr": "bucket",
+        "sanctioned_amt_inr": "bucket",
+        "credit_limit": "bucket",
+        "outstanding_amt": "bucket"
+      }
+    }
+  }
+}
