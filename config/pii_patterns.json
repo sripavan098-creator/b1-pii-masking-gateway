@@ -122,18 +122,6 @@
       "kyc_meta",
       "narration",
       "metadata_json"
-      "pan_no", "aadhaar_no", "ssn", "card_no", "dob_dt", "kyc_meta",
-      "us_addr", "addr_line1", "addr_line2", "pita_nm", "nominee_nm"
-    ],
-    "PII_MODERATE": [
-      "cust_nm", "name_on_card", "mob_no", "alt_mob", "emailid", "us_phone",
-      "us_zip", "pincode", "branch_phone", "branch_email", "ticket_text",
-      "notes", "remarks", "extra_info", "counterparty", "narration", "employer_nm"
-    ],
-    "FINANCIAL_CONFIDENTIAL": [
-      "account_no", "linked_acct", "curr_bal", "od_limit_inr", "credit_limit",
-      "outstanding_amt", "amount_inr", "bal_after", "declared_income_inr",
-      "sanctioned_amt_inr", "credit_score", "ref_no", "rrn"
     ]
   }
 }

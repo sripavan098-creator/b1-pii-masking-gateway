@@ -93,6 +93,10 @@ def test_server_side_auth_rejects_unauthenticated_and_role_override() -> None:
     assert r_probe.status_code == 403
     assert "FILTER_PROBE_BLOCKED" in r_probe.json()["detail"]["reason_code"]
 
+    r_verify = client.get("/api/audit/verify")
+    assert r_verify.status_code == 200
+    assert r_verify.json()["chain_valid"] is True
+
 
 def test_collision_free_scoped_token_vault_over_5500_rows() -> None:
     vault = ScopedTokenVault(ttl_seconds=60)

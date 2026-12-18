@@ -138,6 +138,12 @@ def get_audit(limit: int = 30) -> dict[str, Any]:
     return {"chain_valid": ok, "total_entries": count, "entries": gateway.audit.read_recent(limit=limit)}
 
 
+@app.get("/api/audit/verify")
+def verify_audit() -> dict[str, Any]:
+    ok, count = gateway.audit.verify_chain()
+    return {"chain_valid": ok, "entries_verified": count}
+
+
 @app.get("/api/vault/stats")
 def vault_stats() -> dict[str, int]:
     return gateway.vault.stats()
