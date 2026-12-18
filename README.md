@@ -145,7 +145,7 @@ B1_PG_DSN="dbname=saffron_bank" .venv/bin/uvicorn b1gate.app:app --port 8000
 | `POST /api/lineage` | Public | Interactive AST column-lineage graph & 4-role policy actions |
 | `POST /api/threats/simulate` | `Bearer` / `X-API-Key` | 5 controlled adversarial scenarios (`alias_bypass`, `metadata_probe`, `where_inference`, `role_escalation`, `dml_mutation`) |
 | `GET /api/integrity` / `POST /api/integrity/baseline` / `POST /api/integrity/tamper-demo` | Public / `Admin` | 9-table SHA-256 verification, baseline capture, and non-destructive 1-byte tamper drill |
-| `GET /api/audit` / `GET /api/audit/verify` | Public | Recent audit entries + tamper-evident hash-chain verification |
+| `GET /api/audit` / `GET /api/audit/verify` / `GET /api/vault/stats` | `Admin`+`Auditor` | Recent audit entries + tamper-evident hash-chain verification. Gated: the feed names the actor, role, backend and reason code of every blocked probe, which is a free oracle for timing the next attempt |
 | `GET /api/policies` / `GET /api/policies/history` / `POST /api/policies/test` / `POST /api/policies/rollback` / `POST /api/policies/reload` | `Admin` / `Auditor` | Policy inspection, dry-run rule testing, version history, rollback, and hot-reload |
 | `POST /api/dr/backup` / `GET /api/dr/status` / `POST /api/dr/verify` | `Admin` / `Auditor` | Online SQLite backup + isolated restore & `PRAGMA integrity_check` verification |
 | `GET /api/notifications` / `POST /api/notifications/ack` | Authenticated / `Admin`+`Auditor` | Real audit-derived security alerts & acknowledgement |
@@ -162,7 +162,12 @@ B1_PG_DSN="dbname=saffron_bank" .venv/bin/uvicorn b1gate.app:app --port 8000
 B1_PG_DSN="dbname=saffron_bank" .venv/bin/pytest -q
 ```
 
-**63 automated tests** pass offline across `tests/`:
+**227 automated tests**, all offline (no network, no API key). 208 pass on a sqlite-only
+checkout; the other 19 need `B1_PG_DSN` / `B1_MYSQL_DSN` and run in CI, which brings
+`b1gate` to **90.8% line coverage** (83.7% without a database server).
+
+- `tests/test_api_endpoints.py`: every HTTP route through `TestClient` — auth (passcode, MFA, lockout, demo switch), `/api/audit` + `/api/vault/stats` gating, scan, query/journey/compare/export, threat arena, policy twist + history, tamper drill.
+- `tests/test_offline_paths.py`: masking actions and partial-mask shapes, token vault TTL/purge, integrity baseline drift, the hosted LLM client against a real TLS server (and its stub fallback), self-test reporting on a broken chain.
 - `tests/test_b1gate_security.py`: AST alias/slice/concat/`UNION` lineage, misnamed `col_7` & `extra_info`, `403` metadata/`WHERE` probes, `401`/`403` auth & role-override checks, 5,500-row collision-free token vault, SQLite vs. PostgreSQL parity.
 - `tests/test_enterprise_hardening.py`: Token revocation, RFC 6238 TOTP MFA, failed-login lockout, rate limiter, pagination, permission-gated CSV export, policy versioning/rollback, DR backup/restore verification, diagnostics, real notifications, access request workflow, and compliance evidence.
 - `tests/test_signature_features.py`: 4-role login, analytics overview, 6-stage journey, interactive lineage, threat simulation arena, non-destructive tamper drill, and security intelligence.
