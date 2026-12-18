@@ -7,7 +7,7 @@ This file is for the evaluator. It is not the project README (that is `README.md
 ```bash
 python -m pip install -r requirements.txt
 
-python cli.py selftest      # 26 end-to-end checks, exit code 0 only if all pass
+python cli.py selftest      # 27 end-to-end checks, exit code 0 only if all pass
 python -m pytest -q         # 64 passed, 2 skipped
 ```
 
@@ -54,7 +54,7 @@ No database server, API key or network access is required.
 from live code paths:
 
 - `TEST_REPORT.md` — totals per module, environment, skipped tests and why
-- `SECURITY_VERIFICATION.md` — 26 checks with expected vs observed values
+- `SECURITY_VERIFICATION.md` — 27 checks with expected vs observed values
 - `DATA_PROFILE.md` — per-table row counts, SHA-256 prefixes, 120-column tag catalog
 - `selftest.json`, `pytest-junit.xml` — machine-readable results
 

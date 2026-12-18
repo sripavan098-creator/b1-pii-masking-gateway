@@ -202,6 +202,34 @@ def run_selftest(gateway: B1Gateway, backend_name: str = "sqlite") -> dict[str, 
     record("audit.chain", "valid", lambda: ("valid" if ok else "broken", ok))
     record("audit.entries", "> 0", lambda: (str(count), count > 0))
 
+    def truncation_probe() -> tuple[str, bool]:
+        """Delete the newest entry from a copy of the log: the seal must notice."""
+        import shutil
+        import tempfile
+
+        from .audit import HashChainedAuditLog
+
+        source = gateway.audit.log_path
+        if not source.exists() or count < 2:
+            return "skipped", False
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / source.name
+            shutil.copy2(source, copy)
+            seal = source.with_name(source.name + ".seal")
+            if seal.exists():
+                shutil.copy2(seal, copy.with_name(copy.name + ".seal"))
+            key = source.parent / ".audit_seal_key"
+            if key.exists():
+                shutil.copy2(key, Path(tmp) / key.name)
+            intact_ok, _ = HashChainedAuditLog(copy).verify_chain()
+            lines = copy.read_text(encoding="utf-8").splitlines(True)
+            copy.write_text("".join(lines[:-1]), encoding="utf-8")
+            cut_ok, _ = HashChainedAuditLog(copy).verify_chain()
+        detected = intact_ok and not cut_ok
+        return f"intact={intact_ok} truncated={cut_ok}", detected
+
+    record("audit.truncation", "intact=True truncated=False", truncation_probe)
+
     # --- live policy twist (in memory, never rewrites the packaged config) -------------------
     policy_file = Path(gateway.config_dir) / "masking_policy.json"
     before = policy_file.read_bytes()

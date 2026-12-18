@@ -411,7 +411,13 @@ def get_audit(
 @app.get("/api/audit/verify")
 def verify_audit() -> dict[str, Any]:
     ok, count = gateway.audit.verify_chain()
-    return {"chain_valid": ok, "entries_verified": count}
+    seal = gateway.audit.seal_status()
+    return {
+        "chain_valid": ok,
+        "entries_verified": count,
+        "truncation_protected": seal["protected"] and seal["matches"],
+        "sealed_entries": seal["entries"],
+    }
 
 
 @app.get("/api/vault/stats")

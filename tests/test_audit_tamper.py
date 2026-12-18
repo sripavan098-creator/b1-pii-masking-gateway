@@ -121,3 +121,76 @@ def test_verify_endpoint_reports_a_broken_chain(gw: B1Gateway, monkeypatch: pyte
     monkeypatch.setattr("b1gate.app.gateway", gw)
     body = TestClient(app).get("/api/audit/verify").json()
     assert body["chain_valid"] is False
+
+
+# --- truncation: the seal catches what the chain alone cannot -----------------------------
+
+
+def test_deleting_the_newest_entry_is_detected(gw: B1Gateway) -> None:
+    _records(gw)
+    log = _log(gw)
+    lines = Path(log.log_path).read_text(encoding="utf-8").splitlines(True)
+    Path(log.log_path).write_text("".join(lines[:-1]), encoding="utf-8")
+
+    ok, index = log.verify_chain()
+    assert ok is False
+    assert index == len(lines) - 1
+
+
+def test_appending_a_forged_entry_is_detected(gw: B1Gateway) -> None:
+    records = _records(gw)
+    forged = dict(records[-1], actor="attacker")
+    with Path(_log(gw).log_path).open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(forged) + "\n")
+
+    ok, _ = _log(gw).verify_chain()
+    assert ok is False
+
+
+def test_rewriting_the_seal_without_the_key_is_detected(gw: B1Gateway) -> None:
+    log = _log(gw)
+    seal_path = Path(str(log.log_path) + ".seal")
+    seal = json.loads(seal_path.read_text(encoding="utf-8"))
+    seal["file_entries"] = 1
+    seal_path.write_text(json.dumps(seal), encoding="utf-8")
+
+    ok, _ = log.verify_chain()
+    assert ok is False
+    assert log.seal_status()["matches"] is False
+
+
+def test_seal_reports_what_it_covers(gw: B1Gateway) -> None:
+    records = _records(gw)
+    status = _log(gw).seal_status()
+    assert status["protected"] is True
+    assert status["matches"] is True
+    assert status["entries"] == len(records)
+
+
+def test_a_log_without_a_seal_still_verifies(gw: B1Gateway) -> None:
+    log = _log(gw)
+    _records(gw)
+    Path(str(log.log_path) + ".seal").unlink()
+
+    ok, count = log.verify_chain()
+    assert ok is True and count > 0
+    assert log.seal_status()["protected"] is False
+
+
+def test_verify_endpoint_reports_truncation_protection(gw: B1Gateway, monkeypatch: pytest.MonkeyPatch) -> None:
+    from fastapi.testclient import TestClient
+
+    from b1gate.app import app
+
+    _records(gw)
+    monkeypatch.setattr("b1gate.app.gateway", gw)
+    client = TestClient(app)
+    body = client.get("/api/audit/verify").json()
+    assert body["chain_valid"] is True
+    assert body["truncation_protected"] is True
+
+    log = _log(gw)
+    lines = Path(log.log_path).read_text(encoding="utf-8").splitlines(True)
+    Path(log.log_path).write_text("".join(lines[:-1]), encoding="utf-8")
+    body = client.get("/api/audit/verify").json()
+    assert body["chain_valid"] is False
