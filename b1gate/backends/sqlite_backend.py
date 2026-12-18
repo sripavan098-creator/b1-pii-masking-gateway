@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+import time
 from pathlib import Path
 from typing import Any
 
@@ -23,14 +24,21 @@ class SQLiteBackend(DatabaseBackend):
         conn.execute("PRAGMA query_only = ON;")
         return conn
 
-    def execute_select(self, sql: str) -> tuple[list[str], list[dict[str, Any]]]:
+    def execute_select(self, sql: str, timeout_seconds: float = 5.0) -> tuple[list[str], list[dict[str, Any]]]:
         conn = self._connect_readonly()
+        deadline = time.monotonic() + timeout_seconds
+
+        def _progress() -> int:
+            return 1 if time.monotonic() > deadline else 0
+
+        conn.set_progress_handler(_progress, 5000)
         try:
             cur = conn.execute(sql)
             columns = [d[0] for d in cur.description] if cur.description else []
             rows = [{c: normalize_cell(r[i]) for i, c in enumerate(columns)} for r in cur.fetchall()]
             return columns, rows
         finally:
+            conn.set_progress_handler(None, 0)
             conn.close()
 
     def get_schema_map(self) -> dict[str, list[str]]:

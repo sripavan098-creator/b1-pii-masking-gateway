@@ -33,3 +33,29 @@ def test_mysql_backend_dsn_parsing() -> None:
     assert mb._conn_kwargs["host"] == "127.0.0.1"
     assert mb._conn_kwargs["database"] == "saffron_bank"
     assert mb._conn_kwargs["charset"] == "utf8mb4"
+
+
+def test_all_three_backends_accessible_in_gateway() -> None:
+    from fastapi.testclient import TestClient
+    from b1gate.app import app
+
+    client = TestClient(app)
+    health = client.get("/api/health").json()
+    assert set(health["backends"]) == {"sqlite", "postgres", "mysql"}
+
+    tok = client.post("/api/auth/login", json={"role": "Support"}).json()["token"]
+    for backend, sql in (
+        ("sqlite", 'SELECT "CARD_REF", "CARD_NO" FROM cards LIMIT 2;'),
+        ("postgres", 'SELECT "CARD_REF", "CARD_NO" FROM cards LIMIT 2;'),
+        ("mysql", "SELECT `CARD_REF`, `CARD_NO` FROM cards LIMIT 2;"),
+    ):
+        resp = client.post(
+            "/api/query",
+            headers={"Authorization": f"Bearer {tok}"},
+            json={"sql": sql, "backend": backend},
+        )
+        assert resp.status_code == 200, f"{backend} failed: {resp.text}"
+        body = resp.json()
+        assert body["backend"] == backend
+        assert body["row_count"] == 2
+        assert body["column_metadata"]["CARD_NO"]["policy_action"] == "PARTIAL"

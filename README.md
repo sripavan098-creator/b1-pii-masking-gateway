@@ -1,17 +1,20 @@
 # b1gate — Saffron Bank Zero-Trust PII Masking Gateway (`BFSI-01`)
 
-> **TL;DR for Reviewers:** `b1gate` is a **deterministic, zero-trust SQL data boundary** for **Saffron Bank** (9 tables, 129,260 rows) across **SQLite**, **PostgreSQL**, and **MySQL**. Core PII tagging, AST column-lineage enforcement, and role-based masking are **100% rule-based and offline** (`sqlglot` + regex + local NER). The optional agentic AI layer runs under a **capped `agent` role** (never `Admin`), defaults to an **offline deterministic stub** (`B1_AI_PROVIDER=stub`), and never receives raw PII.
+> **TL;DR for Reviewers:** `b1gate` is a **deterministic, zero-trust SQL data boundary** for **Saffron Bank** (9 tables) across **SQLite**, **PostgreSQL**, and **MySQL**. Core PII tagging, AST column-lineage enforcement, and role-based masking are **100% rule-based and offline** (`sqlglot` + regex + local NER). The optional agentic AI layer runs under a **capped `agent` role** (never `Admin`), defaults to an **offline deterministic stub** (`B1_AI_PROVIDER=stub`), and never receives raw PII.
+>
+> **Live Render Deployment:** `https://b1gate.onrender.com` (SQLite + managed PostgreSQL `b1gate-db` + MySQL dialect adapter).
 
 ---
 
 ## 1. Problem Statement & Core Guarantee
 
-Financial teams (`Admin`, `Support`, `Analyst`) query the same interconnected customer database (`customers`, `kyc_records`, `international_customers`, `accounts`, `cards`, `transactions`, `support_tickets`, `loan_applications`, `branches`). Copying or mutating production tables is unsafe, and naive output-column masking fails when queries rename (`AS x`), slice (`substr()`), concatenate (`||`), nest, or `UNION` protected columns.
+Financial teams (`Admin`, `Support`, `Analyst`, `Auditor`) query the same interconnected customer database (`customers`, `kyc_records`, `international_customers`, `accounts`, `cards`, `transactions`, `support_tickets`, `loan_applications`, `branches`). Copying or mutating production tables is unsafe, and naive output-column masking fails when queries rename (`AS x`), slice (`substr()`), concatenate (`||`), nest, or `UNION` protected columns.
 
 `b1gate` guarantees:
-1. **Zero Data Mutation:** Read-only SQLite (`mode=ro`, `PRAGMA query_only=ON`), PostgreSQL (`readonly=True`), and MySQL (`SET SESSION TRANSACTION READ ONLY`) connections + streaming SHA-256 table checksums before/after queries.
+1. **Zero Data Mutation:** Read-only SQLite (`mode=ro`, `PRAGMA query_only=ON`, 5s `progress_handler` timeout), PostgreSQL (`readonly=True`), and MySQL (`SET SESSION TRANSACTION READ ONLY`) connections + streaming SHA-256 table checksums before/after queries.
 2. **AST Column-Lineage Enforcement:** Every projected expression inherits the strictest sensitivity tag from all ancestor `(table, column)` sources.
-3. **Zero Raw PII in Prompts or Logs:** Hash-chained JSONL audit trail (`prev_hash -> entry_hash`) and `PromptScrubber` ensure no raw PII ever appears in logs or LLM prompts.
+3. **Zero Raw PII in Prompts, Exports, or Logs:** Hash-chained JSONL audit trail (`prev_hash -> entry_hash`), `PromptScrubber`, and outbound leak sweep ensure no raw PII leaks.
+4. **4-Role Server-Side Auth & Hardening:** Signed HMAC-SHA256 `b1.<payload>.<sig>` tokens with `jti` revocation (`/api/auth/logout`, `/api/auth/revoke`), optional RFC 6238 TOTP MFA (`B1_MFA_SECRET_*`), failed-login lockout, and sliding-window API rate limiting.
 
 ---
 
@@ -20,19 +23,26 @@ Financial teams (`Admin`, `Support`, `Analyst`) query the same interconnected cu
 ```text
 b1-pii-masking-gateway/
 ├── b1gate/
-│   ├── app.py                   # FastAPI server (restricted CORS, input limits, Role Switcher UI)
-│   ├── auth.py                  # Server-side identity & role resolver (env API keys + HMAC tokens)
+│   ├── app.py                   # FastAPI server, rate-limiter & security headers, 35+ endpoints
+│   ├── auth.py                  # Server-side identity, HMAC tokens, jti revocation, TOTP MFA, lockout
+│   ├── security.py              # Thread-safe SlidingWindowRateLimiter
 │   ├── lineage.py               # sqlglot AST parser: SELECT/UNION allowlist, lineage, probe guard
 │   ├── scanner.py               # Schema + sample auto-scanner (120 cols) + LocalNER integration
 │   ├── ner.py                   # Lightweight deterministic NER (PERSON, ADDRESS) for free text
 │   ├── crypto.py                # Keyed HMAC-SHA256, 96-bit scoped RAM TokenVault, partial/bucket/scrub
 │   ├── audit.py                 # Tamper-evident hash-chained JSONL audit log (zero raw PII)
-│   ├── gateway.py               # Zero-trust orchestrator + burst & purpose-drift guard
+│   ├── integrity.py             # 9-table SHA-256 Digital Integrity Vault + non-destructive tamper drill
+│   ├── policy_history.py        # Policy version snapshots & rollback for masking_policy.json
+│   ├── backup.py                # Online SQLite backup & isolated restore verification
+│   ├── enterprise.py            # Real audit notifications, access request workflow, compliance evidence
+│   ├── bootstrap.py             # Auto-bootstrap 9-table schema in SQLite and empty PostgreSQL DBs
+│   ├── gateway.py               # Zero-trust orchestrator, pagination, history, burst & purpose-drift guard
 │   ├── backends/
 │   │   ├── base.py              # Approved 9-table list, dialect normalization, streaming SHA-256
-│   │   ├── sqlite_backend.py    # Read-only SQLite URI backend
+│   │   ├── sqlite_backend.py    # Read-only SQLite URI backend with query timeout
 │   │   ├── postgres_backend.py  # Read-only PostgreSQL backend (quoted "CARD_REF", JSONB, Decimal)
-│   │   └── mysql_backend.py     # Read-only MySQL 8.0 backend (utf8mb4)
+│   │   ├── mysql_backend.py     # Read-only MySQL 8.0 backend (utf8mb4)
+│   │   └── dialect_adapter.py   # Zero-config sqlglot Postgres/MySQL dialect adapter when external DSN absent
 │   └── ai/
 │       ├── llm_client.py        # LLMClient interface (offline DeterministicStubLLM + opt-in hosted)
 │       ├── prompt_guard.py      # PromptScrubber blocking raw PII from leaving trust boundary
@@ -40,51 +50,32 @@ b1-pii-masking-gateway/
 │       └── audit_analyst.py     # Statistical anomaly detector over the audit hash chain
 ├── config/
 │   ├── pii_patterns.json        # Synthetic-aware regexes (0000 PAN, Verhoeff-fail Aadhaar, 900-999 SSN)
-│   ├── masking_policy.json      # Role/tag/column policies + burst/purpose security rules (hot-reloadable)
+│   ├── masking_policy.json      # Role/tag/column policies + burst/purpose rules (hot-reloadable)
 │   └── users.json               # Server-side actor/role mappings (keys read from env vars)
-├── static/index.html            # Side-by-side Role Switcher UI, Integrity Proof, Audit Trail, Scanner, Copilot
-├── tests/                       # 46 automated tests (AST lineage, auth, NER, AI, 129k Postgres parity)
+├── static/index.html            # 4-Role Login Portal, Main Dashboard Bridge, SQL & Data Analysis, 6 Signature Features
+├── tests/                       # 60 automated tests (security, signature features, AI/NER, 3-backend parity)
 ├── cli.py                       # Headless CLI (scan, query, compare, copilot, twist, integrity, verify-audit)
 ├── postman_collection.json      # Importable Postman v2.1 API suite
 ├── .env.example                 # Template env configuration (no committed secrets)
-├── pyproject.toml               # Package metadata
-└── requirements.txt             # Python dependencies
+├── pyproject.toml               # Package metadata & Vercel FastAPI entrypoint
+└── requirements.txt             # Python dependencies (including gunicorn, psycopg2-binary, PyMySQL, sqlglot)
 ```
 
 ---
 
-## 3. Architecture & Request Flow
+## 3. Role Policy Matrix
 
-```mermaid
-flowchart LR
-    Caller["User / Client"] --> Auth["b1gate/auth.py\nServer-Side Role Resolution"]
-    Auth --> AST["b1gate/lineage.py\nsqlglot AST + Lineage + Probe Guard"]
-    AST -->|"403 BLOCK (PRAGMA / WHERE probe)"| Audit["b1gate/audit.py\nHash-Chained JSONL"]
-    AST -->|"SELECT / UNION"| DB["Read-Only Backend\nSQLite / PostgreSQL / MySQL"]
-    DB --> Scan["b1gate/scanner.py + ner.py\nLineage Tag + Synthetic Patterns + NER"]
-    Scan --> Mask["b1gate/crypto.py\nHMAC / Scoped Token / Partial / Scrub"]
-    Mask --> Sweep["Outbound Leak Sweep"]
-    Sweep --> Audit
-    Sweep --> Out["Masked Response + Reason Badges"]
-```
-
-### Role Policy Matrix
-
-| Sensitivity Tag | `Admin` | `Support` | `Analyst` | `agent` (Capped AI Role) |
-| :--- | :--- | :--- | :--- | :--- |
-| **`PII_HIGH`** (`pan_no`, `aadhaar_no`, `ssn`, `CARD_NO`, `col_7`) | `ALLOW` | `REDACT` (`CARD_NO`: `PARTIAL`) | `TOKENIZE` (`TOK_...`) | `REDACT` |
-| **`PII_MODERATE`** (`cust_nm`, `mob_no`, `emailid`, `us_addr`) | `ALLOW` | `PARTIAL` (`******1234`) | `REDACT` | `REDACT` |
-| **`FINANCIAL_CONFIDENTIAL`** (`curr_bal`, `CREDIT_LIMIT`, `declared_income_inr`) | `ALLOW` | `REDACT` | `BUCKET` (`100K - 500K`) | `REDACT` |
-| **`JOIN_KEY`** (`customer_id`, `account_no`, `LINKED_ACCT`) | `ALLOW` | `PARTIAL` / `ALLOW` | `HASH` (Keyed `HMAC-SHA256`) | `TOKENIZE` |
-| **`FREE_TEXT`** (`ticket_text`, `notes`, `remarks`, `extra_info`, `kyc_meta`) | `ALLOW` | `FREE_TEXT_SCRUB` (+ NER) | `FREE_TEXT_SCRUB` (+ NER) | `FREE_TEXT_SCRUB` (+ NER) |
+| Sensitivity Tag | `Admin` | `Support` | `Analyst` | `Auditor` | `agent` (Capped AI Role) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **`PII_HIGH`** (`pan_no`, `aadhaar_no`, `ssn`, `CARD_NO`, `col_7`) | `ALLOW` | `REDACT` (`CARD_NO`: `PARTIAL`) | `TOKENIZE` (`TOK_...`) | `REDACT` | `REDACT` |
+| **`PII_MODERATE`** (`cust_nm`, `mob_no`, `emailid`, `us_addr`) | `ALLOW` | `PARTIAL` (`******1234`) | `REDACT` | `REDACT` | `REDACT` |
+| **`FINANCIAL_CONFIDENTIAL`** (`curr_bal`, `CREDIT_LIMIT`, `declared_income_inr`) | `ALLOW` | `REDACT` | `BUCKET` (`100K - 500K`) | `REDACT` | `REDACT` |
+| **`JOIN_KEY`** (`customer_id`, `account_no`, `LINKED_ACCT`) | `ALLOW` | `PARTIAL` / `ALLOW` | `HASH` (Keyed `HMAC-SHA256`) | `HASH` | `TOKENIZE` |
+| **`FREE_TEXT`** (`ticket_text`, `notes`, `remarks`, `extra_info`, `kyc_meta`) | `ALLOW` | `FREE_TEXT_SCRUB` (+ NER) | `FREE_TEXT_SCRUB` (+ NER) | `REDACT` | `FREE_TEXT_SCRUB` (+ NER) |
 
 ---
 
-## 4. Setup & Running
-
-### Prerequisites & Environment
-
-1. Copy `.env.example` to `.env` and configure secrets/backends (all committed demo secrets were revoked and moved to env vars):
+## 4. Setup, Environment & Database Configuration
 
 ```bash
 cp .env.example .env
@@ -93,45 +84,22 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-2. Key environment variables:
-   - `B1_DB_PATH`: Path to SQLite DB (default `./data/saffron_bank.db`)
-   - `B1_PG_DSN`: Optional PostgreSQL DSN (e.g. `dbname=saffron_bank`)
-   - `B1_MYSQL_DSN`: Optional MySQL DSN (e.g. `mysql://user:pass@127.0.0.1:3306/saffron_bank`)
-   - `B1_AUTH_SECRET`, `B1_HMAC_PEPPER`, `B1_KEY_*`: Server-side signing/pepper/API keys (ephemeral CSPRNG fallback in memory if unset in local dev)
-   - `B1_CORS_ORIGINS`: Comma-separated allowed origins
-   - `B1_AI_PROVIDER`: `stub` (default, offline) or `hosted` (opt-in with `B1_AI_API_KEY` and `B1_AI_MODEL`)
+Key environment variables (never commit `.env` or real secrets):
+- `B1_DB_PATH`: Path to SQLite DB (default `./data/saffron_bank.db`, auto-bootstrapped if absent).
+- `B1_PG_DSN` / `SAFFRON_PG_DSN` / `DATABASE_URL`: PostgreSQL DSN. If the target PostgreSQL database is empty, `ensure_postgres_db()` automatically creates all 9 tables and seeds synthetic records. If no external PostgreSQL DSN is reachable, `SQLiteDialectAdapter` (`mode: embedded_dialect_adapter`) maintains dialect parity.
+- `B1_MYSQL_DSN` / `MYSQL_URL`: Optional MySQL 8.0 DSN (`mysql://user:pass@host:3306/saffron_bank`). Falls back to `SQLiteDialectAdapter` (`mode: embedded_dialect_adapter`) when no external MySQL server is configured.
+- `B1_AUTH_SECRET`, `B1_HMAC_PEPPER`, `B1_KEY_*`, `B1_PASSCODE_*`, `B1_MFA_SECRET_*`: Server-side signing/pepper/API/passcode/TOTP secrets.
+- `B1_RATE_LIMIT_MAX` / `B1_RATE_LIMIT_WINDOW`: Per-endpoint sliding-window rate limit (default `240` req / `60s`).
+- `B1_AI_PROVIDER`: `stub` (default, offline) or `hosted`.
 
-### Option A: Browser Demo UI
-
+### Run Locally
 ```bash
 B1_PG_DSN="dbname=saffron_bank" .venv/bin/uvicorn b1gate.app:app --port 8000
 ```
-Open `http://127.0.0.1:8000` for:
-- **Side-by-Side Role Switcher** (`Admin` vs `Support` vs `Analyst` on identical SQL, including AST alias/slice/concat and `403` probe traps)
-- **9-Table DB Integrity Proof** (row counts + SHA-256 checksums)
-- **Live Tamper-Evident Audit Trail** (`prev_hash -> entry_hash`, zero raw PII)
-- **Auto-Tagging Catalog** (`GET /api/scan`, 120 columns)
-- **Agentic Gateway Copilot** (capped `agent` role + `agent_trace` + `AuditAnalyst`)
 
-### Option B: Headless CLI & Postman (No Browser Required)
-
-```bash
-# Auto-scan all 9 tables (120 columns)
-.venv/bin/python cli.py scan --backend sqlite
-
-# Compare all 3 roles on quoted UPPER-CASE PostgreSQL/SQLite identifiers
-.venv/bin/python cli.py compare --sql 'SELECT "CARD_REF", "CARD_NO", "CREDIT_LIMIT" FROM cards LIMIT 3;'
-
-# Run keyless agentic Copilot (self-heals a blocked WHERE probe)
-.venv/bin/python cli.py copilot --question "Search where pan is ABCDE0000F" --role Support
-
-# Verify table checksums and audit hash chain
-.venv/bin/python cli.py integrity
-.venv/bin/python cli.py verify-audit
-.venv/bin/python cli.py audit-summary
-```
-
-You can also import `postman_collection.json` into Postman.
+### Render Production Command
+- **Build:** `pip install -r requirements.txt`
+- **Start:** `gunicorn b1gate.app:app -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:$PORT`
 
 ---
 
@@ -139,39 +107,57 @@ You can also import `postman_collection.json` into Postman.
 
 | Method & Path | Auth | Description |
 | :--- | :--- | :--- |
-| `GET /api/health` | Public | Engine status & active backends |
-| `GET /api/scan` | Public | Auto-tag all 9 tables from schema metadata, samples, and NER |
-| `POST /api/query` | `Bearer` / `X-API-Key` | Execute read-only SQL under server-resolved role (`401`/`403` on probe or role override) |
-| `POST /api/compare` | Tokens / Keys | Run same SQL across `Admin`, `Support`, `Analyst` with before/after DB checksums |
-| `GET /api/integrity` | Public | 9-table row counts + SHA-256 checksums |
-| `GET /api/audit` | Public | Recent audit entries + hash-chain status |
-| `GET /api/audit/verify` | Public | Verify full tamper-evident hash chain |
-| `POST /api/policies/reload` | `Admin` | Hot-reload `config/*.json` without downtime |
-| `POST /api/twist/apply` | `Admin` | Live policy override twist + hot-reload |
-| `POST /api/ai/copilot` | `Bearer` / `X-API-Key` | Keyless agentic Copilot (capped `agent` role + self-heal + UI re-run) |
-| `POST /api/ai/twist/propose` | `Admin` | Propose JSON policy diff + flag weakening changes |
-| `POST /api/ai/twist/apply` | `Admin` | Apply approved twist (`confirm_weaken=True` required if weakening) |
-| `GET /api/ai/audit-summary` | Public | Statistical `AuditAnalyst` summary of blocks, bursts, and probes |
+| `GET /api/health` | Public | Engine status, active backends, and `backend_modes` (`native` vs `embedded_dialect_adapter`) |
+| `POST /api/auth/login` | Passcode/MFA/Demo | Issues signed `b1.<payload>.<sig>` token for `Admin`, `Support`, `Analyst`, or `Auditor` |
+| `POST /api/auth/logout` | `Bearer` / `X-API-Key` | Revokes caller's `jti` token immediately and logs logout |
+| `GET /api/auth/sessions` / `POST /api/auth/revoke` | `Admin` | List active sessions & revoke tokens |
+| `GET /api/analytics/overview` | Authenticated | Role-scoped sensitivity counts, 9-table counts, and role tasks |
+| `GET /api/scan` | Public | Auto-tag all 9 tables (`120` columns) from schema metadata, samples, and NER |
+| `POST /api/query` | `Bearer` / `X-API-Key` | Execute read-only SQL with AST lineage, pagination (`page`, `page_size`), timeout & audit |
+| `GET /api/query/history` | Authenticated | Caller-scoped (or all for `Admin`) recent query execution history |
+| `POST /api/export` | `Admin`/`Analyst`/`Auditor` | Permission-gated masked CSV/JSON export (`403` for `Support`) |
+| `POST /api/compare` | Tokens / Keys | Run same SQL across all 4 roles with before/after DB checksums |
+| `POST /api/journey` | `Bearer` / `X-API-Key` | 6-stage Live Data Protection Journey trace with per-stage latency |
+| `POST /api/lineage` | Public | Interactive AST column-lineage graph & 4-role policy actions |
+| `POST /api/threats/simulate` | `Bearer` / `X-API-Key` | 5 controlled adversarial scenarios (`alias_bypass`, `metadata_probe`, `where_inference`, `role_escalation`, `dml_mutation`) |
+| `GET /api/integrity` / `POST /api/integrity/baseline` / `POST /api/integrity/tamper-demo` | Public / `Admin` | 9-table SHA-256 verification, baseline capture, and non-destructive 1-byte tamper drill |
+| `GET /api/audit` / `GET /api/audit/verify` | Public | Recent audit entries + tamper-evident hash-chain verification |
+| `GET /api/policies` / `GET /api/policies/history` / `POST /api/policies/test` / `POST /api/policies/rollback` / `POST /api/policies/reload` | `Admin` / `Auditor` | Policy inspection, dry-run rule testing, version history, rollback, and hot-reload |
+| `POST /api/dr/backup` / `GET /api/dr/status` / `POST /api/dr/verify` | `Admin` / `Auditor` | Online SQLite backup + isolated restore & `PRAGMA integrity_check` verification |
+| `GET /api/notifications` / `POST /api/notifications/ack` | Authenticated / `Admin`+`Auditor` | Real audit-derived security alerts & acknowledgement |
+| `GET /api/access/requests` / `POST /api/access/requests` / `POST /api/access/requests/{id}/decide` | Authenticated / `Admin` | Temporary elevated access request & approval workflow |
+| `GET /api/diagnostics` / `GET /api/compliance/evidence` | Authenticated / `Admin`+`Auditor` | Live backend latency/connectivity diagnostics & ISO 27001 / SOC 2 / PCI DSS technical evidence |
+| `POST /api/ai/copilot` / `GET /api/ai/intelligence` | Authenticated / Public | Keyless Agentic Copilot (capped `agent` role + self-heal) & aggregated security brief |
 
 ---
 
-## 6. Verification & Test Suite (No AI Key Required)
+## 6. Verification & Test Suite
 
 ```bash
-B1_PG_DSN="dbname=saffron_bank" .venv/bin/pytest -v
+B1_PG_DSN="dbname=saffron_bank" .venv/bin/pytest -q
 ```
 
-**46 automated tests** pass offline with zero external AI keys:
-- `tests/test_b1gate_security.py`: AST alias/slice/concat/`UNION` lineage, misnamed `col_7` & `extra_info`, `403` metadata/`WHERE` probes, `401`/`403` auth & role-override checks, 5,500-row collision-free token vault, **129,260-row** SQLite vs. PostgreSQL parity across all 9 tables.
-- `tests/test_ai_and_ner.py`: Full `LocalNER` (`PERSON`, `ADDRESS`), zero-PII `PromptScrubber`, capped-`agent` Copilot, multi-step `agent_self_heal_retry`, `PolicyTwistCopilot` weakening confirmation, `AuditAnalyst`.
-- `tests/test_sql_guard.py`, `tests/test_synthetic_pii.py`, `tests/test_masking_roles.py`, `tests/test_security_controls.py`, `tests/test_backend_parity.py`.
+**60 automated tests** pass offline across `tests/`:
+- `tests/test_b1gate_security.py`: AST alias/slice/concat/`UNION` lineage, misnamed `col_7` & `extra_info`, `403` metadata/`WHERE` probes, `401`/`403` auth & role-override checks, 5,500-row collision-free token vault, SQLite vs. PostgreSQL parity.
+- `tests/test_enterprise_hardening.py`: Token revocation, RFC 6238 TOTP MFA, failed-login lockout, rate limiter, pagination, permission-gated CSV export, policy versioning/rollback, DR backup/restore verification, diagnostics, real notifications, access request workflow, and compliance evidence.
+- `tests/test_signature_features.py`: 4-role login, analytics overview, 6-stage journey, interactive lineage, threat simulation arena, non-destructive tamper drill, and security intelligence.
+- `tests/test_ai_and_ner.py`, `tests/test_backend_parity.py`, `tests/test_sql_guard.py`, `tests/test_synthetic_pii.py`, `tests/test_masking_roles.py`, `tests/test_security_controls.py`.
 
 ---
 
-## 7. AI Usage, Open-Source Licences & Originality
+## 7. Repeatable Hackathon Demo Sequence (Live URL)
 
-- **Runtime AI:** Deterministic `DeterministicStubLLM` is active by default (`B1_AI_PROVIDER=stub`). Hosted models are strictly opt-in (`B1_AI_PROVIDER=hosted` + `B1_AI_API_KEY`). `LocalNER` uses deterministic context rules with zero external model downloads.
-- **Development Coding Assistants:** Google Antigravity (Gemini) was used during development for scaffolding, refactoring, test generation, and debugging; all code was reviewed and verified via the automated test suite.
-- **Open-Source Libraries & Licences:** `FastAPI` (MIT), `Uvicorn` (BSD-3-Clause), `sqlglot` (MIT), `PyMySQL` (MIT), `psycopg2-binary` (LGPL-3.0), `pytest` (MIT), `httpx` (BSD-3-Clause).
-- **Originality Statement:** All code in `b1gate/`, `config/`, `static/`, `tests/`, `cli.py`, and `postman_collection.json` was created specifically for ZENITH ’26 BFSI-01; no code was taken from past projects or other teams.
-- **Limitations:** Live MySQL 8.0 parity requires a running MySQL server configured via `B1_MYSQL_DSN`; `LocalNER` targets English/Hinglish context-cued person names and street/city addresses rather than arbitrary unformatted prose.
+1. Open `https://b1gate.onrender.com` and sign in via **Lead Security Admin (Separate Demo Mode)** (`admin_anita`).
+2. Switch backend dropdown to **POSTGRES** (`b1gate-db`) and run the **Cards (`"CARD_NO"` & `"CUSTOMER_ID"`)** preset across all 4 roles (`Admin`, `Support`, `Analyst`, `Auditor`) to show live role-specific masking.
+3. Click **Trace Journey** (`Protection Journey`) and **Analyze Query Lineage** (`Data Lineage`) to show AST ancestor tracking.
+4. Click **Twist: Redact card_no** and re-run to demonstrate hot-reloadable policy updates in 2 seconds, then click **Reset: Partial card_no**.
+5. In **Threat Arena**, trigger **WHERE Point-Probing** and **Forged JWT Role Spoof** (`HTTP 403`), then inspect **Audit Trail** (`Zero Raw PII`) and **Digital Integrity Vault** (**Tamper Drill** + **Re-Verify**).
+6. Click **Switch Role** → sign in as **Support** or **Analyst** to prove non-Admin sessions are strictly scoped to their own role and cannot access Admin demo controls.
+
+---
+
+## 8. Known Limitations
+
+- Managed MySQL (`B1_MYSQL_DSN`) is not hosted on the free Render tier; when `B1_MYSQL_DSN` is unset, `mysql` operates via `SQLiteDialectAdapter` (`mode: embedded_dialect_adapter`) for dialect transpilation parity.
+- `compliance/evidence` produces technical control evidence from live gateway telemetry and does not constitute formal ISO 27001, SOC 2, or PCI DSS certification.
+- On serverless deployments (Vercel `/tmp`), audit logs and integrity baselines are ephemeral per instance.

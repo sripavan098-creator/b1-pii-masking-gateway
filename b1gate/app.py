@@ -2,28 +2,36 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import os
 import time
 from pathlib import Path
 from typing import Any, Optional
 
-from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .ai.audit_analyst import AuditAnalyst
 from .ai.copilot import GatewayCopilot, PolicyTwistCopilot
+from .audit import HashChainedAuditLog
 from .auth import AuthenticationError
+from .backends.dialect_adapter import SQLiteDialectAdapter
 from .backends.mysql_backend import MySQLBackend
 from .backends.postgres_backend import PostgresBackend
 from .backends.sqlite_backend import SQLiteBackend
-from .bootstrap import ensure_sqlite_db
+from .backup import BackupManager
+from .bootstrap import ensure_postgres_db, ensure_sqlite_db
+from .enterprise import AccessRequestWorkflow, NotificationCenter, build_compliance_evidence
 from .gateway import B1Gateway, PolicyDeniedError
 from .integrity import IntegrityMonitor
 from .lineage import analyze_query
+from .policy_history import PolicyVersionStore
+from .security import SlidingWindowRateLimiter
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 BASE_DIR = PACKAGE_DIR.parent
@@ -39,18 +47,30 @@ def _build_backends() -> dict[str, Any]:
     backends: dict[str, Any] = {}
     ensure_sqlite_db(DB_PATH)
     backends["sqlite"] = SQLiteBackend(DB_PATH)
-    pg_dsn = os.environ.get("B1_PG_DSN") or os.environ.get("SAFFRON_PG_DSN")
+
+    pg_dsn = os.environ.get("B1_PG_DSN") or os.environ.get("SAFFRON_PG_DSN") or os.environ.get("DATABASE_URL")
     if pg_dsn:
         try:
-            backends["postgres"] = PostgresBackend(pg_dsn)
+            ensure_postgres_db(pg_dsn)
+            pg = PostgresBackend(pg_dsn)
+            pg.execute_select("SELECT 1;")
+            backends["postgres"] = pg
         except Exception:
             pass
-    mysql_dsn = os.environ.get("B1_MYSQL_DSN")
+    if "postgres" not in backends:
+        backends["postgres"] = SQLiteDialectAdapter(name="postgres", dialect="postgres", db_path=DB_PATH)
+
+    mysql_dsn = os.environ.get("B1_MYSQL_DSN") or os.environ.get("MYSQL_URL")
     if mysql_dsn:
         try:
-            backends["mysql"] = MySQLBackend(mysql_dsn)
+            my = MySQLBackend(mysql_dsn)
+            my.execute_select("SELECT 1;")
+            backends["mysql"] = my
         except Exception:
             pass
+    if "mysql" not in backends:
+        backends["mysql"] = SQLiteDialectAdapter(name="mysql", dialect="mysql", db_path=DB_PATH)
+
     return backends
 
 
@@ -63,8 +83,42 @@ gateway_copilot = GatewayCopilot(gateway)
 twist_copilot = PolicyTwistCopilot(gateway)
 audit_analyst = AuditAnalyst(gateway.audit)
 integrity_monitor = IntegrityMonitor()
+policy_versions = PolicyVersionStore(
+    CONFIG_DIR / "masking_policy.json",
+    _DEFAULT_WRITABLE_DIR / "logs" / "policy_versions",
+)
+backup_manager = BackupManager(DB_PATH, _DEFAULT_WRITABLE_DIR / "data" / "backups")
+notification_center = NotificationCenter(gateway.audit)
+access_requests = AccessRequestWorkflow()
+rate_limiter = SlidingWindowRateLimiter(
+    max_requests=int(os.environ.get("B1_RATE_LIMIT_MAX", "240")),
+    window_seconds=int(os.environ.get("B1_RATE_LIMIT_WINDOW", "60")),
+)
 
 app = FastAPI(title="b1gate — Saffron Bank Zero-Trust PII Masking Gateway", debug=False)
+
+
+@app.middleware("http")
+async def security_and_rate_limit_middleware(request: Request, call_next: Any) -> Any:
+    client_ip = request.client.host if request.client else "unknown"
+    if request.url.path.startswith("/api/"):
+        allowed, remaining = rate_limiter.allow(f"{client_ip}:{request.url.path}")
+        if not allowed:
+            return JSONResponse(
+                status_code=429,
+                content={"detail": {"error": "Rate limit exceeded", "reason_code": "RATE_LIMIT_EXCEEDED"}},
+            )
+    else:
+        remaining = rate_limiter.max_requests
+
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-RateLimit-Remaining"] = str(remaining)
+    return response
 
 allowed_origins = [
     o.strip()
@@ -91,6 +145,14 @@ class QueryRequest(BaseModel):
     backend: str = Field(default="sqlite", max_length=32)
     purpose: Optional[str] = Field(default=None, max_length=64)
     claimed_role: Optional[str] = Field(default=None, max_length=32)
+    page: int = Field(default=1, ge=1, le=1000)
+    page_size: int = Field(default=100, ge=1, le=500)
+
+
+class ExportRequest(BaseModel):
+    sql: str = Field(..., min_length=1, max_length=4000)
+    backend: str = Field(default="sqlite", max_length=32)
+    format: str = Field(default="csv", pattern="^(csv|json)$")
 
 
 class CompareRequest(BaseModel):
@@ -143,6 +205,36 @@ class ThreatSimulateRequest(BaseModel):
 class LoginRequest(BaseModel):
     role: str = Field(..., min_length=1, max_length=32)
     passcode: Optional[str] = Field(default=None, max_length=64)
+    mfa_code: Optional[str] = Field(default=None, max_length=16)
+
+
+class RevokeRequest(BaseModel):
+    jti: str = Field(..., min_length=4, max_length=128)
+
+
+class PolicyTestRequest(BaseModel):
+    role: str = Field(..., min_length=1, max_length=32)
+    table: str = Field(..., min_length=1, max_length=64)
+    column: str = Field(..., min_length=1, max_length=64)
+    sensitivity_tag: str = Field(default="PII_HIGH", max_length=32)
+
+
+class PolicyRollbackRequest(BaseModel):
+    version_id: str = Field(..., min_length=1, max_length=64)
+
+
+class NotificationAckRequest(BaseModel):
+    alert_id: str = Field(..., min_length=1, max_length=64)
+
+
+class AccessRequestCreate(BaseModel):
+    target_table: str = Field(..., min_length=1, max_length=64)
+    purpose: str = Field(..., min_length=3, max_length=200)
+    duration_minutes: int = Field(default=30, ge=5, le=240)
+
+
+class AccessRequestDecision(BaseModel):
+    approve: bool
 
 
 @app.get("/")
@@ -152,7 +244,12 @@ def index() -> FileResponse:
 
 @app.get("/api/health")
 def health() -> dict[str, Any]:
-    return {"status": "ok", "backends": list(gateway.backends.keys()), "engine": "b1gate-ast"}
+    return {
+        "status": "ok",
+        "backends": list(gateway.backends.keys()),
+        "backend_modes": {k: getattr(v, "mode", "native") for k, v in gateway.backends.items()},
+        "engine": "b1gate-ast",
+    }
 
 
 @app.get("/api/demo/sessions")
@@ -200,6 +297,8 @@ def run_query(
             sql=req.sql,
             backend_name=req.backend,
             purpose=req.purpose,
+            page=req.page,
+            page_size=req.page_size,
         )
         return res.to_dict()
     except PolicyDeniedError as exc:
@@ -317,8 +416,9 @@ def apply_live_twist(
     cfg["roles"]["Support"].setdefault("column_overrides", {})[req.column] = req.action
     with policy_path.open("w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=2)
+    ver = policy_versions.snapshot(actor=caller.actor, reason=f"twist:Support.{req.column}={req.action}")
     info = gateway.reload_policies()
-    return {"twist_applied": True, "column": req.column, "action": req.action, **info}
+    return {"twist_applied": True, "column": req.column, "action": req.action, "version": ver, **info}
 
 
 @app.post("/api/ai/copilot")
@@ -683,14 +783,69 @@ _LOGIN_ACTORS = {
 def auth_login(req: LoginRequest) -> dict[str, Any]:
     if req.role not in _LOGIN_ACTORS:
         raise HTTPException(status_code=400, detail={"error": "Unsupported role", "reason_code": "INVALID_ROLE"})
+    actor, title = _LOGIN_ACTORS[req.role]
+    if gateway.auth.check_lockout(actor):
+        gateway.audit.log_event(
+            actor=actor,
+            role=req.role,
+            backend="auth",
+            column="session",
+            lineage_tags=["auth.login"],
+            sensitivity_tag="RESTRICTED",
+            action="BLOCK",
+            reason_code="AUTH_LOCKED_OUT",
+            query_digest="AUTH",
+        )
+        raise HTTPException(status_code=429, detail={"error": "Account temporarily locked due to failed attempts", "reason_code": "AUTH_LOCKED_OUT"})
+
     env_pass = os.environ.get(f"B1_PASSCODE_{req.role.upper()}")
     if env_pass and req.passcode != env_pass:
+        locked = gateway.auth.record_failed_login(actor)
+        gateway.audit.log_event(
+            actor=actor,
+            role=req.role,
+            backend="auth",
+            column="session",
+            lineage_tags=["auth.login"],
+            sensitivity_tag="RESTRICTED",
+            action="BLOCK",
+            reason_code="AUTH_LOCKED_OUT" if locked else "AUTH_INVALID_CREDENTIALS",
+            query_digest="AUTH",
+        )
         raise HTTPException(status_code=401, detail={"error": "Invalid role passcode", "reason_code": "AUTH_INVALID_CREDENTIALS"})
+
+    mfa_secret = os.environ.get(f"B1_MFA_SECRET_{req.role.upper()}")
+    if mfa_secret and not gateway.auth.verify_totp_code(mfa_secret, req.mfa_code or ""):
+        gateway.auth.record_failed_login(actor)
+        gateway.audit.log_event(
+            actor=actor,
+            role=req.role,
+            backend="auth",
+            column="mfa",
+            lineage_tags=["auth.mfa"],
+            sensitivity_tag="RESTRICTED",
+            action="BLOCK",
+            reason_code="AUTH_MFA_FAILED",
+            query_digest="AUTH",
+        )
+        raise HTTPException(status_code=401, detail={"error": "Valid 6-digit MFA code required", "reason_code": "AUTH_MFA_FAILED"})
+
     if not env_pass and os.environ.get("B1_ENABLE_DEMO_UI", "1") != "1":
         raise HTTPException(status_code=403, detail={"error": "Demo login disabled", "reason_code": "DEMO_DISABLED"})
 
-    actor, title = _LOGIN_ACTORS[req.role]
+    gateway.auth.clear_failed_logins(actor)
     token = gateway.auth.issue_signed_token(actor, req.role, ttl_seconds=1800)
+    gateway.audit.log_event(
+        actor=actor,
+        role=req.role,
+        backend="auth",
+        column="session",
+        lineage_tags=["auth.login"],
+        sensitivity_tag="PUBLIC",
+        action="ALLOW",
+        reason_code="LOGIN_SUCCESS",
+        query_digest="AUTH",
+    )
     return {
         "token": token,
         "actor": actor,
@@ -698,7 +853,131 @@ def auth_login(req: LoginRequest) -> dict[str, Any]:
         "title": title,
         "tenant_id": "saffron_in",
         "is_admin": req.role == "Admin",
+        "mfa_enforced": bool(mfa_secret),
     }
+
+
+@app.post("/api/auth/logout")
+def auth_logout(
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    try:
+        caller = gateway.auth.authenticate(authorization=authorization, api_key=x_api_key)
+    except AuthenticationError as exc:
+        raise HTTPException(status_code=401, detail={"error": str(exc), "reason_code": exc.reason_code})
+    revoked = gateway.auth.revoke_token(caller.jti) if caller.jti else False
+    gateway.audit.log_event(
+        actor=caller.actor,
+        role=caller.role,
+        backend="auth",
+        column="session",
+        lineage_tags=["auth.logout"],
+        sensitivity_tag="PUBLIC",
+        action="ALLOW",
+        reason_code="LOGOUT_REVOKED" if revoked else "LOGOUT",
+        query_digest="AUTH",
+    )
+    return {"logged_out": True, "revoked": revoked, "actor": caller.actor}
+
+
+@app.get("/api/auth/sessions")
+def auth_sessions(
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    try:
+        caller = gateway.auth.authenticate(authorization=authorization, api_key=x_api_key)
+    except AuthenticationError as exc:
+        raise HTTPException(status_code=401, detail={"error": str(exc), "reason_code": exc.reason_code})
+    if caller.role != "Admin":
+        raise HTTPException(status_code=403, detail={"error": "Admin role required", "reason_code": "ROLE_REQUIRED"})
+    return {"sessions": gateway.auth.list_sessions()}
+
+
+@app.post("/api/auth/revoke")
+def auth_revoke(
+    req: RevokeRequest,
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    try:
+        caller = gateway.auth.authenticate(authorization=authorization, api_key=x_api_key)
+    except AuthenticationError as exc:
+        raise HTTPException(status_code=401, detail={"error": str(exc), "reason_code": exc.reason_code})
+    if caller.role != "Admin":
+        raise HTTPException(status_code=403, detail={"error": "Admin role required", "reason_code": "ROLE_REQUIRED"})
+    ok = gateway.auth.revoke_token(req.jti)
+    gateway.audit.log_event(
+        actor=caller.actor,
+        role=caller.role,
+        backend="auth",
+        column="session",
+        lineage_tags=["auth.revoke"],
+        sensitivity_tag="RESTRICTED",
+        action="ALLOW" if ok else "BLOCK",
+        reason_code="TOKEN_REVOKED" if ok else "REVOKE_NOT_FOUND",
+        query_digest="AUTH",
+    )
+    return {"revoked": ok, "jti": req.jti}
+
+
+@app.get("/api/query/history")
+def query_history(
+    limit: int = Query(default=30, ge=1, le=100),
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    try:
+        caller = gateway.auth.authenticate(authorization=authorization, api_key=x_api_key)
+    except AuthenticationError as exc:
+        raise HTTPException(status_code=401, detail={"error": str(exc), "reason_code": exc.reason_code})
+    actor_filter = None if caller.role == "Admin" else caller.actor
+    return {"history": gateway.recent_query_history(actor=actor_filter, limit=limit)}
+
+
+@app.post("/api/export")
+def safe_export(
+    req: ExportRequest,
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> Any:
+    try:
+        caller = gateway.auth.authenticate(authorization=authorization, api_key=x_api_key)
+    except AuthenticationError as exc:
+        raise HTTPException(status_code=401, detail={"error": str(exc), "reason_code": exc.reason_code})
+    if caller.role not in {"Admin", "Analyst", "Auditor"}:
+        gateway.audit.log_event(
+            actor=caller.actor,
+            role=caller.role,
+            backend=req.backend,
+            column="*",
+            lineage_tags=["export"],
+            sensitivity_tag="RESTRICTED",
+            action="BLOCK",
+            reason_code="EXPORT_ROLE_DENIED",
+            query_digest="EXPORT",
+        )
+        raise HTTPException(status_code=403, detail={"error": "Export not permitted for this role", "reason_code": "EXPORT_ROLE_DENIED"})
+
+    try:
+        res = gateway.execute_query(caller=caller, sql=req.sql, backend_name=req.backend, page=1, page_size=500)
+    except PolicyDeniedError as exc:
+        raise HTTPException(status_code=403, detail={"error": str(exc), "reason_code": exc.reason_code})
+
+    if req.format == "json":
+        return {"role": caller.role, "query_digest": res.query_digest, "row_count": res.row_count, "rows": res.rows}
+
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=res.columns)
+    writer.writeheader()
+    for row in res.rows:
+        writer.writerow({k: ("" if row.get(k) is None else str(row.get(k))) for k in res.columns})
+    return Response(
+        content=buf.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="b1gate_{caller.role.lower()}_{res.query_digest}.csv"'},
+    )
 
 
 @app.get("/api/analytics/overview")
@@ -766,3 +1045,257 @@ def analytics_overview(
         "role_counts": role_counts,
         "tasks": role_tasks_map.get(caller.role, role_tasks_map["Analyst"]),
     }
+
+
+def _require_auth(authorization: Optional[str], x_api_key: Optional[str], allowed_roles: set[str] | None = None) -> Any:
+    try:
+        caller = gateway.auth.authenticate(authorization=authorization, api_key=x_api_key)
+    except AuthenticationError as exc:
+        raise HTTPException(status_code=401, detail={"error": str(exc), "reason_code": exc.reason_code})
+    if allowed_roles and caller.role not in allowed_roles:
+        raise HTTPException(status_code=403, detail={"error": f"Role must be one of {sorted(allowed_roles)}", "reason_code": "ROLE_REQUIRED"})
+    return caller
+
+
+@app.get("/api/policies")
+def get_policies(authorization: Optional[str] = Header(default=None), x_api_key: Optional[str] = Header(default=None)) -> dict[str, Any]:
+    _require_auth(authorization, x_api_key, {"Admin", "Auditor"})
+    with (CONFIG_DIR / "masking_policy.json").open("r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+@app.get("/api/policies/history")
+def get_policy_history(authorization: Optional[str] = Header(default=None), x_api_key: Optional[str] = Header(default=None)) -> dict[str, Any]:
+    _require_auth(authorization, x_api_key, {"Admin", "Auditor"})
+    return {"versions": policy_versions.list_versions()}
+
+
+@app.post("/api/policies/test")
+def test_policy_rule(
+    req: PolicyTestRequest,
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    _require_auth(authorization, x_api_key, {"Admin", "Auditor"})
+    action, reason = gateway.scanner.resolve_action(
+        role=req.role,
+        ancestors={(req.table.lower(), req.column.lower())},
+        output_col=req.column.lower(),
+        sensitivity_tag=req.sensitivity_tag,
+    )
+    return {"role": req.role, "table": req.table, "column": req.column, "sensitivity_tag": req.sensitivity_tag, "action": action, "reason_code": reason}
+
+
+@app.post("/api/policies/rollback")
+def rollback_policy(
+    req: PolicyRollbackRequest,
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    caller = _require_auth(authorization, x_api_key, {"Admin"})
+    try:
+        res = policy_versions.rollback(req.version_id, actor=caller.actor)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail={"error": str(exc), "reason_code": "VERSION_NOT_FOUND"})
+    info = gateway.reload_policies()
+    gateway.audit.log_event(
+        actor=caller.actor,
+        role=caller.role,
+        backend="policy",
+        column="masking_policy.json",
+        lineage_tags=["policy.rollback"],
+        sensitivity_tag="RESTRICTED",
+        action="ALLOW",
+        reason_code=f"POLICY_ROLLBACK:{req.version_id}",
+        query_digest="POLICY",
+    )
+    return {**res, **info}
+
+
+@app.post("/api/dr/backup")
+def create_dr_backup(authorization: Optional[str] = Header(default=None), x_api_key: Optional[str] = Header(default=None)) -> dict[str, Any]:
+    caller = _require_auth(authorization, x_api_key, {"Admin"})
+    rec = backup_manager.create_backup(actor=caller.actor)
+    gateway.audit.log_event(
+        actor=caller.actor,
+        role=caller.role,
+        backend="sqlite",
+        column="*",
+        lineage_tags=["dr.backup"],
+        sensitivity_tag="RESTRICTED",
+        action="ALLOW",
+        reason_code="DR_BACKUP_CREATED",
+        query_digest=rec["sha256"][:16],
+    )
+    return rec
+
+
+@app.get("/api/dr/status")
+def dr_status(authorization: Optional[str] = Header(default=None), x_api_key: Optional[str] = Header(default=None)) -> dict[str, Any]:
+    _require_auth(authorization, x_api_key, {"Admin", "Auditor"})
+    return backup_manager.status()
+
+
+@app.post("/api/dr/verify")
+def verify_dr_backup(
+    backup_id: Optional[str] = None,
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    caller = _require_auth(authorization, x_api_key, {"Admin", "Auditor"})
+    try:
+        res = backup_manager.verify_restore(backup_id=backup_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail={"error": str(exc), "reason_code": "BACKUP_NOT_FOUND"})
+    gateway.audit.log_event(
+        actor=caller.actor,
+        role=caller.role,
+        backend="sqlite",
+        column="*",
+        lineage_tags=["dr.verify"],
+        sensitivity_tag="RESTRICTED",
+        action="ALLOW",
+        reason_code=f"DR_VERIFY:{res['status']}",
+        query_digest=res["backup_id"][:16],
+    )
+    return res
+
+
+@app.get("/api/diagnostics")
+def system_diagnostics(authorization: Optional[str] = Header(default=None), x_api_key: Optional[str] = Header(default=None)) -> dict[str, Any]:
+    _require_auth(authorization, x_api_key)
+    backend_health: dict[str, Any] = {}
+    for name, be in gateway.backends.items():
+        t0 = time.perf_counter()
+        try:
+            _, rows = be.execute_select("SELECT 1 AS ok;")
+            backend_health[name] = {
+                "connected": bool(rows),
+                "mode": getattr(be, "mode", "native"),
+                "latency_ms": round((time.perf_counter() - t0) * 1000, 2),
+            }
+        except Exception as exc:
+            backend_health[name] = {"connected": False, "error": type(exc).__name__}
+
+    ok, audit_count = gateway.audit.verify_chain()
+    return {
+        "status": "ok",
+        "backends": backend_health,
+        "audit_chain_valid": ok,
+        "audit_entries": audit_count,
+        "vault_stats": gateway.vault.stats(),
+        "rate_limiter": {"max_requests": rate_limiter.max_requests, "window_seconds": rate_limiter.window_seconds, "blocked_count": rate_limiter.blocked_count},
+        "dr_readiness": backup_manager.status()["readiness"],
+    }
+
+
+@app.get("/api/notifications")
+def list_notifications(
+    limit: int = Query(default=50, ge=1, le=200),
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    _require_auth(authorization, x_api_key)
+    return notification_center.list_alerts(limit=limit)
+
+
+@app.post("/api/notifications/ack")
+def ack_notification(
+    req: NotificationAckRequest,
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    caller = _require_auth(authorization, x_api_key, {"Admin", "Auditor"})
+    return notification_center.acknowledge(req.alert_id, actor=caller.actor)
+
+
+@app.get("/api/access/requests")
+def list_access_requests(authorization: Optional[str] = Header(default=None), x_api_key: Optional[str] = Header(default=None)) -> dict[str, Any]:
+    caller = _require_auth(authorization, x_api_key)
+    actor_filter = None if caller.role == "Admin" else caller.actor
+    return {"requests": access_requests.list_requests(actor=actor_filter)}
+
+
+@app.post("/api/access/requests")
+def submit_access_request(
+    req: AccessRequestCreate,
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    caller = _require_auth(authorization, x_api_key)
+    rec = access_requests.create_request(
+        actor=caller.actor,
+        role=caller.role,
+        target_table=req.target_table,
+        purpose=req.purpose,
+        duration_minutes=req.duration_minutes,
+    )
+    gateway.audit.log_event(
+        actor=caller.actor,
+        role=caller.role,
+        backend="rbac",
+        column=req.target_table,
+        lineage_tags=["access.request"],
+        sensitivity_tag="RESTRICTED",
+        action="ALLOW",
+        reason_code="ACCESS_REQUEST_SUBMITTED",
+        query_digest=rec["request_id"],
+    )
+    return rec
+
+
+@app.post("/api/access/requests/{request_id}/decide")
+def decide_access_request(
+    request_id: str,
+    req: AccessRequestDecision,
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    caller = _require_auth(authorization, x_api_key, {"Admin"})
+    try:
+        rec = access_requests.decide(request_id, admin_actor=caller.actor, approve=req.approve)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail={"error": str(exc), "reason_code": "REQUEST_NOT_FOUND"})
+    gateway.audit.log_event(
+        actor=caller.actor,
+        role=caller.role,
+        backend="rbac",
+        column=rec["target_table"],
+        lineage_tags=["access.decision"],
+        sensitivity_tag="RESTRICTED",
+        action="ALLOW" if req.approve else "BLOCK",
+        reason_code="ACCESS_REQUEST_APPROVED" if req.approve else "ACCESS_REQUEST_REJECTED",
+        query_digest=request_id,
+    )
+    return rec
+
+
+@app.get("/api/admin/privileged-sessions")
+def privileged_sessions(authorization: Optional[str] = Header(default=None), x_api_key: Optional[str] = Header(default=None)) -> dict[str, Any]:
+    _require_auth(authorization, x_api_key, {"Admin"})
+    admin_events = [e for e in gateway.audit.read_recent(limit=200) if e.get("role") == "Admin"]
+    return {
+        "active_sessions": gateway.auth.list_sessions(),
+        "recent_admin_actions": admin_events[:50],
+    }
+
+
+@app.get("/api/compliance/evidence")
+def compliance_evidence(
+    backend: str = "sqlite",
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    _require_auth(authorization, x_api_key, {"Admin", "Auditor"})
+    if backend not in gateway.backends:
+        raise HTTPException(status_code=404, detail=f"Backend '{backend}' not found")
+    chain_ok, audit_count = gateway.audit.verify_chain()
+    integ = integrity_monitor.verify(gateway.backends[backend])
+    cols = len(gateway.scanner.scan_backend(gateway.backends[backend], sample_limit=10))
+    return build_compliance_evidence(
+        chain_valid=chain_ok,
+        audit_count=audit_count,
+        integrity_status=integ["status"],
+        backup_status=backup_manager.status(),
+        columns_scanned=cols,
+    )
