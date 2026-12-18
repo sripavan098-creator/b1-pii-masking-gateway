@@ -85,3 +85,23 @@ def test_security_intelligence_endpoint() -> None:
     assert "audit_chain_valid" in body
     assert "vault_stats" in body
     assert body["integrity_status"] == "INTEGRITY VERIFIED"
+
+
+def test_auth_login_4_roles_and_analytics_overview() -> None:
+    for role, expected_admin in (("Admin", True), ("Support", False), ("Analyst", False), ("Auditor", False)):
+        login_resp = client.post("/api/auth/login", json={"role": role})
+        assert login_resp.status_code == 200
+        sess = login_resp.json()
+        assert sess["role"] == role
+        assert sess["is_admin"] is expected_admin
+        assert sess["token"].startswith("b1.")
+
+        ov_resp = client.get("/api/analytics/overview?backend=sqlite", headers={"Authorization": f"Bearer {sess['token']}"})
+        assert ov_resp.status_code == 200
+        ov = ov_resp.json()
+        assert ov["role"] == role
+        assert len(ov["tables"]) == 9
+        assert len(ov["tasks"]) >= 3
+
+    bad = client.post("/api/auth/login", json={"role": "SuperHacker"})
+    assert bad.status_code == 400

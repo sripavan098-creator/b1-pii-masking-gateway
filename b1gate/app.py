@@ -140,6 +140,11 @@ class ThreatSimulateRequest(BaseModel):
     backend: str = Field(default="sqlite", max_length=32)
 
 
+class LoginRequest(BaseModel):
+    role: str = Field(..., min_length=1, max_length=32)
+    passcode: Optional[str] = Field(default=None, max_length=64)
+
+
 @app.get("/")
 def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
@@ -663,4 +668,101 @@ def security_intelligence(backend: str = "sqlite") -> dict[str, Any]:
         "vault_stats": vault,
         "integrity_status": integrity_state["status"] if integrity_state else "UNKNOWN",
         "integrity_history": integrity_monitor.history()[:6],
+    }
+
+
+_LOGIN_ACTORS = {
+    "Admin": ("admin_anita", "Lead Security Admin"),
+    "Support": ("support_ravi", "Customer Support Agent"),
+    "Analyst": ("analyst_kavya", "Data & Risk Analyst"),
+    "Auditor": ("auditor_meera", "Compliance & DPO Auditor"),
+}
+
+
+@app.post("/api/auth/login")
+def auth_login(req: LoginRequest) -> dict[str, Any]:
+    if req.role not in _LOGIN_ACTORS:
+        raise HTTPException(status_code=400, detail={"error": "Unsupported role", "reason_code": "INVALID_ROLE"})
+    env_pass = os.environ.get(f"B1_PASSCODE_{req.role.upper()}")
+    if env_pass and req.passcode != env_pass:
+        raise HTTPException(status_code=401, detail={"error": "Invalid role passcode", "reason_code": "AUTH_INVALID_CREDENTIALS"})
+    if not env_pass and os.environ.get("B1_ENABLE_DEMO_UI", "1") != "1":
+        raise HTTPException(status_code=403, detail={"error": "Demo login disabled", "reason_code": "DEMO_DISABLED"})
+
+    actor, title = _LOGIN_ACTORS[req.role]
+    token = gateway.auth.issue_signed_token(actor, req.role, ttl_seconds=1800)
+    return {
+        "token": token,
+        "actor": actor,
+        "role": req.role,
+        "title": title,
+        "tenant_id": "saffron_in",
+        "is_admin": req.role == "Admin",
+    }
+
+
+@app.get("/api/analytics/overview")
+def analytics_overview(
+    backend: str = "sqlite",
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    try:
+        caller = gateway.auth.authenticate(authorization=authorization, api_key=x_api_key)
+    except AuthenticationError as exc:
+        raise HTTPException(status_code=401, detail={"error": str(exc), "reason_code": exc.reason_code})
+    if backend not in gateway.backends:
+        raise HTTPException(status_code=404, detail=f"Backend '{backend}' not found")
+
+    be = gateway.backends[backend]
+    catalog = gateway.scanner.scan_backend(be, sample_limit=20)
+    tag_counts: dict[str, int] = {}
+    for item in catalog:
+        t = item.get("sensitivity_tag", "PUBLIC")
+        tag_counts[t] = tag_counts.get(t, 0) + 1
+
+    snap = be.table_integrity_snapshot()
+    tables = [{"table": k, "row_count": v["row_count"], "sha256": v["sha256"]} for k, v in snap.items()]
+    entries = gateway.audit.read_recent(limit=200)
+    action_counts: dict[str, int] = {}
+    role_counts: dict[str, int] = {}
+    for e in entries:
+        act = e.get("action", "ALLOW")
+        rl = e.get("role", "Unknown")
+        action_counts[act] = action_counts.get(act, 0) + 1
+        role_counts[rl] = role_counts.get(rl, 0) + 1
+
+    role_tasks_map = {
+        "Admin": [
+            {"id": "t1", "title": "Run 4-Role Side-by-Side Comparison", "status": "Ready", "target": "role-access"},
+            {"id": "t2", "title": "Test 2-Min Policy Twist & Hot Reload", "status": "Ready", "target": "query-lab"},
+            {"id": "t3", "title": "Execute Non-Destructive Tamper Drill", "status": "Ready", "target": "integrity-section"},
+            {"id": "t4", "title": "Launch Adversarial Threat Simulation", "status": "Ready", "target": "threat-section"},
+        ],
+        "Support": [
+            {"id": "s1", "title": "Triage Masked Support Tickets (NER Scrubbed)", "status": "Active", "target": "query-lab"},
+            {"id": "s2", "title": "Verify Customer Card Last-4 Digits", "status": "Active", "target": "query-lab"},
+            {"id": "s3", "title": "Trace Support Pipeline Protection", "status": "Ready", "target": "journey-section"},
+        ],
+        "Analyst": [
+            {"id": "a1", "title": "Analyze Tokenized Cohort & Loan Data", "status": "Active", "target": "query-lab"},
+            {"id": "a2", "title": "Review Bucketed Financial Metrics", "status": "Active", "target": "query-lab"},
+            {"id": "a3", "title": "Inspect AST Column Lineage & Tags", "status": "Ready", "target": "lineage-section"},
+        ],
+        "Auditor": [
+            {"id": "u1", "title": "Verify Hash-Chained Audit Trail", "status": "Active", "target": "audit-section"},
+            {"id": "u2", "title": "Confirm 9-Table SHA-256 DB Integrity", "status": "Active", "target": "integrity-section"},
+            {"id": "u3", "title": "Review Saffron Security Intelligence", "status": "Ready", "target": "copilot-section"},
+        ],
+    }
+    return {
+        "actor": caller.actor,
+        "role": caller.role,
+        "backend": backend,
+        "columns_scanned": len(catalog),
+        "tag_counts": tag_counts,
+        "tables": tables,
+        "action_counts": action_counts,
+        "role_counts": role_counts,
+        "tasks": role_tasks_map.get(caller.role, role_tasks_map["Analyst"]),
     }

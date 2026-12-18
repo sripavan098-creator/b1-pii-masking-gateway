@@ -73,6 +73,64 @@
 </head>
 <body class="min-h-screen flex antialiased">
 
+  <!-- 4-Role Authentication Gate -->
+  <div id="auth-gate" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#070709]/95 backdrop-blur-xl overflow-y-auto">
+    <div class="max-w-4xl w-full space-y-6 my-auto">
+      <div class="text-center space-y-2">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/15 border border-red-500/35 text-red-300 text-xs font-semibold">
+          Saffron Bank · BFSI-01 Zero-Trust Gateway
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">Sign in to <span class="text-red-400">b1gate</span></h1>
+        <p class="text-xs sm:text-sm text-zinc-400">Select your authenticated role to access your role-scoped Main Dashboard and SQL &amp; Data Analysis workspace.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <button onclick="loginAs('Support')" class="btn-tactile cyber-card rounded-2xl p-5 text-left space-y-2 hover:border-sky-500/50">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 text-[11px] font-bold">SUPPORT</span>
+            <span class="text-xs text-zinc-400 font-mono">support_ravi</span>
+          </div>
+          <div class="text-base font-bold text-white">Customer Support</div>
+          <p class="text-xs text-zinc-400">Partial card/contact masking &amp; free-text Hinglish NER scrubbing. Raw PAN/Aadhaar/balances hidden.</p>
+          <div class="pt-1 text-xs font-semibold text-sky-300">Sign in as Support →</div>
+        </button>
+
+        <button onclick="loginAs('Analyst')" class="btn-tactile cyber-card rounded-2xl p-5 text-left space-y-2 hover:border-amber-500/50">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 text-[11px] font-bold">ANALYST</span>
+            <span class="text-xs text-zinc-400 font-mono">analyst_kavya</span>
+          </div>
+          <div class="text-base font-bold text-white">Data &amp; Risk Analyst</div>
+          <p class="text-xs text-zinc-400">Tokenized join keys &amp; bucketed financial metrics for cohort analytics without re-identification.</p>
+          <div class="pt-1 text-xs font-semibold text-amber-300">Sign in as Analyst →</div>
+        </button>
+
+        <button onclick="loginAs('Auditor')" class="btn-tactile cyber-card rounded-2xl p-5 text-left space-y-2 hover:border-red-500/50">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-300 text-[11px] font-bold">AUDITOR</span>
+            <span class="text-xs text-zinc-400 font-mono">auditor_meera</span>
+          </div>
+          <div class="text-base font-bold text-white">Compliance Auditor</div>
+          <p class="text-xs text-zinc-400">Hash-chained audit trail, 9-table SHA-256 integrity proofs &amp; redacted PII oversight.</p>
+          <div class="pt-1 text-xs font-semibold text-red-300">Sign in as Auditor →</div>
+        </button>
+      </div>
+
+      <!-- Separate Admin Judge Demo Card -->
+      <div class="cyber-card-glow rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold">ADMIN · JUDGE DEMO SUITE</span>
+            <span class="text-xs text-zinc-400 font-mono">admin_anita</span>
+          </div>
+          <div class="text-base font-bold text-white">Lead Security Admin (Separate Demo Mode)</div>
+          <p class="text-xs text-zinc-400">Unlocks the 4-Role Comparison Arena, 2-Min Policy Twist, Threat Simulation Arena &amp; Non-Destructive Tamper Drill for live judge demos.</p>
+        </div>
+        <button onclick="loginAs('Admin')" class="btn-tactile px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold whitespace-nowrap">Sign in as Admin →</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Left Navigation Sidebar with Scroll-Spy -->
   <aside class="hidden lg:flex flex-col justify-between w-64 shrink-0 bg-[#0A0B0F] border-r border-white/10 p-4 sticky top-0 h-screen">
     <div class="space-y-6 overflow-y-auto pr-1">
@@ -92,13 +150,13 @@
         <a href="#dashboard" data-section="dashboard" class="nav-item active flex items-center justify-between px-3 py-2.5 rounded-r-xl">
           <span class="flex items-center gap-3">
             <svg class="w-4 h-4 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-            <span>Dashboard</span>
+            <span>Main Dashboard</span>
           </span>
           <span class="text-[10px] opacity-75">›</span>
         </a>
         <a href="#query-lab" data-section="query-lab" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-          <span>Query Lab</span>
+          <span>SQL &amp; Data Analysis</span>
         </a>
         <a href="#scanner-section" data-section="scanner-section" class="nav-item flex items-center justify-between px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
           <span class="flex items-center gap-3">
@@ -107,9 +165,9 @@
           </span>
           <span id="nav-scan-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-white/10 text-zinc-200 font-semibold">120</span>
         </a>
-        <a href="#role-access" data-section="role-access" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
+        <a href="#role-access" data-section="role-access" class="admin-only hidden nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-          <span>Role Access</span>
+          <span>4-Role Arena (Admin)</span>
         </a>
         <a href="#audit-section" data-section="audit-section" class="nav-item flex items-center justify-between px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
           <span class="flex items-center gap-3">
@@ -120,7 +178,7 @@
         </a>
         <a href="#integrity-section" data-section="integrity-section" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/></svg>
-          <span>Integrity</span>
+          <span>Integrity Vault</span>
         </a>
         <a href="#copilot-section" data-section="copilot-section" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L15 8l6 3-6 3-3 6-3-6-6-3 6-3z"/></svg>
@@ -134,9 +192,9 @@
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.59 7.41L15.42 16.59"/></svg>
           <span>Data Lineage</span>
         </a>
-        <a href="#threat-section" data-section="threat-section" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
+        <a href="#threat-section" data-section="threat-section" class="admin-only hidden nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          <span>Threat Arena</span>
+          <span>Threat Arena (Admin)</span>
         </a>
       </nav>
     </div>
@@ -149,10 +207,10 @@
         <svg class="w-full h-7 text-red-500/60" viewBox="0 0 200 40" fill="none"><path d="M0 30 Q 40 5, 80 25 T 160 15 T 200 22" stroke="currentColor" stroke-width="2"/></svg>
       </div>
       <div class="flex items-center gap-2.5 px-2 py-1.5 rounded-xl bg-white/5 border border-white/10">
-        <span class="w-8 h-8 rounded-full bg-red-500/20 border border-red-500/40 flex items-center justify-center text-xs font-bold text-red-300">SP</span>
+        <span id="sidebar-avatar" class="w-8 h-8 rounded-full bg-red-500/20 border border-red-500/40 flex items-center justify-center text-xs font-bold text-red-300">SP</span>
         <div class="min-w-0">
-          <div class="text-xs font-semibold text-white">Sripavan</div>
-          <div class="text-[10px] text-emerald-400">● Online</div>
+          <div id="sidebar-user-name" class="text-xs font-semibold text-white truncate">Guest</div>
+          <div id="sidebar-user-role" class="text-[10px] text-emerald-400">● Not Signed In</div>
         </div>
       </div>
     </div>
@@ -170,14 +228,12 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2 sm:gap-3">
         <select id="backend-select" onchange="loadScanCatalog(); runSelectedQuery();" class="btn-tactile rounded-lg border border-white/10 bg-[#121319] px-2.5 py-1.5 text-xs font-semibold text-zinc-200">
           <option value="sqlite">SQLITE</option>
         </select>
-        <span id="integrity-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span>System Online</span>
-        </span>
+        <span id="header-role-pill" class="px-2.5 py-1 rounded-full bg-red-500/15 border border-red-500/35 text-red-300 text-xs font-bold">Role: —</span>
+        <button onclick="logout()" class="btn-tactile px-3 py-1.5 rounded-lg bg-white/5 hover:bg-red-500/15 border border-white/10 hover:border-red-500/40 text-xs font-semibold text-zinc-200">Switch Role</button>
       </div>
     </header>
 
@@ -194,7 +250,7 @@
             Enterprise Security · Saffron Bank BFSI-01
           </span>
           <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
-            Welcome back, <span class="text-red-400">Sripavan!</span>
+            Welcome back, <span id="hero-user-name" class="text-red-400">Sripavan!</span>
           </h1>
           <p class="text-sm text-zinc-400">Your data. Our shield. Absolute privacy across SQLite, PostgreSQL &amp; MySQL.</p>
         </div>
@@ -336,11 +392,39 @@
         </div>
       </section>
 
+      <!-- Main Dashboard Bridge: Data Analysis Graphs & Role Tasks -->
+      <section id="analytics-bridge" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-4 cyber-card rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-sm text-white">Sensitivity Graph</h2>
+            <span class="text-[11px] text-zinc-400">120 Columns</span>
+          </div>
+          <div id="chart-sensitivity" class="space-y-2.5 text-xs"></div>
+        </div>
+        <div class="lg:col-span-4 cyber-card rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-sm text-white">Bank Table Volume Graph</h2>
+            <span class="text-[11px] text-zinc-400">9 Tables</span>
+          </div>
+          <div id="chart-tables" class="space-y-2 text-xs"></div>
+        </div>
+        <div class="lg:col-span-4 cyber-card rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-sm text-white">Role Tasks &amp; Quick Jump</h2>
+            <span id="tasks-role-badge" class="px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 text-[10px] font-bold">ROLE</span>
+          </div>
+          <div id="role-tasks-list" class="space-y-2 text-xs"></div>
+        </div>
+      </section>
+
       <!-- Query Lab & Role Access -->
       <section id="query-lab" class="cyber-card rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 class="font-bold text-lg text-white">Query Lab &amp; Live Role Comparison</h2>
-          <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div>
+            <h2 class="font-bold text-lg text-white">SQL &amp; Data Analysis Workspace</h2>
+            <p id="query-lab-subtitle" class="text-xs text-zinc-400">Queries execute strictly under your authenticated role.</p>
+          </div>
+          <div class="admin-only hidden flex flex-wrap items-center gap-2 text-xs">
             <span class="text-zinc-400">2-Min Twist:</span>
             <button onclick="applyTwist('Support', 'card_no', 'REDACT')" class="btn-tactile px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">Twist: Redact card_no</button>
             <button onclick="applyTwist('Support', 'card_no', 'PARTIAL')" class="btn-tactile px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">Reset: Partial card_no</button>
@@ -361,19 +445,29 @@
         <div class="flex flex-col sm:flex-row gap-2">
           <textarea id="sql-input" rows="2" class="flex-1 rounded-xl border border-white/10 bg-[#08090C] p-3 font-mono text-xs text-zinc-100 focus:border-red-500/60 focus:outline-none">SELECT ticket_id, customer_id, channel, ticket_text, notes FROM support_tickets LIMIT 5;</textarea>
           <div class="flex items-stretch gap-2">
-            <select id="exec-role-select" aria-label="Target role to execute" class="btn-tactile rounded-xl border border-white/10 bg-[#08090C] px-3 py-2 text-xs font-semibold text-zinc-200">
+            <select id="exec-role-select" aria-label="Target role to execute" class="admin-only hidden btn-tactile rounded-xl border border-white/10 bg-[#08090C] px-3 py-2 text-xs font-semibold text-zinc-200">
               <option value="ALL">All 4 Roles</option>
               <option value="Admin">Admin Only</option>
               <option value="Support">Support Only</option>
               <option value="Analyst">Analyst Only</option>
               <option value="Auditor">Auditor Only</option>
             </select>
-            <button onclick="runSelectedQuery()" class="btn-tactile px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-xs whitespace-nowrap">Execute Query</button>
+            <button onclick="runSelectedQuery()" class="btn-tactile px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-xs whitespace-nowrap">Execute SQL &amp; Analyze</button>
           </div>
         </div>
         <div id="error-box" class="hidden p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-semibold"></div>
 
-        <div id="role-access" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Single-Role Output Panel (for Support / Analyst / Auditor) -->
+        <div id="single-role-panel" class="rounded-xl border border-white/10 bg-[#0A0B0F] p-4 overflow-x-auto">
+          <div class="flex items-center justify-between mb-2">
+            <span id="single-role-title" class="font-bold text-sm text-white">Authorized Role Output</span>
+            <span id="single-role-badge" class="px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 text-[10px] font-semibold">ROLE SCOPED</span>
+          </div>
+          <div id="res-single" class="text-xs text-zinc-400">Run a query to analyze data under your role.</div>
+        </div>
+
+        <!-- Admin-Only 4-Role Comparison Arena -->
+        <div id="role-access" class="admin-only hidden grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-3.5 overflow-x-auto">
             <div class="flex items-center justify-between mb-2"><span class="font-bold text-sm text-white">Admin</span><span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-semibold">ALLOW</span></div>
             <div id="res-Admin" class="text-xs text-zinc-400">Loading...</div>
@@ -400,7 +494,7 @@
             <h2 class="font-bold text-base text-white">Digital Integrity Vault (9 Tables)</h2>
             <div class="flex items-center gap-2">
               <button onclick="reverifyIntegrity()" class="btn-tactile px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[11px] font-semibold">Re-Verify</button>
-              <button onclick="runTamperDemo()" class="btn-tactile px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 text-[11px] font-semibold">Tamper Drill</button>
+              <button onclick="runTamperDemo()" class="admin-only hidden btn-tactile px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 text-[11px] font-semibold">Tamper Drill</button>
             </div>
           </div>
           <div id="integrity-tamper-banner" class="hidden rounded-xl border border-red-500/40 bg-red-500/10 p-2.5 text-[11px] text-red-200"></div>
@@ -448,7 +542,7 @@
             <p class="text-xs text-zinc-400">6-stage zero-trust pipeline: Ingestion → AST &amp; Lineage → PII Detection → Policy → Masking &amp; Sweep → Audit</p>
           </div>
           <div class="flex items-center gap-2">
-            <select id="journey-role" class="btn-tactile rounded-xl border border-white/10 bg-[#08090C] px-3 py-1.5 text-xs text-zinc-200">
+            <select id="journey-role" class="admin-only hidden btn-tactile rounded-xl border border-white/10 bg-[#08090C] px-3 py-1.5 text-xs text-zinc-200">
               <option value="Support">Role: Support</option>
               <option value="Analyst">Role: Analyst</option>
               <option value="Auditor">Role: Auditor</option>
@@ -472,8 +566,8 @@
         <div id="lineage-graph" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
       </section>
 
-      <!-- Signature 5: Threat Simulation Arena -->
-      <section id="threat-section" class="cyber-card-glow rounded-2xl p-5 space-y-4">
+      <!-- Signature 5: Threat Simulation Arena (Admin Demo) -->
+      <section id="threat-section" class="admin-only hidden cyber-card-glow rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="font-bold text-base text-white">Threat Simulation Arena</h2>
@@ -502,7 +596,7 @@
         <div id="intel-brief" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs"></div>
         <div class="flex flex-col sm:flex-row gap-2">
           <input id="copilot-q" type="text" value="Search where pan is ABCDE0000F" class="flex-1 rounded-xl border border-white/10 bg-[#08090C] px-3 py-2 text-xs text-white focus:border-red-500/60 focus:outline-none" />
-          <select id="copilot-role" class="btn-tactile rounded-xl border border-white/10 bg-[#08090C] px-3 py-2 text-xs text-zinc-200">
+          <select id="copilot-role" class="admin-only hidden btn-tactile rounded-xl border border-white/10 bg-[#08090C] px-3 py-2 text-xs text-zinc-200">
             <option value="Support">Ask as Support</option>
             <option value="Analyst">Ask as Analyst</option>
             <option value="Auditor">Ask as Auditor</option>
@@ -520,6 +614,7 @@ let DEMO_TOKENS = [];
 let DEMO_TOKEN_MAP = {};
 let ADMIN_TOKEN = '';
 let SCAN_CATALOG = [];
+let CURRENT_SESSION = null; // { token, actor, role, title, is_admin }
 
 const PRESETS = {
   tickets: 'SELECT ticket_id, customer_id, channel, ticket_text, notes FROM support_tickets LIMIT 5;',
@@ -615,10 +710,18 @@ async function refreshDemoSessions() {
 }
 
 async function runSelectedQuery(retried = false) {
-  const targetRole = document.getElementById('exec-role-select').value;
-  if (targetRole === 'ALL') {
-    return runCompare(retried);
+  if (!CURRENT_SESSION) return;
+  if (CURRENT_SESSION.is_admin) {
+    const targetRole = document.getElementById('exec-role-select').value;
+    if (targetRole === 'ALL') {
+      return runCompare(retried);
+    }
+    return executeSingleRoleQuery(targetRole, DEMO_TOKEN_MAP[targetRole], 'res-' + targetRole, true, retried);
   }
+  return executeSingleRoleQuery(CURRENT_SESSION.role, CURRENT_SESSION.token, 'res-single', false, retried);
+}
+
+async function executeSingleRoleQuery(targetRole, token, containerId, isAdminMode, retried = false) {
   const errBox = document.getElementById('error-box');
   errBox.classList.add('hidden');
   const sql = document.getElementById('sql-input').value;
@@ -627,13 +730,13 @@ async function runSelectedQuery(retried = false) {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': 'Bearer ' + DEMO_TOKEN_MAP[targetRole]
+      'Authorization': 'Bearer ' + (token || '')
     },
     body: JSON.stringify({sql, backend})
   });
   const data = await resp.json();
   if (resp.status === 401 && !retried) {
-    await refreshDemoSessions();
+    await loginAs(CURRENT_SESSION.role);
     return runSelectedQuery(true);
   }
   if (!resp.ok) {
@@ -642,14 +745,41 @@ async function runSelectedQuery(retried = false) {
     await refreshStatus();
     return;
   }
-  for (const role of ['Admin', 'Support', 'Analyst', 'Auditor']) {
-    if (role === targetRole) {
-      renderRoleTable(role, data);
-    } else {
-      document.getElementById('res-' + role).innerHTML = `<span class="text-zinc-500 italic">Skipped (${targetRole} Only selected)</span>`;
+  if (isAdminMode) {
+    for (const role of ['Admin', 'Support', 'Analyst', 'Auditor']) {
+      if (role === targetRole) {
+        renderRoleTableInto(role, data, 'res-' + role);
+      } else {
+        document.getElementById('res-' + role).innerHTML = `<span class="text-zinc-500 italic">Skipped (${targetRole} Only selected)</span>`;
+      }
     }
+  } else {
+    renderRoleTableInto(targetRole, data, containerId);
   }
   await refreshStatus();
+}
+
+function renderRoleTableInto(role, data, containerId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  if (!data || !data.columns) { container.innerHTML = 'No data'; return; }
+  let html = '<table class="w-full text-left border-collapse text-xs"><thead class="border-b border-white/10 text-zinc-400"><tr>';
+  for (const col of data.columns) {
+    const meta = data.column_metadata[col] || {};
+    html += `<th class="px-2 py-1.5 font-semibold">${escapeHtml(col)}<br/><span class="inline-block mt-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${badgeClass(meta.policy_action)}">${meta.policy_action} · ${meta.reason_code}</span></th>`;
+  }
+  html += '</tr></thead><tbody class="divide-y divide-white/5">';
+  for (const row of data.rows) {
+    html += '<tr>';
+    for (const col of data.columns) {
+      const meta = data.column_metadata[col] || {};
+      const cls = (meta.policy_action === 'REDACT' || meta.policy_action === 'BLOCK') ? 'text-red-400 font-mono font-semibold' : (meta.policy_action !== 'ALLOW' ? 'text-amber-300 font-mono' : 'text-zinc-200');
+      html += `<td class="px-2 py-1.5 ${cls}">${escapeHtml(row[col])}</td>`;
+    }
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+  container.innerHTML = html;
 }
 
 async function runCompare(retried = false) {
@@ -763,12 +893,14 @@ function renderScanCatalog() {
 }
 
 async function runCopilot(retried = false) {
+  if (!CURRENT_SESSION) return;
   const q = document.getElementById('copilot-q').value;
-  const role = document.getElementById('copilot-role').value;
+  const role = CURRENT_SESSION.is_admin ? document.getElementById('copilot-role').value : CURRENT_SESSION.role;
+  const token = CURRENT_SESSION.is_admin ? DEMO_TOKEN_MAP[role] : CURRENT_SESSION.token;
   const backend = document.getElementById('backend-select').value;
   const copResp = await fetch('/api/ai/copilot', {
     method: 'POST',
-    headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + DEMO_TOKEN_MAP[role]},
+    headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + (token || '')},
     body: JSON.stringify({question: q, backend, auto_heal: true})
   });
   if (copResp.status === 401 && !retried) {
@@ -789,24 +921,15 @@ async function runCopilot(retried = false) {
   await refreshStatus();
 }
 
-(async function init() {
-  const h = await fetch('/api/health').then(r => r.json());
-  await refreshDemoSessions();
-  const sel = document.getElementById('backend-select');
-  sel.innerHTML = h.backends.map(b => `<option value="${b}">${b.toUpperCase()}</option>`).join('');
-  const integ = await (await fetch('/api/integrity')).json();
-  renderIntegrity(integ.snapshot);
-  const urlPreset = new URLSearchParams(window.location.search).get('preset');
-  if (urlPreset && PRESETS[urlPreset]) {
-    document.getElementById('sql-input').value = PRESETS[urlPreset];
-  }
 async function runJourney(retried = false) {
+  if (!CURRENT_SESSION) return;
   const sql = document.getElementById('sql-input').value;
   const backend = document.getElementById('backend-select').value;
-  const role = document.getElementById('journey-role').value;
+  const role = CURRENT_SESSION.is_admin ? document.getElementById('journey-role').value : CURRENT_SESSION.role;
+  const token = CURRENT_SESSION.is_admin ? (DEMO_TOKEN_MAP[role] || '') : CURRENT_SESSION.token;
   const resp = await fetch('/api/journey', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${DEMO_TOKEN_MAP[role] || ''}` },
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
     body: JSON.stringify({ sql, backend })
   });
   if (resp.status === 401 && !retried) {
@@ -928,7 +1051,97 @@ async function loadIntelligence() {
   `;
 }
 
-  await Promise.all([runCompare(), loadScanCatalog(), runCopilot(), runJourney(), runLineage(), loadIntelligence()]);
+async function loadAnalyticsBridge() {
+  if (!CURRENT_SESSION) return;
+  const backend = document.getElementById('backend-select').value;
+  const d = await fetch(`/api/analytics/overview?backend=${encodeURIComponent(backend)}`, {
+    headers: { 'Authorization': `Bearer ${CURRENT_SESSION.token}` }
+  }).then(r => r.json());
+
+  const tags = d.tag_counts || {};
+  const maxTag = Math.max(1, ...Object.values(tags));
+  const tagColors = { PII_HIGH: 'bg-red-500', FINANCIAL_CONFIDENTIAL: 'bg-amber-400', FREE_TEXT: 'bg-sky-400', JOIN_KEY: 'bg-purple-400', PUBLIC: 'bg-emerald-400' };
+  document.getElementById('chart-sensitivity').innerHTML = Object.entries(tags).map(([k, v]) => `
+    <div class="space-y-1">
+      <div class="flex justify-between text-[11px]"><span class="text-zinc-300 font-medium">${escapeHtml(k)}</span><span class="font-mono text-zinc-200">${v}</span></div>
+      <div class="w-full h-2 rounded-full bg-white/5 overflow-hidden"><div class="h-full ${tagColors[k] || 'bg-red-500'} rounded-full" style="width:${Math.round((v / maxTag) * 100)}%"></div></div>
+    </div>
+  `).join('');
+
+  const tables = (d.tables || []).slice().sort((a, b) => b.row_count - a.row_count).slice(0, 6);
+  const maxRows = Math.max(1, ...tables.map(t => t.row_count));
+  document.getElementById('chart-tables').innerHTML = tables.map(t => `
+    <div class="space-y-1">
+      <div class="flex justify-between text-[11px]"><span class="font-mono text-zinc-300">${escapeHtml(t.table)}</span><span class="font-mono text-zinc-200">${t.row_count.toLocaleString()}</span></div>
+      <div class="w-full h-2 rounded-full bg-white/5 overflow-hidden"><div class="h-full bg-red-500/80 rounded-full" style="width:${Math.max(4, Math.round((t.row_count / maxRows) * 100))}%"></div></div>
+    </div>
+  `).join('');
+
+  document.getElementById('tasks-role-badge').innerText = d.role.toUpperCase();
+  document.getElementById('role-tasks-list').innerHTML = (d.tasks || []).map(t => `
+    <button onclick="document.getElementById('${t.target}').scrollIntoView({behavior:'smooth'}); setActiveNav('${t.target}');" class="btn-tactile w-full text-left rounded-xl border border-white/10 bg-[#0A0B0F] hover:border-red-500/40 px-3 py-2 flex items-center justify-between gap-2">
+      <span class="text-zinc-200 font-medium">${escapeHtml(t.title)}</span>
+      <span class="px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 text-[10px] font-semibold">${escapeHtml(t.status)} →</span>
+    </button>
+  `).join('');
+}
+
+function applySessionUI(sess) {
+  CURRENT_SESSION = sess;
+  document.getElementById('auth-gate').classList.add('hidden');
+  document.getElementById('header-role-pill').innerText = `${sess.role} (${sess.actor})`;
+  document.getElementById('sidebar-user-name').innerText = sess.actor;
+  document.getElementById('sidebar-user-role').innerText = `● ${sess.role} · ${sess.is_admin ? 'Demo Mode' : 'Scoped'}`;
+  document.getElementById('sidebar-avatar').innerText = sess.role.slice(0, 2).toUpperCase();
+  document.getElementById('hero-user-name').innerText = `${sess.role}!`;
+  document.getElementById('single-role-title').innerText = `${sess.role} Authorized Output`;
+  document.getElementById('single-role-badge').innerText = `${sess.role.toUpperCase()} ONLY`;
+  document.getElementById('query-lab-subtitle').innerText = sess.is_admin
+    ? 'Admin Demo Mode: Compare all 4 roles side-by-side, apply live twists, or run single-role queries.'
+    : `Authenticated as ${sess.actor} (${sess.role}) — queries execute strictly under your role only.`;
+
+  document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !sess.is_admin));
+  document.getElementById('single-role-panel').classList.toggle('hidden', sess.is_admin);
+}
+
+async function loginAs(role) {
+  const resp = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role })
+  });
+  const sess = await resp.json();
+  if (!resp.ok) {
+    alert(sess.detail?.error || 'Login failed');
+    return;
+  }
+  applySessionUI(sess);
+  if (sess.is_admin) {
+    await refreshDemoSessions();
+  } else {
+    ADMIN_TOKEN = '';
+    DEMO_TOKEN_MAP = { [sess.role]: sess.token };
+    DEMO_TOKENS = [sess.token];
+  }
+  await Promise.all([loadAnalyticsBridge(), runSelectedQuery(), loadScanCatalog(), runCopilot(), runJourney(), runLineage(), loadIntelligence(), reverifyIntegrity()]);
+}
+
+function logout() {
+  CURRENT_SESSION = null;
+  ADMIN_TOKEN = '';
+  DEMO_TOKENS = [];
+  DEMO_TOKEN_MAP = {};
+  document.getElementById('auth-gate').classList.remove('hidden');
+}
+
+(async function init() {
+  const h = await fetch('/api/health').then(r => r.json());
+  const sel = document.getElementById('backend-select');
+  sel.innerHTML = h.backends.map(b => `<option value="${b}">${b.toUpperCase()}</option>`).join('');
+  const urlPreset = new URLSearchParams(window.location.search).get('preset');
+  if (urlPreset && PRESETS[urlPreset]) {
+    document.getElementById('sql-input').value = PRESETS[urlPreset];
+  }
 })();
 </script>
 </body>
