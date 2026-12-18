@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.12"]
+        python-version: ["3.11", "3.12"]
 
     services:
       postgres:
@@ -52,9 +52,6 @@ jobs:
       - name: Install dependencies
         run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
 
-      - name: Self-test on the official 129,260-row SQLite database
-        run: python cli.py selftest
-
       - name: Seed PostgreSQL from the official SQLite database
         run: |
           python - <<'PY'
@@ -64,6 +61,9 @@ jobs:
           ensure_postgres_db(os.environ["B1_PG_DSN"], "data/saffron_bank.db")
           print("postgres seeded")
           PY
+
+      - name: Self-test on the official 129,260-row SQLite database
+        run: python cli.py selftest
 
       - name: Self-test on PostgreSQL
         run: python cli.py selftest --backend postgres
