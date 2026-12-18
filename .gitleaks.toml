@@ -3,7 +3,11 @@
 useDefault = true
 
 [[allowlists]]
-description = "README architecture tree: prose about HMAC-SHA256 looks like a key to the entropy rule"
+description = "README architecture tree: prose about HMAC-SHA256 trips the entropy rule"
 paths = ['''README\.md$''']
 regexTarget = "line"
 regexes = ['''Keyed HMAC-SHA256''']
+
+[[allowlists]]
+description = "9b2a672 shipped a bundled demo API key for the sample dataset; the current tree uses throw-away test keys"
+commits = ["9b2a6723d88da1125c11a0983337895fa589569b"]
