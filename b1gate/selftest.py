@@ -18,6 +18,8 @@ SUPPORT_KEY = "selftest_support"
 ANALYST_KEY = "selftest_analyst"
 ADMIN_KEY = "selftest_admin"
 PAN_RE = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
+PAN_IN_TEXT_RE = re.compile(r"(?<![A-Z0-9])[A-Z]{5}[0-9]{4}[A-Z](?![A-Z0-9])")
+CARD_IN_TEXT_RE = re.compile(r"(?<![\d-])(?:\d{4}[\s-]?){3}\d{4}(?![\d-])")
 
 
 @dataclass
@@ -108,7 +110,13 @@ def run_selftest(gateway: B1Gateway, backend_name: str = "sqlite") -> dict[str, 
     record("mask.support.pan", "[REDACTED]", equals(support, pan_sql, "pan_no", "[REDACTED]"))
     record("mask.analyst.pan", "TOK_…", lambda: ((v := cell(analyst, pan_sql, "pan_no"))[:4], v.startswith("TOK_")))
     record("mask.admin.pan", "raw PAN", lambda: ((v := cell(admin, pan_sql, "pan_no")), bool(PAN_RE.match(v))))
-    record("mask.support.card_no", "4111-****-****-4242", equals(support, card_sql, "CARD_NO", "4111-****-****-4242"))
+    def card_partial() -> tuple[str, bool]:
+        raw = cell(admin, card_sql, "CARD_NO")
+        masked = cell(support, card_sql, "CARD_NO")
+        expected = f"{raw[:4]}-****-****-{raw[-4:]}"
+        return f"{masked} (expected {expected})", masked == expected
+
+    record("mask.support.card_no", "first4-****-****-last4", card_partial)
 
     def alias_consistency() -> tuple[str, bool]:
         row = gateway.execute_query(
@@ -121,12 +129,30 @@ def run_selftest(gateway: B1Gateway, backend_name: str = "sqlite") -> dict[str, 
     record("mask.alias_consistency", "same mask with and without alias", alias_consistency)
 
     # --- free-text scrubbing ---------------------------------------------------------------
-    ticket_sql = "SELECT ticket_text FROM support_tickets LIMIT 1;"
-    record("free_text.pan", "[PAN_REDACTED]", contains(support, ticket_sql, "ticket_text", "[PAN_REDACTED]"))
+    def ticket_with(pattern: re.Pattern[str]) -> str | None:
+        rows = gateway.execute_query(
+            caller=admin,
+            sql="SELECT ticket_id, ticket_text FROM support_tickets LIMIT 1000;",
+            backend_name=backend_name,
+        ).rows
+        for row in rows:
+            if pattern.search(str(row.get("ticket_text") or "")):
+                return str(row["ticket_id"])
+        return None
+
+    def scrubbed(pattern: re.Pattern[str], marker: str) -> tuple[str, bool]:
+        ticket_id = ticket_with(pattern)
+        if ticket_id is None:
+            return "no ticket in the first 1000 rows contains this pattern", False
+        out = cell(support, f"SELECT ticket_text FROM support_tickets WHERE ticket_id = '{ticket_id}';", "ticket_text")
+        leaked = bool(pattern.search(out))
+        return f"{marker}={'present' if marker in out else 'missing'} raw_leaked={leaked}", marker in out and not leaked
+
+    record("free_text.pan", "[PAN_REDACTED], raw gone", lambda: scrubbed(PAN_IN_TEXT_RE, "[PAN_REDACTED]"))
     record(
         "free_text.card",
-        "[CARD_NUMBER_REDACTED]",
-        contains(support, ticket_sql, "ticket_text", "[CARD_NUMBER_REDACTED]"),
+        "[CARD_NUMBER_REDACTED], raw gone",
+        lambda: scrubbed(CARD_IN_TEXT_RE, "[CARD_NUMBER_REDACTED]"),
     )
     record(
         "free_text.json_person",
