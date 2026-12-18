@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from .ai.audit_analyst import AuditAnalyst
 from .ai.copilot import GatewayCopilot, PolicyTwistCopilot
 from .auth import AuthenticationError
 from .backends.mysql_backend import MySQLBackend
@@ -55,6 +56,7 @@ gateway = B1Gateway(
 )
 gateway_copilot = GatewayCopilot(gateway)
 twist_copilot = PolicyTwistCopilot(gateway)
+audit_analyst = AuditAnalyst(gateway.audit)
 
 app = FastAPI(title="b1gate — Saffron Bank Zero-Trust PII Masking Gateway", debug=False)
 
@@ -100,6 +102,7 @@ class TwistRequest(BaseModel):
 class CopilotRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=500)
     backend: str = Field(default="sqlite", max_length=32)
+    auto_heal: bool = True
 
 
 class TwistProposeRequest(BaseModel):
@@ -274,7 +277,17 @@ def run_copilot(
         caller = gateway.auth.authenticate(authorization=authorization, api_key=x_api_key)
     except AuthenticationError as exc:
         raise HTTPException(status_code=401, detail={"error": str(exc), "reason_code": exc.reason_code})
-    return gateway_copilot.ask(invoker=caller, question=req.question, backend_name=req.backend)
+    return gateway_copilot.ask(
+        invoker=caller,
+        question=req.question,
+        backend_name=req.backend,
+        auto_heal=req.auto_heal,
+    )
+
+
+@app.get("/api/ai/audit-summary")
+def ai_audit_summary(limit: int = Query(default=200, ge=1, le=1000)) -> dict[str, Any]:
+    return audit_analyst.summarize(limit=limit)
 
 
 @app.post("/api/ai/twist/propose")

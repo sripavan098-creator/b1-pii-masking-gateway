@@ -108,3 +108,28 @@ def test_ai_http_endpoints_offline_stub() -> None:
     )
     assert r_prop_adm.status_code == 200
     assert r_prop_adm.json()["weakens_protection"] is True
+
+    # AuditAnalyst summary endpoint
+    r_sum = client.get("/api/ai/audit-summary")
+    assert r_sum.status_code == 200
+    assert r_sum.json()["chain_valid"] is True
+
+
+def test_agentic_self_heal_and_audit_analyst(ai_gw: B1Gateway) -> None:
+    from b1gate.ai.audit_analyst import AuditAnalyst
+
+    support = ai_gw.auth.authenticate(api_key="test_support_key")
+    copilot = GatewayCopilot(ai_gw, llm=DeterministicStubLLM())
+
+    # Without auto_heal -> blocked
+    r_block = copilot.ask(invoker=support, question="Search where pan is ABCDE0000F", auto_heal=False)
+    assert r_block["blocked"] is True
+
+    # With auto_heal -> agent self-corrects after FILTER_PROBE_BLOCKED and succeeds
+    r_heal = copilot.ask(invoker=support, question="Search where pan is ABCDE0000F", auto_heal=True)
+    assert r_heal["blocked"] is False
+    assert any(step["action"] == "agent_self_heal_retry" and step["status"] == "OK" for step in r_heal["agent_trace"])
+
+    summary = AuditAnalyst(ai_gw.audit).summarize()
+    assert summary["chain_valid"] is True
+    assert summary["flagged_count"] >= 2

@@ -359,14 +359,20 @@ async function runCopilot() {
   const q = document.getElementById('copilot-q').value;
   const role = document.getElementById('copilot-role').value;
   const backend = document.getElementById('backend-select').value;
-  const res = await (await fetch('/api/ai/copilot', {
-    method: 'POST',
-    headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + DEMO_TOKEN_MAP[role]},
-    body: JSON.stringify({question: q, backend})
-  })).json();
+  const [res, auditSum] = await Promise.all([
+    fetch('/api/ai/copilot', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + DEMO_TOKEN_MAP[role]},
+      body: JSON.stringify({question: q, backend, auto_heal: true})
+    }).then(r => r.json()),
+    fetch('/api/ai/audit-summary').then(r => r.json())
+  ]);
+  const traceHtml = (res.agent_trace || []).map(t => `<span class="badge act-PARTIAL">Step ${t.step}: ${escapeHtml(t.action)} (${escapeHtml(t.status || 'OK')})</span>`).join(' ');
   document.getElementById('copilot-out').innerHTML = `
+    <div style="margin-bottom:6px;"><strong>Agent Trace:</strong> ${traceHtml}</div>
     <div style="margin-bottom:6px;"><strong>Drafted SQL:</strong> <code>${escapeHtml(res.drafted_sql)}</code></div>
     <div style="margin-bottom:6px;"><strong>Explanation (${res.provider}):</strong> ${escapeHtml(res.explanation)}</div>
+    <div style="color:var(--green);"><strong>Audit Analyst:</strong> ${escapeHtml(auditSum.summary)}</div>
   `;
   await refreshStatus();
 }
