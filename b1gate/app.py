@@ -25,10 +25,11 @@ from .integrity import IntegrityMonitor
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 BASE_DIR = PACKAGE_DIR.parent
-DATA_DIR = Path(os.environ.get("B1_DATA_DIR", BASE_DIR / "data"))
+_DEFAULT_WRITABLE_DIR = Path("/tmp/b1gate") if os.environ.get("VERCEL") else BASE_DIR
+DATA_DIR = Path(os.environ.get("B1_DATA_DIR", _DEFAULT_WRITABLE_DIR / "data"))
 DB_PATH = Path(os.environ.get("B1_DB_PATH", DATA_DIR / "saffron_bank.db"))
 CONFIG_DIR = Path(os.environ.get("B1_CONFIG_DIR", BASE_DIR / "config"))
-AUDIT_LOG = Path(os.environ.get("B1_AUDIT_LOG", BASE_DIR / "logs" / "b1gate_audit.jsonl"))
+AUDIT_LOG = Path(os.environ.get("B1_AUDIT_LOG", _DEFAULT_WRITABLE_DIR / "logs" / "b1gate_audit.jsonl"))
 STATIC_DIR = BASE_DIR / "static"
 
 
