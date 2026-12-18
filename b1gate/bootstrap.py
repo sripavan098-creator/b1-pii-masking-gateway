@@ -50,22 +50,67 @@ def ensure_sqlite_db(db_path: Path) -> None:
         conn.close()
 
 
-def ensure_postgres_db(dsn: str) -> None:
-    """Create and seed the 9 Saffron Bank tables in PostgreSQL if branches does not yet exist."""
+def ensure_postgres_db(dsn: str, sqlite_path: Path | None = None) -> None:
+    """Create and seed the 9 Saffron Bank tables in PostgreSQL (bulk-loading 129,260 rows from sqlite_path when available)."""
+    import csv
+    import io
     import psycopg2
 
-    conn = psycopg2.connect(dsn, connect_timeout=5)
+    tables = (
+        "branches",
+        "customers",
+        "kyc_records",
+        "international_customers",
+        "accounts",
+        "cards",
+        "transactions",
+        "support_tickets",
+        "loan_applications",
+    )
+    conn = psycopg2.connect(dsn, connect_timeout=10)
     try:
         conn.autocommit = True
         with conn.cursor() as cur:
-            cur.execute("SELECT to_regclass('public.branches');")
-            row = cur.fetchone()
-            if row and row[0] is not None:
-                return
             for ddl in _SCHEMA_SQL.strip().split(";"):
                 if ddl.strip():
                     cur.execute(f"{ddl.strip()};")
-            for stmt in _SEED_STATEMENTS:
-                cur.execute(f"{stmt} ON CONFLICT DO NOTHING;")
+
+            cur.execute('SELECT COUNT(*) FROM "branches";')
+            pg_branch_count = int(cur.fetchone()[0])
+
+            # Check whether we should bulk-load the full 129,260-row official SQLite DB
+            if sqlite_path and Path(sqlite_path).exists() and pg_branch_count <= 1:
+                src = sqlite3.connect(f"file:{Path(sqlite_path).resolve()}?mode=ro", uri=True)
+                try:
+                    src_branches = int(src.execute('SELECT COUNT(*) FROM "branches";').fetchone()[0])
+                    if src_branches > 1:
+                        for tbl in tables:
+                            cur.execute(f'TRUNCATE TABLE "{tbl}";')
+                            s_cur = src.execute(f'SELECT * FROM "{tbl}";')
+                            cols = [d[0] for d in s_cur.description]
+                            quoted_cols = ", ".join(f'"{c}"' for c in cols)
+                            buf = io.StringIO()
+                            writer = csv.writer(buf)
+                            batch_size = 5000
+                            while True:
+                                rows = s_cur.fetchmany(batch_size)
+                                if not rows:
+                                    break
+                                buf.seek(0)
+                                buf.truncate(0)
+                                for r in rows:
+                                    writer.writerow(["__B1_NULL__" if v is None else v for v in r])
+                                buf.seek(0)
+                                cur.copy_expert(
+                                    f'COPY "{tbl}" ({quoted_cols}) FROM STDIN WITH (FORMAT csv, NULL \'__B1_NULL__\');',
+                                    buf,
+                                )
+                        return
+                finally:
+                    src.close()
+
+            if pg_branch_count == 0:
+                for stmt in _SEED_STATEMENTS:
+                    cur.execute(f"{stmt} ON CONFLICT DO NOTHING;")
     finally:
         conn.close()

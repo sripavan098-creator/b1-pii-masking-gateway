@@ -52,7 +52,7 @@ def _build_backends() -> dict[str, Any]:
     pg_dsn = os.environ.get("B1_PG_DSN") or os.environ.get("SAFFRON_PG_DSN") or os.environ.get("DATABASE_URL")
     if pg_dsn:
         try:
-            ensure_postgres_db(pg_dsn)
+            ensure_postgres_db(pg_dsn, sqlite_path=DB_PATH)
             pg = PostgresBackend(pg_dsn)
             pg.execute_select("SELECT 1;")
             backends["postgres"] = pg
