@@ -221,3 +221,43 @@ def test_official_use_cases_across_all_9_tables_and_both_backends(tmp_path: Path
         assert all(
             (r["pan_no"] is None or r["pan_no"].startswith("TOK_")) for r in r_kyc.rows
         )
+
+
+def test_auditor_role_custom_mask_and_integrity_violation_detection(tmp_path: Path) -> None:
+    import sqlite3
+    from b1gate.crypto import CryptoMasker, ScopedTokenVault
+    from b1gate.integrity import IntegrityMonitor
+    from b1gate.scanner import PolicyScanner
+
+    # 1. CUSTOM_MASK formatting
+    scanner = PolicyScanner(REPO_ROOT / "config")
+    masker = CryptoMasker(scanner, ScopedTokenVault(ttl_seconds=60))
+    assert masker.mask_value("9876543210", column_name="mob_no", action="CUSTOM_MASK:2:4") == "98****3210"
+
+    # 2. Auditor role cannot modify policies -> 403
+    client = TestClient(app)
+    sess = client.get("/api/demo/sessions").json()
+    assert "Auditor" in sess
+    r_aud_twist = client.post(
+        "/api/twist/apply",
+        headers={"Authorization": f"Bearer {sess['Auditor']}"},
+        json={"column": "card_no", "action": "ALLOW"},
+    )
+    assert r_aud_twist.status_code == 403
+
+    # 3. IntegrityMonitor: INTEGRITY VERIFIED -> synthetic update -> INTEGRITY VIOLATION DETECTED
+    gw = build_isolated_b1gate(tmp_path)
+    mon = IntegrityMonitor()
+    mon.create_baseline(gw.backends["sqlite"])
+    v1 = mon.verify(gw.backends["sqlite"])
+    assert v1["status"] == "INTEGRITY VERIFIED"
+
+    # Simulate an out-of-band synthetic table modification
+    conn = sqlite3.connect(tmp_path / "data" / "saffron_bank.db")
+    conn.execute("UPDATE customers SET mob_no = '+91-9000099999' WHERE customer_id = 'CUST001';")
+    conn.commit()
+    conn.close()
+
+    v2 = mon.verify(gw.backends["sqlite"])
+    assert v2["status"] == "INTEGRITY VIOLATION DETECTED"
+    assert v2["changed_tables"][0]["table"] == "customers"

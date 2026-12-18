@@ -126,6 +126,14 @@ class CryptoMasker:
             return self._partial_mask(text, column_name)
         if action == "FREE_TEXT_SCRUB":
             return self.scrub_free_text(text)
+        if action.startswith("CUSTOM_MASK"):
+            # Supports CUSTOM_MASK or CUSTOM_MASK:prefix:suffix (default 2:4)
+            parts = action.split(":")
+            pref = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 2
+            suff = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 4
+            if len(text) <= pref + suff:
+                return "*" * len(text)
+            return f"{text[:pref]}{'*' * (len(text) - pref - suff)}{text[-suff:]}"
         return "[REDACTED]"
 
     def scrub_free_text(self, text: str) -> str:

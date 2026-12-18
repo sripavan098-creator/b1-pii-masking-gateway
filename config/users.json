@@ -19,6 +19,12 @@
       "api_key_env": "B1_KEY_ANALYST"
     },
     {
+      "actor": "auditor_meera",
+      "role": "Auditor",
+      "tenant_id": "saffron_in",
+      "api_key_env": "B1_KEY_AUDITOR"
+    },
+    {
       "actor": "copilot_agent",
       "role": "agent",
       "tenant_id": "saffron_in",

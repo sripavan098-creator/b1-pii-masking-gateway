@@ -88,7 +88,7 @@
       resize: vertical;
     }
     .toolbar { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 12px; flex-wrap: wrap; }
-    .role-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .role-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
     @media (max-width: 1100px) { .role-grid { grid-template-columns: 1fr; } }
     .role-col {
       background: #0e1426;
@@ -176,6 +176,7 @@
     <div class="role-col"><div class="role-header"><span class="role-name">Admin</span><span class="pill">ALLOW</span></div><div id="res-Admin">Run a query to compare...</div></div>
     <div class="role-col"><div class="role-header"><span class="role-name">Support</span><span class="pill">PARTIAL / SCRUB</span></div><div id="res-Support">Run a query to compare...</div></div>
     <div class="role-col"><div class="role-header"><span class="role-name">Analyst</span><span class="pill">HASH / BUCKET / TOKENIZE</span></div><div id="res-Analyst">Run a query to compare...</div></div>
+    <div class="role-col"><div class="role-header"><span class="role-name">Auditor</span><span class="pill">COMPLIANCE / HASH / REDACT</span></div><div id="res-Auditor">Run a query to compare...</div></div>
   </section>
 
   <section class="bottom-grid">
@@ -195,9 +196,13 @@
   </section>
 
   <section class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap;">
       <h2 style="margin:0;">4. Auto-Tagging Catalog (Schema Metadata + Row Samples + NER)</h2>
-      <button onclick="loadScanCatalog()">Refresh Auto-Scanner (/api/scan)</button>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <span id="scan-stats" class="pill">Scanning...</span>
+        <input id="scan-filter" type="text" placeholder="Filter table/column/tag..." oninput="renderScanCatalog()" style="background:#090e1a;color:#dbeafe;border:1px solid var(--border);padding:5px 8px;border-radius:6px;font-size:12px;" />
+        <button onclick="loadScanCatalog()">Rescan (/api/scan)</button>
+      </div>
     </div>
     <div style="max-height:260px;overflow-y:auto;">
       <table>
@@ -286,7 +291,7 @@ async function runCompare() {
     await refreshStatus();
     return;
   }
-  for (const role of ['Admin', 'Support', 'Analyst']) {
+  for (const role of ['Admin', 'Support', 'Analyst', 'Auditor']) {
     renderRoleTable(role, data.results[role]);
   }
   const pill = document.getElementById('integrity-pill');
@@ -340,10 +345,21 @@ async function reloadPolicies() {
   await runCompare();
 }
 
+let SCAN_CATALOG = [];
 async function loadScanCatalog() {
   const backend = document.getElementById('backend-select').value;
   const res = await (await fetch('/api/scan?backend=' + encodeURIComponent(backend))).json();
-  document.getElementById('scan-body').innerHTML = res.catalog.map(c => `
+  SCAN_CATALOG = res.catalog || [];
+  const high = SCAN_CATALOG.filter(c => c.sensitivity_tag === 'PII_HIGH').length;
+  const sens = SCAN_CATALOG.filter(c => c.sensitivity_tag !== 'PUBLIC').length;
+  document.getElementById('scan-stats').innerText = `9 Tables · ${SCAN_CATALOG.length} Cols · ${sens} Sensitive · ${high} High-Risk`;
+  renderScanCatalog();
+}
+
+function renderScanCatalog() {
+  const q = (document.getElementById('scan-filter').value || '').toLowerCase();
+  const filtered = SCAN_CATALOG.filter(c => !q || `${c.table}.${c.column} ${c.sensitivity_tag}`.toLowerCase().includes(q));
+  document.getElementById('scan-body').innerHTML = filtered.map(c => `
     <tr>
       <td>${escapeHtml(c.table)}.${escapeHtml(c.column)}</td>
       <td><span class="badge ${c.sensitivity_tag === 'PII_HIGH' ? 'act-REDACT' : (c.sensitivity_tag === 'FINANCIAL_CONFIDENTIAL' ? 'act-BUCKET' : 'act-PARTIAL')}">${c.sensitivity_tag}</span></td>
@@ -359,14 +375,20 @@ async function runCopilot() {
   const q = document.getElementById('copilot-q').value;
   const role = document.getElementById('copilot-role').value;
   const backend = document.getElementById('backend-select').value;
-  const res = await (await fetch('/api/ai/copilot', {
-    method: 'POST',
-    headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + DEMO_TOKEN_MAP[role]},
-    body: JSON.stringify({question: q, backend})
-  })).json();
+  const [res, auditSum] = await Promise.all([
+    fetch('/api/ai/copilot', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + DEMO_TOKEN_MAP[role]},
+      body: JSON.stringify({question: q, backend, auto_heal: true})
+    }).then(r => r.json()),
+    fetch('/api/ai/audit-summary').then(r => r.json())
+  ]);
+  const traceHtml = (res.agent_trace || []).map(t => `<span class="badge act-PARTIAL">Step ${t.step}: ${escapeHtml(t.action)} (${escapeHtml(t.status || 'OK')})</span>`).join(' ');
   document.getElementById('copilot-out').innerHTML = `
+    <div style="margin-bottom:6px;"><strong>Agent Trace:</strong> ${traceHtml}</div>
     <div style="margin-bottom:6px;"><strong>Drafted SQL:</strong> <code>${escapeHtml(res.drafted_sql)}</code></div>
     <div style="margin-bottom:6px;"><strong>Explanation (${res.provider}):</strong> ${escapeHtml(res.explanation)}</div>
+    <div style="color:var(--green);"><strong>Audit Analyst:</strong> ${escapeHtml(auditSum.summary)}</div>
   `;
   await refreshStatus();
 }
@@ -378,7 +400,7 @@ async function runCopilot() {
   ]);
   ADMIN_TOKEN = sess.Admin;
   DEMO_TOKEN_MAP = sess;
-  DEMO_TOKENS = [sess.Admin, sess.Support, sess.Analyst];
+  DEMO_TOKENS = [sess.Admin, sess.Support, sess.Analyst, sess.Auditor];
   const sel = document.getElementById('backend-select');
   sel.innerHTML = h.backends.map(b => `<option value="${b}">${b.toUpperCase()}</option>`).join('');
   const integ = await (await fetch('/api/integrity')).json();
