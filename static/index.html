@@ -115,7 +115,7 @@
     @keyframes b1-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
     @keyframes b1-mask-wave { 0% { background: rgba(255, 46, 59, 0.28); } 100% { background: transparent; } }
     .b1-mask-cell { animation: b1-mask-wave 0.7s ease-out both; }
-    .hidden { display: none !important; }
+    .admin-only.hidden, .auditor-or-admin.hidden { display: none !important; }
     body.reduce-effects *, body.reduce-effects *::before, body.reduce-effects *::after { animation: none !important; transition: none !important; }
     @media (prefers-reduced-motion:reduce){.live-dot,.b1-toast,.b1-skeleton,.b1-mask-cell{animation:none}}
   </style>
