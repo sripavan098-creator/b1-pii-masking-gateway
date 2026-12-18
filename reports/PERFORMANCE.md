@@ -16,9 +16,9 @@ Every number below comes from executing the real gateway against the official
 
 | Role | Workload | Rows | p50 | p95 | Min | Max | Masked rows/s |
 |---|---|---|---|---|---|---|---|
-| Support | card lookup, 100 rows | 100 | 9.1 ms | 10.4 ms | 8.7 ms | 10.5 ms | 11,025 |
-| Analyst | customer page, 500 rows | 500 | 26.5 ms | 26.8 ms | 26.1 ms | 27.0 ms | 18,858 |
-| Admin | transaction scan, 2000 rows | 500 | 379.4 ms | 434.3 ms | 368.3 ms | 438.6 ms | 1,317 |
+| Support | card lookup, 100 rows | 100 | 9.0 ms | 9.9 ms | 8.8 ms | 10.1 ms | 11,084 |
+| Analyst | customer page, 500 rows | 500 | 26.6 ms | 28.0 ms | 26.2 ms | 28.5 ms | 18,800 |
+| Admin | transaction scan, 2000 rows | 500 | 378.8 ms | 391.2 ms | 364.2 ms | 404.7 ms | 1,319 |
 
 ## Reading the table
 

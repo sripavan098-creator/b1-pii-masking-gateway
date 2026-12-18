@@ -105,8 +105,10 @@ def run_selftest(gateway: B1Gateway, backend_name: str = "sqlite") -> dict[str, 
         )
 
     # --- role-based masking ---------------------------------------------------------------
+    quote = gateway.backends[backend_name].quote_identifier
     pan_sql = "SELECT pan_no FROM kyc_records WHERE pan_no IS NOT NULL LIMIT 1;"
-    card_sql = 'SELECT "CARD_NO" FROM cards LIMIT 1;'
+    # cards uses mixed-case names, and MySQL rejects ANSI double quotes, so quote per dialect.
+    card_sql = f"SELECT {quote('CARD_NO')} FROM cards LIMIT 1;"
     record("mask.support.pan", "[REDACTED]", equals(support, pan_sql, "pan_no", "[REDACTED]"))
     record("mask.analyst.pan", "TOK_…", lambda: ((v := cell(analyst, pan_sql, "pan_no"))[:4], v.startswith("TOK_")))
     record("mask.admin.pan", "raw PAN", lambda: ((v := cell(admin, pan_sql, "pan_no")), bool(PAN_RE.match(v))))
@@ -121,7 +123,7 @@ def run_selftest(gateway: B1Gateway, backend_name: str = "sqlite") -> dict[str, 
     def alias_consistency() -> tuple[str, bool]:
         row = gateway.execute_query(
             caller=support,
-            sql='SELECT "CARD_REF", "CARD_REF" AS v FROM cards LIMIT 1;',
+            sql=f"SELECT {quote('CARD_REF')}, {quote('CARD_REF')} AS v FROM cards LIMIT 1;",
             backend_name=backend_name,
         ).rows[0]
         return f"{row['CARD_REF']} / {row['v']}", row["CARD_REF"] == row["v"]
@@ -155,11 +157,18 @@ def run_selftest(gateway: B1Gateway, backend_name: str = "sqlite") -> dict[str, 
         "[CARD_NUMBER_REDACTED], raw gone",
         lambda: scrubbed(CARD_IN_TEXT_RE, "[CARD_NUMBER_REDACTED]"),
     )
-    record(
-        "free_text.json_person",
-        "[PERSON_REDACTED]",
-        contains(support, "SELECT kyc_meta FROM kyc_records LIMIT 1;", "kyc_meta", "[PERSON_REDACTED]"),
-    )
+    def json_person() -> tuple[str, bool]:
+        """Only ~4% of kyc_meta rows carry a person key, and no ORDER BY can target them
+        (a predicate on a masked column is denied), so scan a page and require both:
+        at least one redaction, and no unredacted father_name left anywhere."""
+        rows = gateway.execute_query(
+            caller=support, sql="SELECT kyc_meta FROM kyc_records LIMIT 500;", backend_name=backend_name
+        ).rows
+        redacted = sum(1 for r in rows if "[PERSON_REDACTED]" in str(r["kyc_meta"]))
+        leaked = sum(1 for r in rows if re.search(r'"father_name"\s*:\s*"(?!\[PERSON_REDACTED\])', str(r["kyc_meta"])))
+        return f"redacted={redacted} raw_leaked={leaked}", redacted > 0 and leaked == 0
+
+    record("free_text.json_person", "[PERSON_REDACTED], no raw name", json_person)
 
     # --- zero-trust query guard ------------------------------------------------------------
     probes = {

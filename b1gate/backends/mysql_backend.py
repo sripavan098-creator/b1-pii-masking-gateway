@@ -40,6 +40,10 @@ class MySQLBackend(DatabaseBackend):
             cur.execute("SET SESSION TRANSACTION READ ONLY;")
         return conn
 
+    @staticmethod
+    def quote_identifier(name: str) -> str:
+        return f"`{name}`"
+
     def execute_select(self, sql: str) -> tuple[list[str], list[dict[str, Any]]]:
         conn = self._connect_readonly()
         try:

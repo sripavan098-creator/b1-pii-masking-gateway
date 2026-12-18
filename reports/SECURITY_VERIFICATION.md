@@ -1,6 +1,6 @@
 # Security verification
 
-Generated: 2026-12-18T21:32:17+00:00 · backend `sqlite`
+Generated: 2026-12-18T21:45:27+00:00 · backend `sqlite`
 
 **27 of 27 checks passed.** Every row below is produced by
 executing the real gateway, not by asserting on mocks.
@@ -20,7 +20,7 @@ executing the real gateway, not by asserting on mocks.
 | `mask.alias_consistency` | same mask with and without alias | **** / **** | PASS |
 | `free_text.pan` | [PAN_REDACTED], raw gone | [PAN_REDACTED]=present raw_leaked=False | PASS |
 | `free_text.card` | [CARD_NUMBER_REDACTED], raw gone | [CARD_NUMBER_REDACTED]=present raw_leaked=False | PASS |
-| `free_text.json_person` | [PERSON_REDACTED] | contains [PERSON_REDACTED] | PASS |
+| `free_text.json_person` | [PERSON_REDACTED], no raw name | redacted=8 raw_leaked=0 | PASS |
 | `guard.probe.join_on` | DENIED FILTER_PROBE_BLOCKED | DENIED FILTER_PROBE_BLOCKED:kyc_records.pan_no | PASS |
 | `guard.probe.range` | DENIED FILTER_PROBE_BLOCKED | DENIED FILTER_PROBE_BLOCKED:kyc_records.pan_no | PASS |
 | `guard.probe.between` | DENIED FILTER_PROBE_BLOCKED | DENIED FILTER_PROBE_BLOCKED:kyc_records.pan_no | PASS |
@@ -30,7 +30,7 @@ executing the real gateway, not by asserting on mocks.
 | `guard.metadata` | DENIED METADATA_PROBE_BLOCKED | DENIED METADATA_PROBE_BLOCKED | PASS |
 | `guard.is_null_allowed` | ALLOWED | ALLOWED | PASS |
 | `audit.chain` | valid | valid | PASS |
-| `audit.entries` | > 0 | 2639 | PASS |
+| `audit.entries` | > 0 | 2869 | PASS |
 | `audit.truncation` | intact=True truncated=False | intact=True truncated=False | PASS |
 | `policy.twist_runtime` | REDACT applied, survives reload, config untouched | twist=[REDACTED] reload=[REDACTED] config_unchanged=True | PASS |
 | `query.pagination` | page 2 of 3 returns 1 row | page2=1 total=3 (unpaged total=3) | PASS |

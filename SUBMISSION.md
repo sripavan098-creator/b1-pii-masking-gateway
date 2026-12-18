@@ -85,8 +85,11 @@ A criterion-by-criterion walkthrough with the exact commands is in
 
 ## Limitations and known issues
 
-1. The hosted demo runs on SQLite. PostgreSQL and MySQL backends are implemented and
-   dialect-tested, but a live cross-server run needs `B1_PG_DSN` / `B1_MYSQL_DSN`. With
+1. The hosted demo runs on SQLite. PostgreSQL and MySQL run in CI (`postgres:16` and
+   `mysql:8.0` services, `tests/test_postgres_bootstrap.py` +
+   `tests/test_mysql_parity.py`), and `ensure_postgres_db` / `ensure_mysql_db` load the
+   official 129,260-row dump into either. Locally a live cross-server run needs
+   `B1_PG_DSN` / `B1_MYSQL_DSN`. With
    no DSN, `/api/health` still lists `postgres` and `mysql` because the gateway exposes
    dialect adapters that translate those dialects onto the SQLite file; this demonstrates
    dialect parity, not a second server.

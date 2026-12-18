@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-18T21:32:17+00:00",
+  "generated_at": "2026-12-18T21:45:27+00:00",
   "backend": "sqlite",
   "checks": [
     {
@@ -82,8 +82,8 @@
     },
     {
       "name": "free_text.json_person",
-      "expected": "[PERSON_REDACTED]",
-      "actual": "contains [PERSON_REDACTED]",
+      "expected": "[PERSON_REDACTED], no raw name",
+      "actual": "redacted=8 raw_leaked=0",
       "passed": true
     },
     {
@@ -143,7 +143,7 @@
     {
       "name": "audit.entries",
       "expected": "> 0",
-      "actual": "2639",
+      "actual": "2869",
       "passed": true
     },
     {

@@ -118,6 +118,26 @@ vault rescanned itself once per masked cell. Both are fixed: a 500-row Analyst p
 went from 1,049 ms to 26 ms. The remaining 374 ms is the row fetch that an exact
 `total_rows` requires; a query that carries its own `LIMIT` stays in single digits.
 
+## Backend parity
+
+MySQL was the one backend without a server in CI, and it had drifted in three ways that
+no test could see. All three are fixed and covered by `tests/test_mysql_parity.py`
+(10 tests, `mysql:8.0` service in CI):
+
+- `bootstrap` could not create the schema at all: MySQL rejects `TEXT` primary keys
+  without a prefix length, so keys are `VARCHAR(64)` there.
+- the scanner sampled rows with ANSI `"table"` quoting, which MySQL reads as a *string
+  literal* — `SELECT * FROM "cards"` returned the constant `cards`, so every sampled
+  column looked empty and tagging silently degraded.
+- sampling was `LIMIT 25` with no `ORDER BY`, so the rows (and therefore the sensitivity
+  tag) depended on the engine's storage order: `transactions.counterparty` came out
+  `PUBLIC` on SQLite and `PII_MODERATE` on MySQL from the same data. Sampling is now
+  `ORDER BY 1`, which makes tags reproducible across engines.
+
+The parity tests assert equal masked rows, equal tags for all 120 columns, equal row
+counts, that the guard denies the same probes on both engines, and that the MySQL
+session really is read-only.
+
 ## Limits, stated plainly
 
 - Tokens, sessions and the audit chain live in process memory or a local file. There
@@ -126,8 +146,9 @@ went from 1,049 ms to 26 ms. The remaining 374 ms is the row fetch that an exact
   set, otherwise the role button signs in directly. Real deployments use the
   `X-API-Key` path with keys issued out of band.
 - PostgreSQL and MySQL are wired and tested, but only SQLite is auto-seeded on
-  startup. Use `b1gate.bootstrap.ensure_postgres_db` (see the CI workflow) for
-  PostgreSQL; MySQL expects an already-populated schema.
+  startup. Use `b1gate.bootstrap.ensure_postgres_db` / `ensure_mysql_db` (see the CI
+  workflow) to load the official dump into either server; both take ~3 s for 129,260
+  rows.
 - The AI copilot falls back to a deterministic stub when `B1_AI_ENDPOINT` is not
   configured. It never sees unmasked data either way.
 - The 39 MB evaluation pack is a release asset
@@ -136,6 +157,6 @@ went from 1,049 ms to 26 ms. The remaining 374 ms is the row fetch that an exact
 - The seal key sits beside the log when no env key is set, so an attacker with write
   access to *both* files can still forge history. Production puts that key in a KMS and
   ships the checkpoint to append-only storage; that is the honest boundary of the claim.
-- Line coverage of `b1gate` is 84.5% locally and higher in CI, where the PostgreSQL
-  tests run. The uncovered remainder is mostly MySQL wire protocol, which needs a
-  live server, and defensive branches that the guard rejects before they execute.
+- Line coverage of `b1gate` is 85.5% locally with both servers running and higher in CI, where the PostgreSQL and
+  MySQL parity tests run. The uncovered remainder is defensive branches that the guard
+  rejects before they execute.

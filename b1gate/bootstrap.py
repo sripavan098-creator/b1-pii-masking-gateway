@@ -1,11 +1,25 @@
-"""Auto-bootstrap the 9-table Saffron Bank schema in SQLite and PostgreSQL when empty."""
+"""Auto-bootstrap the 9-table Saffron Bank schema in SQLite, PostgreSQL and MySQL when empty."""
 
 from __future__ import annotations
 
 import sqlite3
 from pathlib import Path
 
+from urllib.parse import urlparse
+
 from .schema import load_csv_dir
+
+TABLE_NAMES = (
+    "branches",
+    "customers",
+    "kyc_records",
+    "international_customers",
+    "accounts",
+    "cards",
+    "transactions",
+    "support_tickets",
+    "loan_applications",
+)
 
 _SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS branches (branch_code TEXT PRIMARY KEY, ifsc TEXT, branch_nm TEXT, addr TEXT, city TEXT, state TEXT, pincode TEXT, branch_phone TEXT, branch_email TEXT, region TEXT, opened_on TEXT);
@@ -37,6 +51,9 @@ _SEED_STATEMENTS = (
     "INSERT INTO loan_applications VALUES ('APP001', 'CUST001', 'PERSONAL', '2025-04-01', 500000, 36, 1800000, 'TechCorp', 'SALARIED', 780, 'APPROVED', 450000, 11.2, 'QWNPS0000H', 'Call 9000012345 for EMI')",
 )
 
+
+# MySQL cannot index a TEXT column without a prefix length, so primary keys become VARCHAR(64).
+_MYSQL_SCHEMA_SQL = _SCHEMA_SQL.replace("TEXT PRIMARY KEY", "VARCHAR(64) PRIMARY KEY").replace('"', "`")
 
 def ensure_sqlite_db(db_path: Path, sample_dir: Path | None = None) -> None:
     """Create the 9-table schema, seed the two demo customers and (optionally) the sample dataset.
@@ -123,5 +140,69 @@ def ensure_postgres_db(dsn: str, sqlite_path: Path | None = None) -> None:
             if pg_branch_count == 0:
                 for stmt in _SEED_STATEMENTS:
                     cur.execute(f"{stmt} ON CONFLICT DO NOTHING;")
+    finally:
+        conn.close()
+
+
+def ensure_mysql_db(dsn: str, sqlite_path: Path | None = None) -> None:
+    """Create and seed the 9 Saffron Bank tables in MySQL, bulk-loading sqlite_path when available."""
+    import pymysql
+
+    parsed = urlparse(dsn)
+    database = parsed.path.lstrip("/") or "saffron_bank"
+    server = pymysql.connect(
+        host=parsed.hostname or "127.0.0.1",
+        port=parsed.port or 3306,
+        user=parsed.username or "root",
+        password=parsed.password or "",
+        charset="utf8mb4",
+        autocommit=True,
+    )
+    try:
+        with server.cursor() as cur:
+            cur.execute(f"CREATE DATABASE IF NOT EXISTS `{database}` CHARACTER SET utf8mb4;")
+    finally:
+        server.close()
+
+    conn = pymysql.connect(
+        host=parsed.hostname or "127.0.0.1",
+        port=parsed.port or 3306,
+        user=parsed.username or "root",
+        password=parsed.password or "",
+        database=database,
+        charset="utf8mb4",
+        autocommit=True,
+    )
+    try:
+        with conn.cursor() as cur:
+            for ddl in _MYSQL_SCHEMA_SQL.strip().split(";"):
+                if ddl.strip():
+                    cur.execute(ddl.strip())
+
+            cur.execute("SELECT COUNT(*) FROM branches;")
+            branch_count = int(cur.fetchone()[0])
+
+            if sqlite_path and Path(sqlite_path).exists() and branch_count <= 1:
+                src = sqlite3.connect(f"file:{Path(sqlite_path).resolve()}?mode=ro", uri=True)
+                try:
+                    if int(src.execute("SELECT COUNT(*) FROM branches;").fetchone()[0]) > 1:
+                        for table in TABLE_NAMES:
+                            cur.execute(f"DELETE FROM `{table}`;")
+                            s_cur = src.execute(f'SELECT * FROM "{table}";')  # nosec B608
+                            cols = [d[0] for d in s_cur.description]
+                            placeholders = ", ".join(["%s"] * len(cols))
+                            insert = f"INSERT INTO `{table}` VALUES ({placeholders})"
+                            while True:
+                                rows = s_cur.fetchmany(5000)
+                                if not rows:
+                                    break
+                                cur.executemany(insert, rows)
+                        return
+                finally:
+                    src.close()
+
+            if branch_count == 0:
+                for stmt in _SEED_STATEMENTS:
+                    cur.execute(stmt.replace("ON CONFLICT DO NOTHING", "").replace(" ON CONFLICT DO NOTHING;", ";"))
     finally:
         conn.close()

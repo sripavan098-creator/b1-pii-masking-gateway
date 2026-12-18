@@ -58,6 +58,11 @@ class DatabaseBackend(ABC):
         """Return row_count and SHA-256 checksum for all 9 Saffron Bank tables."""
 
     @staticmethod
+    def quote_identifier(name: str) -> str:
+        """Quote a table/column name. MySQL needs backticks; ANSI dialects accept double quotes."""
+        return f'"{name}"'
+
+    @staticmethod
     def stream_hash_cursor(cur: Any, cols: list[str]) -> tuple[int, str]:
         """Stream rows from a DB cursor to compute (row_count, sha256) in O(1) memory."""
         h = hashlib.sha256()
