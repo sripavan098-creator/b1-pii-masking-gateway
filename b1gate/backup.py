@@ -94,7 +94,7 @@ class BackupManager:
                 try:
                     integrity_res = conn.execute("PRAGMA integrity_check;").fetchone()[0]
                     table_counts = {
-                        tbl: conn.execute(f'SELECT COUNT(*) FROM "{tbl}";').fetchone()[0]
+                        tbl: conn.execute(f'SELECT COUNT(*) FROM "{tbl}";').fetchone()[0]  # nosec B608
                         for tbl in APPROVED_TABLES
                     }
                 finally:

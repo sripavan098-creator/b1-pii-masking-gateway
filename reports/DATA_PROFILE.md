@@ -1,6 +1,6 @@
 # Data profile
 
-Generated: 2026-12-18T20:19:38+00:00 · backend `sqlite`
+Generated: 2026-12-18T21:22:22+00:00 · backend `sqlite`
 
 9 tables · 129260 rows · 120 columns auto-tagged.
 

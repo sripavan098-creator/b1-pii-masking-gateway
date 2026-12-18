@@ -195,7 +195,10 @@ class HashChainedAuditLog:
                 lines = [ln.strip() for ln in f if ln.strip()]
         expected_prev = "GENESIS_0000000000000000"
         for idx, ln in enumerate(lines):
-            rec = json.loads(ln)
+            try:
+                rec = json.loads(ln)
+            except json.JSONDecodeError:
+                return False, idx
             if rec.get("prev_hash") != expected_prev:
                 return False, idx
             payload = {k: v for k, v in rec.items() if k not in {"prev_hash", "entry_hash"}}

@@ -88,6 +88,8 @@ class HostedHTTPClient(LLMClient):
         self.endpoint = endpoint or os.environ.get(
             "B1_AI_ENDPOINT", "https://api.openai.com/v1/chat/completions"
         )
+        if not self.endpoint.startswith("https://"):
+            raise ValueError("B1_AI_ENDPOINT must be an https:// URL")
         self._fallback = DeterministicStubLLM()
 
     def _call(self, system: str, user: str) -> str:
@@ -110,7 +112,7 @@ class HostedHTTPClient(LLMClient):
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with urllib.request.urlopen(req, timeout=15) as resp:  # nosec B310 - https enforced above
             data: dict[str, Any] = json.loads(resp.read().decode("utf-8"))
         return str(data["choices"][0]["message"]["content"]).strip()
 

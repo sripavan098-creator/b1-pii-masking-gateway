@@ -1,6 +1,6 @@
 # Test report
 
-Generated: 2026-12-18T20:19:36+00:00
+Generated: 2026-12-18T21:22:20+00:00
 
 ## Environment
 
@@ -15,25 +15,35 @@ Generated: 2026-12-18T20:19:36+00:00
 
 | Total | Passed | Failed | Errors | Skipped | Duration (s) |
 |---|---|---|---|---|---|
-| 69 | 67 | 0 | 0 | 2 | 25.216 |
+| 103 | 103 | 0 | 0 | 0 | 45.908 |
 
 ## Per test file
 
 | Test module | Passed | Failed | Skipped |
 |---|---|---|---|
 | tests.test_ai_and_ner | 6 | 0 | 0 |
-| tests.test_b1gate_security | 11 | 0 | 2 |
+| tests.test_audit_tamper | 8 | 0 | 0 |
+| tests.test_b1gate_security | 13 | 0 | 0 |
 | tests.test_backend_parity | 4 | 0 | 0 |
 | tests.test_dataset_and_selftest | 6 | 0 | 0 |
 | tests.test_enterprise_hardening | 6 | 0 | 0 |
 | tests.test_masking_roles | 4 | 0 | 0 |
+| tests.test_observability | 6 | 0 | 0 |
+| tests.test_postgres_bootstrap | 5 | 0 | 0 |
+| tests.test_reporting | 4 | 0 | 0 |
 | tests.test_security_controls | 4 | 0 | 0 |
 | tests.test_signature_features | 6 | 0 | 0 |
 | tests.test_sql_guard | 14 | 0 | 0 |
+| tests.test_sql_identifiers | 10 | 0 | 0 |
 | tests.test_synthetic_pii | 3 | 0 | 0 |
 | tests.test_tracks_abcd | 3 | 0 | 0 |
+| tests.test_ui_smoke | 1 | 0 | 0 |
 
-## Skipped tests and why
+## Line coverage
 
-- `tests.test_b1gate_security::test_official_129k_sqlite_and_postgres_parity` — requires an external Postgres/MySQL DSN (see README).
-- `tests.test_b1gate_security::test_official_use_cases_across_all_9_tables_and_both_backends` — requires an external Postgres/MySQL DSN (see README).
+| Scope | Lines | Covered | Percent |
+|---|---|---|---|
+| `b1gate` | 2817 | 2380 | 84.5% |
+
+`tests/test_postgres_bootstrap.py` skips without `B1_PG_DSN`, so a local run is a
+little lower than the CI run, which starts a real `postgres:16` service.

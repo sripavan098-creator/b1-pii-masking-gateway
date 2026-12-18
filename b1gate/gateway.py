@@ -14,6 +14,7 @@ from .auth import AuthenticatedCaller, AuthResolver
 from .backends.base import APPROVED_TABLES, DatabaseBackend
 from .crypto import CryptoMasker, ScopedTokenVault
 from .lineage import analyze_query
+from .sql_identifiers import canonicalize_identifiers
 from .scanner import PolicyScanner
 
 
@@ -197,7 +198,7 @@ class B1Gateway:
             )
             raise PolicyDeniedError(f"Query denied by zero-trust policy: {decision.reason}", decision.reason)
 
-        columns, raw_rows = backend.execute_select(sql)
+        columns, raw_rows = backend.execute_select(canonicalize_identifiers(sql, backend.dialect))
         burst_triggered, purpose_mismatch = self._check_burst_and_purpose(
             caller=caller, purpose=purpose, row_count=len(raw_rows)
         )
@@ -240,8 +241,16 @@ class B1Gateway:
             }
             col_actions[col] = action
 
+        total_rows = len(raw_rows)
+        eff_page = max(1, page)
+        eff_size = max(1, min(500, page_size))
+        start_idx = (eff_page - 1) * eff_size
+        window = raw_rows[start_idx : start_idx + eff_size]
+
+        # Mask only the rows this page returns: masking the whole result set costs one
+        # HMAC per cell per row and bloats the token vault for rows nobody sees.
         masked_rows: list[dict[str, Any]] = []
-        for raw_row in raw_rows:
+        for raw_row in window:
             out_row: dict[str, Any] = {}
             for col in columns:
                 out_row[col] = self.masker.mask_value(
@@ -254,7 +263,7 @@ class B1Gateway:
                 )
             masked_rows.append(out_row)
 
-        masked_rows, sweep_hits = self.masker.outbound_leak_sweep(masked_rows, caller.role, col_actions)
+        paged_rows, sweep_hits = self.masker.outbound_leak_sweep(masked_rows, caller.role, col_actions)
 
         audit_records = []
         for col in columns:
@@ -272,11 +281,6 @@ class B1Gateway:
             )
             audit_records.append(rec)
 
-        total_rows = len(masked_rows)
-        eff_page = max(1, page)
-        eff_size = max(1, min(500, page_size))
-        start_idx = (eff_page - 1) * eff_size
-        paged_rows = masked_rows[start_idx : start_idx + eff_size]
         duration_ms = round((time.monotonic() - t_start) * 1000, 2)
 
         with self._lock:
