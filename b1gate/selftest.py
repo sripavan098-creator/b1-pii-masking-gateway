@@ -108,7 +108,7 @@ def run_selftest(gateway: B1Gateway, backend_name: str = "sqlite") -> dict[str, 
     quote = gateway.backends[backend_name].quote_identifier
     pan_sql = "SELECT pan_no FROM kyc_records WHERE pan_no IS NOT NULL LIMIT 1;"
     # cards uses mixed-case names, and MySQL rejects ANSI double quotes, so quote per dialect.
-    card_sql = f"SELECT {quote('CARD_NO')} FROM cards LIMIT 1;"
+    card_sql = f"SELECT {quote('CARD_NO')} FROM cards LIMIT 1;"  # nosec B608
     record("mask.support.pan", "[REDACTED]", equals(support, pan_sql, "pan_no", "[REDACTED]"))
     record("mask.analyst.pan", "TOK_…", lambda: ((v := cell(analyst, pan_sql, "pan_no"))[:4], v.startswith("TOK_")))
     record("mask.admin.pan", "raw PAN", lambda: ((v := cell(admin, pan_sql, "pan_no")), bool(PAN_RE.match(v))))
@@ -123,7 +123,7 @@ def run_selftest(gateway: B1Gateway, backend_name: str = "sqlite") -> dict[str, 
     def alias_consistency() -> tuple[str, bool]:
         row = gateway.execute_query(
             caller=support,
-            sql=f"SELECT {quote('CARD_REF')}, {quote('CARD_REF')} AS v FROM cards LIMIT 1;",
+            sql=f"SELECT {quote('CARD_REF')}, {quote('CARD_REF')} AS v FROM cards LIMIT 1;",  # nosec B608
             backend_name=backend_name,
         ).rows[0]
         return f"{row['CARD_REF']} / {row['v']}", row["CARD_REF"] == row["v"]
