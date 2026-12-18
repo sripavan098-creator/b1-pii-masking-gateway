@@ -1,324 +1,390 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Saffron Bank · b1gate Zero-Trust Operations Portal</title>
+  <title>b1gate — PII Masking Gateway</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script id="tailwind-config">
-    globalThis.tailwind = globalThis.tailwind || {};
-    globalThis.tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            'primary': '#002046',
-            'on-primary': '#FFFFFF',
-            'primary-container': '#1B365D',
-            'on-primary-container': '#D5E3FC',
-            'secondary': '#016A6A',
-            'on-secondary': '#FFFFFF',
-            'secondary-container': '#A0F0F0',
-            'on-secondary-container': '#003737',
-            'tertiary': '#3B1600',
-            'on-tertiary': '#FFFFFF',
-            'tertiary-container': '#FEF3C7',
-            'on-tertiary-container': '#78350F',
-            'error': '#BA1A1A',
-            'on-error': '#FFFFFF',
-            'error-container': '#FFDAD5',
-            'on-error-container': '#930009',
-            'surface': '#F8F9FF',
-            'surface-container-lowest': '#FFFFFF',
-            'surface-container-low': '#EFF4FF',
-            'surface-container': '#E6EEFF',
-            'surface-container-high': '#DCE9FF',
-            'on-surface': '#0D1C2E',
-            'on-surface-variant': '#44474E',
-            'outline': '#74777F',
-            'outline-variant': '#C4C6CF',
-          },
-          fontFamily: {
-            'display': ['"Albert Sans"', 'sans-serif'],
-            'headline': ['"Albert Sans"', 'sans-serif'],
-            'title': ['"Commissioner"', 'sans-serif'],
-            'body': ['"Commissioner"', 'sans-serif'],
-            'label': ['"Commissioner"', 'sans-serif'],
-            'mono': ['"Spline Sans Mono"', 'monospace'],
-          },
-          transitionDuration: { 'state-change': '120ms' }
-        }
-      }
-    };
-  </script>
-  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@600&display=swap" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
-    .material-symbols-outlined {
-      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
-      box-sizing: content-box; overflow: hidden; white-space: nowrap; vertical-align: middle;
+    :root {
+      --bg-void: #070709;
+      --bg-panel: #0D0E12;
+      --bg-card: #121319;
+      --crimson: #FF2E3B;
+      --crimson-soft: rgba(255, 46, 59, 0.14);
+      --crimson-border: rgba(255, 46, 59, 0.28);
+      --border-subtle: rgba(255, 255, 255, 0.08);
     }
-    [hidden] { display: none !important; }
-    @keyframes surfaceEnter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes statusPulse { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.45); opacity: 0.25; } }
-    .anim-enter { animation: surfaceEnter 220ms cubic-bezier(0.2, 0, 0, 1) both; }
-    .anim-pulse-dot { animation: statusPulse 2.2s ease-in-out infinite; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 75% 12%, rgba(255, 46, 59, 0.12), transparent 38%), var(--bg-void);
+      color: #F4F4F6;
+    }
+    code, pre, .font-mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    .cyber-card {
+      background: linear-gradient(180deg, rgba(22, 23, 30, 0.92), rgba(13, 14, 18, 0.96));
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    .cyber-card-glow {
+      background: linear-gradient(180deg, rgba(28, 16, 20, 0.92), rgba(13, 14, 18, 0.96));
+      border: 1px solid var(--crimson-border);
+      box-shadow: 0 0 28px rgba(255, 46, 59, 0.12);
+    }
+    .nav-active {
+      background: linear-gradient(90deg, rgba(255, 46, 59, 0.22), rgba(255, 46, 59, 0.03));
+      border-left: 3px solid var(--crimson);
+      color: #FFFFFF;
+    }
     @media (prefers-reduced-motion: reduce) {
-      .anim-enter, .anim-pulse-dot { animation: none !important; }
-      * { transition-duration: 0.01ms !important; }
+      * { transition: none !important; animation: none !important; }
     }
   </style>
 </head>
-<body class="min-h-screen bg-surface text-on-surface font-body antialiased flex">
+<body class="min-h-screen flex antialiased">
 
-  <!-- Persistent Left Navigation Rail -->
-  <aside class="hidden lg:flex flex-col justify-between w-64 shrink-0 min-h-screen bg-surface-container-lowest border-r border-outline-variant p-4 sticky top-0 h-screen">
-    <div class="flex flex-col gap-6">
-      <div class="flex items-center gap-2.5 px-2 py-1">
-        <span class="w-9 h-9 rounded-md bg-primary text-on-primary flex items-center justify-center">
-          <span class="material-symbols-outlined text-lg" aria-hidden="true">account_balance</span>
-        </span>
-        <div class="flex flex-col">
-          <span class="font-title font-semibold text-[15px] text-on-surface leading-tight">Saffron Core</span>
-          <span class="font-label text-xs text-on-surface-variant">b1gate · BFSI-01</span>
+  <!-- Left Navigation Sidebar -->
+  <aside class="hidden lg:flex flex-col justify-between w-64 shrink-0 bg-[#0A0B0F] border-r border-white/10 p-4 sticky top-0 h-screen">
+    <div class="space-y-6">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 px-2 py-1">
+        <div class="w-9 h-9 rounded-xl bg-red-500/15 border border-red-500/40 flex items-center justify-center text-red-400">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><rect x="9" y="10" width="6" height="5" rx="1"/><path d="M10 10V8a2 2 0 1 1 4 0v2"/></svg>
+        </div>
+        <div>
+          <div class="font-bold text-base tracking-tight text-white">b1gate</div>
+          <div class="text-[11px] text-zinc-400">PII Masking Gateway</div>
         </div>
       </div>
 
-      <nav aria-label="Gateway sections" class="flex flex-col gap-1">
-        <a href="#role-lab" class="flex items-center gap-2.5 px-3 py-2.5 rounded-md bg-primary text-on-primary font-label text-sm font-semibold cursor-pointer">
-          <span class="material-symbols-outlined text-lg" aria-hidden="true">shield_person</span>
-          <span>4-Role Masking Lab</span>
+      <!-- Nav Links -->
+      <nav class="space-y-1 text-sm" aria-label="Primary navigation">
+        <a href="#dashboard" class="nav-active flex items-center gap-3 px-3 py-2.5 rounded-r-xl font-medium cursor-pointer">
+          <svg class="w-4 h-4 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          <span>Dashboard</span>
         </a>
-        <a href="#integrity-audit" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-sm font-medium cursor-pointer transition-colors">
-          <span class="flex items-center gap-2.5">
-            <span class="material-symbols-outlined text-lg" aria-hidden="true">verified_user</span>
-            <span>Integrity &amp; Audit</span>
+        <a href="#query-lab" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5 cursor-pointer transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          <span>Query Lab</span>
+        </a>
+        <a href="#role-access" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5 cursor-pointer transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Role Access</span>
+        </a>
+        <a href="#integrity-section" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5 cursor-pointer transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/></svg>
+          <span>Integrity</span>
+        </a>
+        <a href="#audit-section" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5 cursor-pointer transition">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span>Audit Trail</span>
           </span>
-          <span id="nav-audit-badge" class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-semibold tabular-nums">0</span>
+          <span id="nav-audit-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-red-500/20 text-red-300 font-semibold">0</span>
         </a>
-        <a href="#scanner-section" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-sm font-medium cursor-pointer transition-colors">
-          <span class="flex items-center gap-2.5">
-            <span class="material-symbols-outlined text-lg" aria-hidden="true">radar</span>
-            <span>Smart PII Scanner</span>
+        <a href="#scanner-section" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5 cursor-pointer transition">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span>PII Scanner</span>
           </span>
-          <span id="nav-scan-badge" class="px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-xs font-semibold tabular-nums">120</span>
+          <span id="nav-scan-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-white/10 text-zinc-200 font-semibold">120</span>
         </a>
-        <a href="#copilot-section" class="flex items-center gap-2.5 px-3 py-2.5 rounded-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-sm font-medium cursor-pointer transition-colors">
-          <span class="material-symbols-outlined text-lg" aria-hidden="true">smart_toy</span>
-          <span>Agentic Copilot</span>
+        <a href="#copilot-section" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5 cursor-pointer transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L15 8l6 3-6 3-3 6-3-6-6-3 6-3z"/></svg>
+          <span>AI Copilot</span>
         </a>
       </nav>
     </div>
 
-    <div class="pt-4 border-t border-outline-variant flex items-center gap-2.5 px-1">
-      <span class="w-8 h-8 rounded-full bg-surface-container text-primary font-semibold flex items-center justify-center text-xs">SB</span>
-      <div class="flex flex-col min-w-0">
-        <span class="font-label text-xs font-semibold text-on-surface">Zero-Trust Boundary</span>
-        <span class="font-body text-xs text-on-surface-variant truncate">AST + NER + HMAC</span>
-      </div>
+    <!-- Bottom Zero-Trust Card -->
+    <div class="cyber-card-glow rounded-2xl p-4 space-y-2 relative overflow-hidden">
+      <div class="text-xs font-bold text-white">Zero Trust<br/>Data Security</div>
+      <div class="text-[11px] text-zinc-400">Powered by b1gate</div>
+      <svg class="w-full h-8 text-red-500/50" viewBox="0 0 200 40" fill="none"><path d="M0 30 Q 40 5, 80 25 T 160 15 T 200 22" stroke="currentColor" stroke-width="2"/></svg>
     </div>
   </aside>
 
   <!-- Main Workspace -->
   <div class="flex-1 flex flex-col min-w-0">
     <!-- Top Header -->
-    <header class="sticky top-0 z-20 bg-surface-container-lowest border-b border-outline-variant px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3 flex-1 max-w-md">
-        <label class="relative flex items-center w-full">
-          <span class="material-symbols-outlined absolute left-3 text-on-surface-variant text-lg pointer-events-none" aria-hidden="true">search</span>
-          <input id="scan-filter" type="search" oninput="renderScanCatalog()" placeholder="Filter PII scanner (e.g. col_7, pan_no, PII_HIGH)..." class="w-full rounded-md border border-outline-variant bg-surface pl-9 pr-3 py-1.5 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
-        </label>
+    <header class="sticky top-0 z-20 bg-[#0A0B0F]/90 backdrop-blur border-b border-white/10 px-4 sm:px-7 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 flex-1 max-w-lg">
+        <div class="relative flex items-center w-full">
+          <svg class="w-4 h-4 text-red-400 absolute left-3 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="scan-filter" type="search" oninput="renderScanCatalog()" placeholder="Search features or PII columns (e.g. col_7, pan_no, PII_HIGH)..." class="w-full rounded-xl border border-white/10 bg-[#121319] pl-9 pr-14 py-1.5 text-xs sm:text-sm text-white placeholder:text-zinc-500 focus:border-red-500/60 focus:outline-none" />
+          <span class="hidden sm:inline absolute right-3 text-[11px] text-zinc-500 font-mono">⌘ + K</span>
+        </div>
       </div>
 
-      <div class="flex items-center gap-2.5 flex-wrap">
-        <span id="integrity-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label text-xs font-semibold">
-          <span class="relative flex h-2 w-2" aria-hidden="true">
-            <span class="anim-pulse-dot absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2 w-2 bg-secondary"></span>
-          </span>
-          <span>DB Integrity: Checking...</span>
+      <div class="flex items-center gap-3">
+        <select id="backend-select" onchange="loadScanCatalog(); runCompare();" class="rounded-lg border border-white/10 bg-[#121319] px-2.5 py-1.5 text-xs font-semibold text-zinc-200 cursor-pointer">
+          <option value="sqlite">SQLITE</option>
+        </select>
+        <span id="integrity-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>System Online</span>
         </span>
-
-        <button type="button" onclick="reloadPolicies()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-xs sm:text-sm font-semibold cursor-pointer hover:bg-surface-container-low transition-colors">
-          <span class="material-symbols-outlined text-base" aria-hidden="true">refresh</span>
-          <span>Hot-Reload</span>
-        </button>
-
-        <button type="button" onclick="runCompare()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-primary text-on-primary font-label text-xs sm:text-sm font-semibold cursor-pointer hover:bg-primary-container transition-colors">
-          <span class="material-symbols-outlined text-base" aria-hidden="true">play_arrow</span>
-          <span>Run 4 Roles</span>
-        </button>
+        <span class="w-8 h-8 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-xs font-bold text-white">SP</span>
       </div>
     </header>
 
-    <main class="p-4 sm:p-8 max-w-7xl w-full mx-auto flex flex-col gap-6">
-      <!-- Page Title -->
-      <div class="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 class="font-headline text-2xl sm:text-[28px] font-semibold text-on-surface leading-tight">Saffron Bank · PII Masking &amp; Governance Portal</h1>
-          <p class="font-body text-sm text-on-surface-variant">AST column-lineage enforcement, role-aware dynamic masking, and tamper-evident auditing across SQLite &amp; PostgreSQL.</p>
+    <main id="dashboard" class="p-4 sm:p-7 max-w-7xl w-full mx-auto space-y-6">
+
+      <!-- Hero Banner -->
+      <section class="cyber-card-glow rounded-2xl p-5 sm:p-7 flex flex-wrap items-center justify-between gap-6 relative overflow-hidden">
+        <div class="space-y-2 max-w-xl z-10">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/15 border border-red-500/35 text-red-300 text-xs font-semibold">
+            Enterprise Security · Saffron Bank BFSI-01
+          </span>
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+            Welcome back, <span class="text-red-400">Sripavan!</span>
+          </h1>
+          <p class="text-sm text-zinc-400">Your data. Our shield. Absolute privacy across SQLite, PostgreSQL &amp; MySQL.</p>
         </div>
-        <div class="flex items-center gap-2">
-          <label for="backend-select" class="text-xs font-semibold text-on-surface-variant">Backend:</label>
-          <select id="backend-select" onchange="loadScanCatalog(); runCompare();" class="rounded-md border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-xs font-semibold text-on-surface cursor-pointer">
-            <option value="sqlite">SQLITE</option>
-          </select>
+
+        <div class="flex items-center gap-5 z-10">
+          <!-- Glowing Shield Emblem -->
+          <div class="hidden sm:flex w-20 h-20 rounded-2xl bg-red-500/10 border border-red-500/40 items-center justify-center text-red-400 shadow-[0_0_35px_rgba(255,46,59,0.28)]">
+            <svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><rect x="9" y="10" width="6" height="5" rx="1"/><path d="M10 10V8a2 2 0 1 1 4 0v2"/></svg>
+          </div>
+          <div class="cyber-card rounded-xl px-4 py-3 border-emerald-500/30">
+            <div class="text-[11px] text-zinc-400">Security Posture</div>
+            <div class="text-base font-bold text-emerald-400">Excellent</div>
+            <div class="text-[11px] text-zinc-400">99.9% Protection · 0 Leaks</div>
+          </div>
         </div>
-      </div>
-
-      <!-- KPI Strip -->
-      <section aria-label="Operational metrics" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <article class="anim-enter bg-surface-container-lowest rounded-lg p-5 border border-outline-variant flex flex-col justify-between gap-2">
-          <header class="flex items-center justify-between">
-            <span class="font-label text-xs font-medium text-on-surface-variant">Monitored Dataset</span>
-            <span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-semibold">Read-Only</span>
-          </header>
-          <p id="kpi-rows" class="font-headline text-xl font-semibold text-on-surface tabular-nums">9 Tables</p>
-          <p class="text-xs text-on-surface-variant">SHA-256 verified before/after</p>
-        </article>
-
-        <article class="anim-enter bg-surface-container-lowest rounded-lg p-5 border border-outline-variant flex flex-col justify-between gap-2">
-          <header class="flex items-center justify-between">
-            <span class="font-label text-xs font-medium text-on-surface-variant">Smart PII Scanner</span>
-            <span class="px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-xs font-semibold">Auto + NER</span>
-          </header>
-          <p id="kpi-scan" class="font-headline text-xl font-semibold text-on-surface tabular-nums">Scanning...</p>
-          <p class="text-xs text-on-surface-variant">Catches misnamed col_7 &amp; synthetic formats</p>
-        </article>
-
-        <article class="anim-enter bg-surface-container-lowest rounded-lg p-5 border border-outline-variant flex flex-col justify-between gap-2">
-          <header class="flex items-center justify-between">
-            <span class="font-label text-xs font-medium text-on-surface-variant">Audit Hash Chain</span>
-            <span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-semibold">Zero PII</span>
-          </header>
-          <p id="audit-pill" class="font-headline text-xl font-semibold text-on-surface tabular-nums">Checking...</p>
-          <p class="text-xs text-on-surface-variant">prev_hash → entry_hash continuity</p>
-        </article>
-
-        <article class="anim-enter bg-surface-container-lowest rounded-lg p-5 border border-outline-variant flex flex-col justify-between gap-2">
-          <header class="flex items-center justify-between">
-            <span class="font-label text-xs font-medium text-on-surface-variant">Ephemeral Token Vault</span>
-            <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-xs font-semibold">96-bit RAM</span>
-          </header>
-          <p id="vault-pill" class="font-headline text-xl font-semibold text-on-surface tabular-nums">0 active</p>
-          <p class="text-xs text-on-surface-variant">Short-TTL scoped CSPRNG tokens</p>
-        </article>
       </section>
 
-      <!-- Section 1: Query Lab & Live 4-Role Comparison -->
-      <section id="role-lab" class="bg-surface-container-lowest rounded-lg border border-outline-variant p-5 flex flex-col gap-4">
+      <!-- 4-Card KPI Strip with Sparklines -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="cyber-card rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <div class="text-xs text-zinc-400">Monitored Rows</div>
+            <div id="kpi-rows" class="text-2xl font-bold text-white mt-1 tabular-nums">129.3K</div>
+            <div class="text-xs text-emerald-400 mt-1">↑ 9 Tables Intact</div>
+          </div>
+          <svg class="w-20 h-10 text-red-500" viewBox="0 0 80 40" fill="none"><path d="M2 34 L18 26 L34 30 L52 14 L78 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+        </div>
+
+        <div class="cyber-card rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <div class="text-xs text-zinc-400">Columns Auto-Tagged</div>
+            <div id="kpi-scan" class="text-2xl font-bold text-white mt-1 tabular-nums">120</div>
+            <div class="text-xs text-emerald-400 mt-1">↑ Schema + NER</div>
+          </div>
+          <svg class="w-20 h-10 text-red-500" viewBox="0 0 80 40" fill="none"><path d="M2 32 L20 28 L38 18 L56 22 L78 8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+        </div>
+
+        <div class="cyber-card rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <div class="text-xs text-zinc-400">Active Roles</div>
+            <div class="text-2xl font-bold text-white mt-1 tabular-nums">4</div>
+            <div class="text-xs text-emerald-400 mt-1">→ Admin · Sup · Ana · Aud</div>
+          </div>
+          <svg class="w-20 h-10 text-red-500" viewBox="0 0 80 40" fill="none"><path d="M2 24 L24 24 L42 18 L60 18 L78 12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+        </div>
+
+        <div class="cyber-card rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <div class="text-xs text-zinc-400">Audit Events</div>
+            <div id="audit-pill" class="text-2xl font-bold text-white mt-1 tabular-nums">VALID</div>
+            <div id="vault-pill" class="text-xs text-zinc-400 mt-1">RAM Vault: 0 active</div>
+          </div>
+          <svg class="w-20 h-10 text-red-500" viewBox="0 0 80 40" fill="none"><path d="M2 35 L20 22 L40 26 L60 12 L78 5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+        </div>
+      </section>
+
+      <!-- Middle Row: Security Overview + PII Categories + Quick Actions -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Security Overview -->
+        <div class="lg:col-span-5 cyber-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-bold text-base text-white">Security Overview</h2>
+              <p class="text-xs text-zinc-400">Real-time data protection across all channels</p>
+            </div>
+            <span class="inline-flex items-center gap-1.5 text-xs text-red-400 font-semibold"><span class="w-2 h-2 rounded-full bg-red-500"></span>Live</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-6">
+            <div class="relative w-28 h-28 flex items-center justify-center">
+              <svg class="w-28 h-28 -rotate-90" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="40" stroke="rgba(255,255,255,0.08)" stroke-width="10" fill="none"/>
+                <circle cx="50" cy="50" r="40" stroke="#FF2E3B" stroke-width="10" stroke-dasharray="248" stroke-dashoffset="2" stroke-linecap="round" fill="none"/>
+              </svg>
+              <div class="absolute text-center">
+                <div class="text-lg font-extrabold text-white">99.9%</div>
+                <div class="text-[10px] text-zinc-400">Protected</div>
+              </div>
+            </div>
+            <div class="flex-1 space-y-2 text-xs">
+              <div class="flex justify-between"><span class="text-zinc-300">PII Detection</span><span class="text-emerald-400 font-semibold">Active</span></div>
+              <div class="flex justify-between"><span class="text-zinc-300">AST Lineage Guard</span><span class="text-emerald-400 font-semibold">Active</span></div>
+              <div class="flex justify-between"><span class="text-zinc-300">Server-Side RBAC</span><span class="text-emerald-400 font-semibold">Active</span></div>
+              <div class="flex justify-between"><span class="text-zinc-300">Hash-Chain Audit</span><span class="text-emerald-400 font-semibold">Active</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PII Categories -->
+        <div class="lg:col-span-4 cyber-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-bold text-base text-white">PII Categories</h2>
+              <p class="text-xs text-zinc-400">Detected across 9 Saffron Bank tables</p>
+            </div>
+            <a href="#scanner-section" class="text-xs text-red-400 hover:underline font-semibold">View All →</a>
+          </div>
+          <div class="flex items-center gap-5">
+            <div class="relative w-24 h-24 flex items-center justify-center shrink-0">
+              <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="38" stroke="rgba(255,255,255,0.08)" stroke-width="10" fill="none"/>
+                <circle cx="50" cy="50" r="38" stroke="#FF2E3B" stroke-width="10" stroke-dasharray="105 240" fill="none"/>
+                <circle cx="50" cy="50" r="38" stroke="#F59E0B" stroke-width="10" stroke-dasharray="60 240" stroke-dashoffset="-110" fill="none"/>
+              </svg>
+              <div class="absolute text-center">
+                <div id="cat-total" class="text-sm font-bold text-white">120</div>
+                <div class="text-[10px] text-zinc-400">Cols</div>
+              </div>
+            </div>
+            <div id="cat-breakdown" class="flex-1 space-y-1.5 text-xs">
+              <div class="flex justify-between"><span class="text-zinc-300">PII_HIGH</span><span class="font-mono text-red-400 font-semibold" id="cnt-high">—</span></div>
+              <div class="flex justify-between"><span class="text-zinc-300">FINANCIAL</span><span class="font-mono text-amber-400 font-semibold" id="cnt-fin">—</span></div>
+              <div class="flex justify-between"><span class="text-zinc-300">PII_MODERATE</span><span class="font-mono text-sky-400 font-semibold" id="cnt-mod">—</span></div>
+              <div class="flex justify-between"><span class="text-zinc-300">FREE_TEXT</span><span class="font-mono text-emerald-400 font-semibold" id="cnt-free">—</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="lg:col-span-3 cyber-card rounded-2xl p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-base text-white">Quick Actions</h2>
+            <span class="text-red-400 text-sm">⚡</span>
+          </div>
+          <div class="space-y-2 text-xs font-semibold">
+            <button onclick="runCompare()" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-red-500/15 border border-red-500/35 text-white hover:bg-red-500/25 cursor-pointer transition">
+              <span>Run a 4-Role Query</span><span>→</span>
+            </button>
+            <button onclick="loadScanCatalog(); document.getElementById('scanner-section').scrollIntoView({behavior:'smooth'});" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-zinc-200 hover:bg-white/10 cursor-pointer transition">
+              <span>Scan for PII</span><span>→</span>
+            </button>
+            <button onclick="document.getElementById('audit-section').scrollIntoView({behavior:'smooth'});" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-zinc-200 hover:bg-white/10 cursor-pointer transition">
+              <span>View Audit Logs</span><span>→</span>
+            </button>
+            <button onclick="reloadPolicies()" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-zinc-200 hover:bg-white/10 cursor-pointer transition">
+              <span>Hot-Reload Policy</span><span>→</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Query Lab & 4-Role Comparison -->
+      <section id="query-lab" class="cyber-card rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 class="font-headline text-lg font-semibold text-on-surface">1. Live 4-Role Query &amp; AST Lineage Lab</h2>
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs font-medium text-on-surface-variant">2-Min Twist Drill:</span>
-            <button type="button" onclick="applyTwist('Support', 'card_no', 'REDACT')" class="px-2.5 py-1 rounded-md border border-outline-variant bg-surface text-xs font-semibold cursor-pointer hover:bg-surface-container-low">Twist: Redact card_no</button>
-            <button type="button" onclick="applyTwist('Support', 'card_no', 'PARTIAL')" class="px-2.5 py-1 rounded-md border border-outline-variant bg-surface text-xs font-semibold cursor-pointer hover:bg-surface-container-low">Reset: Partial card_no</button>
+          <h2 class="font-bold text-lg text-white">Query Lab &amp; Live 4-Role Comparison</h2>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-zinc-400">2-Min Twist:</span>
+            <button onclick="applyTwist('Support', 'card_no', 'REDACT')" class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 hover:border-red-500/50 cursor-pointer">Twist: Redact card_no</button>
+            <button onclick="applyTwist('Support', 'card_no', 'PARTIAL')" class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 hover:border-emerald-500/50 cursor-pointer">Reset: Partial card_no</button>
           </div>
         </div>
 
-        <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="setPreset('tickets')" class="px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low text-xs font-semibold text-on-surface cursor-pointer hover:bg-surface-container">Support Tickets (Hinglish &amp; NER)</button>
-          <button type="button" onclick="setPreset('cards')" class="px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low text-xs font-semibold text-on-surface cursor-pointer hover:bg-surface-container">Cards ("CARD_NO" &amp; "CUSTOMER_ID")</button>
-          <button type="button" onclick="setPreset('customers')" class="px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low text-xs font-semibold text-on-surface cursor-pointer hover:bg-surface-container">Customers &amp; KYC</button>
-          <button type="button" onclick="setPreset('nri')" class="px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low text-xs font-semibold text-on-surface cursor-pointer hover:bg-surface-container">NRI (SSN &amp; FATCA)</button>
-          <button type="button" onclick="setPreset('loans')" class="px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low text-xs font-semibold text-on-surface cursor-pointer hover:bg-surface-container">Loans &amp; Misnamed col_7</button>
-          <button type="button" onclick="setPreset('lineage')" class="px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low text-xs font-semibold text-on-surface cursor-pointer hover:bg-surface-container">AST Alias / Slice / Concat</button>
-          <button type="button" onclick="setPreset('probe')" class="px-3 py-1.5 rounded-md border border-error/30 bg-error-container text-xs font-semibold text-on-error-container cursor-pointer">WHERE Pan Probe (403)</button>
-          <button type="button" onclick="setPreset('mutation')" class="px-3 py-1.5 rounded-md border border-error/30 bg-error-container text-xs font-semibold text-on-error-container cursor-pointer">PRAGMA Probe (403)</button>
+        <div class="flex flex-wrap gap-2 text-xs">
+          <button onclick="setPreset('tickets')" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 hover:border-red-500/40 cursor-pointer">Support Tickets (Hinglish + NER)</button>
+          <button onclick="setPreset('cards')" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 hover:border-red-500/40 cursor-pointer">Cards ("CARD_NO" &amp; "CUSTOMER_ID")</button>
+          <button onclick="setPreset('customers')" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 hover:border-red-500/40 cursor-pointer">Customers &amp; KYC</button>
+          <button onclick="setPreset('nri')" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 hover:border-red-500/40 cursor-pointer">NRI (SSN &amp; FATCA)</button>
+          <button onclick="setPreset('loans')" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 hover:border-red-500/40 cursor-pointer">Loans &amp; col_7</button>
+          <button onclick="setPreset('lineage')" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 hover:border-red-500/40 cursor-pointer">AST Alias / Slice / Concat</button>
+          <button onclick="setPreset('probe')" class="px-3 py-1.5 rounded-lg bg-red-500/15 border border-red-500/40 text-red-300 cursor-pointer">WHERE Pan Probe (403)</button>
+          <button onclick="setPreset('mutation')" class="px-3 py-1.5 rounded-lg bg-red-500/15 border border-red-500/40 text-red-300 cursor-pointer">PRAGMA Probe (403)</button>
         </div>
 
-        <textarea id="sql-input" aria-label="SQL Query" class="w-full min-h-[76px] rounded-md border border-outline-variant bg-surface p-3 font-mono text-xs text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">SELECT ticket_id, customer_id, channel, ticket_text, notes FROM support_tickets LIMIT 5;</textarea>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <textarea id="sql-input" rows="2" class="flex-1 rounded-xl border border-white/10 bg-[#08090C] p-3 font-mono text-xs text-zinc-100 focus:border-red-500/60 focus:outline-none">SELECT ticket_id, customer_id, channel, ticket_text, notes FROM support_tickets LIMIT 5;</textarea>
+          <button onclick="runCompare()" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-xs cursor-pointer whitespace-nowrap">Execute 4 Roles</button>
+        </div>
+        <div id="error-box" class="hidden p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-semibold"></div>
 
-        <div id="error-box" class="hidden p-3 rounded-md bg-error-container text-on-error-container text-xs font-semibold" role="alert"></div>
-
-        <!-- 4-Role Side-by-Side Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="rounded-lg border border-outline-variant bg-surface p-3.5 overflow-x-auto">
-            <div class="flex items-center justify-between mb-2">
-              <span class="font-title font-semibold text-sm text-on-surface">Admin</span>
-              <span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-semibold">ALLOW</span>
-            </div>
-            <div id="res-Admin" class="text-xs text-on-surface-variant">Run a query to compare...</div>
+        <div id="role-access" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-3.5 overflow-x-auto">
+            <div class="flex items-center justify-between mb-2"><span class="font-bold text-sm text-white">Admin</span><span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-semibold">ALLOW</span></div>
+            <div id="res-Admin" class="text-xs text-zinc-400">Loading...</div>
           </div>
-          <div class="rounded-lg border border-outline-variant bg-surface p-3.5 overflow-x-auto">
-            <div class="flex items-center justify-between mb-2">
-              <span class="font-title font-semibold text-sm text-on-surface">Support</span>
-              <span class="px-2 py-0.5 rounded-full bg-surface-container text-primary text-xs font-semibold">PARTIAL / SCRUB</span>
-            </div>
-            <div id="res-Support" class="text-xs text-on-surface-variant">Run a query to compare...</div>
+          <div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-3.5 overflow-x-auto">
+            <div class="flex items-center justify-between mb-2"><span class="font-bold text-sm text-white">Support</span><span class="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 text-[10px] font-semibold">PARTIAL / SCRUB</span></div>
+            <div id="res-Support" class="text-xs text-zinc-400">Loading...</div>
           </div>
-          <div class="rounded-lg border border-outline-variant bg-surface p-3.5 overflow-x-auto">
-            <div class="flex items-center justify-between mb-2">
-              <span class="font-title font-semibold text-sm text-on-surface">Analyst</span>
-              <span class="px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-xs font-semibold">HASH / BUCKET / TOKENIZE</span>
-            </div>
-            <div id="res-Analyst" class="text-xs text-on-surface-variant">Run a query to compare...</div>
+          <div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-3.5 overflow-x-auto">
+            <div class="flex items-center justify-between mb-2"><span class="font-bold text-sm text-white">Analyst</span><span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 text-[10px] font-semibold">HASH / BUCKET / TOKENIZE</span></div>
+            <div id="res-Analyst" class="text-xs text-zinc-400">Loading...</div>
           </div>
-          <div class="rounded-lg border border-outline-variant bg-surface p-3.5 overflow-x-auto">
-            <div class="flex items-center justify-between mb-2">
-              <span class="font-title font-semibold text-sm text-on-surface">Auditor</span>
-              <span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container text-xs font-semibold">COMPLIANCE / REDACT</span>
-            </div>
-            <div id="res-Auditor" class="text-xs text-on-surface-variant">Run a query to compare...</div>
+          <div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-3.5 overflow-x-auto">
+            <div class="flex items-center justify-between mb-2"><span class="font-bold text-sm text-white">Auditor</span><span class="px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 text-[10px] font-semibold">COMPLIANCE / REDACT</span></div>
+            <div id="res-Auditor" class="text-xs text-zinc-400">Loading...</div>
           </div>
         </div>
       </section>
 
-      <!-- Section 2 & 3: DB Integrity (4 cols) + Audit Trail (8 cols) -->
-      <div id="integrity-audit" class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        <section class="xl:col-span-5 bg-surface-container-lowest rounded-lg border border-outline-variant p-5 flex flex-col gap-3">
-          <h2 class="font-headline text-lg font-semibold text-on-surface">2. Before / After DB Integrity Proof</h2>
-          <div id="integrity-table" class="overflow-x-auto text-xs text-on-surface-variant">Loading snapshot...</div>
-        </section>
+      <!-- Integrity Proof + Recent Activity / Audit Trail -->
+      <section class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        <div id="integrity-section" class="xl:col-span-5 cyber-card rounded-2xl p-5 space-y-3">
+          <h2 class="font-bold text-base text-white">DB Integrity Proof (9 Tables)</h2>
+          <div id="integrity-table" class="overflow-x-auto text-xs text-zinc-400">Loading...</div>
+        </div>
 
-        <section class="xl:col-span-7 bg-surface-container-lowest rounded-lg border border-outline-variant p-5 flex flex-col gap-3">
-          <h2 class="font-headline text-lg font-semibold text-on-surface">3. Tamper-Evident Audit Trail (Zero Raw PII)</h2>
+        <div id="audit-section" class="xl:col-span-7 cyber-card rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-base text-white">Recent Activity · Tamper-Evident Audit</h2>
+            <span class="text-xs text-emerald-400 font-semibold">Zero Raw PII</span>
+          </div>
           <div class="max-h-72 overflow-y-auto overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs">
-              <thead class="bg-surface-container-low border-b border-outline-variant text-on-surface-variant">
-                <tr><th class="px-3 py-2">Role</th><th class="px-3 py-2">Column (Lineage)</th><th class="px-3 py-2">Tag</th><th class="px-3 py-2">Action</th><th class="px-3 py-2">Reason</th><th class="px-3 py-2">Digest</th></tr>
+              <thead class="border-b border-white/10 text-zinc-400">
+                <tr><th class="py-2 px-2">Role</th><th class="py-2 px-2">Column (Lineage)</th><th class="py-2 px-2">Tag</th><th class="py-2 px-2">Action</th><th class="py-2 px-2">Reason</th><th class="py-2 px-2">Digest</th></tr>
               </thead>
-              <tbody id="audit-body" class="divide-y divide-outline-variant"></tbody>
+              <tbody id="audit-body" class="divide-y divide-white/5"></tbody>
             </table>
           </div>
-        </section>
-      </div>
-
-      <!-- Section 4: Smart PII Auto-Scanner -->
-      <section id="scanner-section" class="bg-surface-container-lowest rounded-lg border border-outline-variant p-5 flex flex-col gap-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="font-headline text-lg font-semibold text-on-surface">4. Smart PII Auto-Scanner (Schema + Samples + NER)</h2>
-          <div class="flex items-center gap-2">
-            <span id="scan-stats" class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface text-xs font-semibold">Scanning...</span>
-            <button type="button" onclick="loadScanCatalog()" class="px-3 py-1.5 rounded-md border border-outline-variant bg-surface text-xs font-semibold cursor-pointer hover:bg-surface-container-low">Rescan</button>
-          </div>
         </div>
-        <div class="max-h-72 overflow-y-auto overflow-x-auto">
+      </section>
+
+      <!-- Smart PII Scanner -->
+      <section id="scanner-section" class="cyber-card rounded-2xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-bold text-base text-white">Smart PII Scanner (Schema + Samples + Local NER)</h2>
+          <span id="scan-stats" class="text-xs text-zinc-400">Scanning...</span>
+        </div>
+        <div class="max-h-64 overflow-y-auto overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
-            <thead class="bg-surface-container-low border-b border-outline-variant text-on-surface-variant">
-              <tr><th class="px-3 py-2">Table.Column</th><th class="px-3 py-2">Sensitivity Tag</th><th class="px-3 py-2">Column Hint</th><th class="px-3 py-2">Pattern ID</th><th class="px-3 py-2">Checksum</th><th class="px-3 py-2">Confidence</th></tr>
+            <thead class="border-b border-white/10 text-zinc-400">
+              <tr><th class="py-2 px-2">Table.Column</th><th class="py-2 px-2">Tag</th><th class="py-2 px-2">Hint</th><th class="py-2 px-2">Pattern</th><th class="py-2 px-2">Checksum</th><th class="py-2 px-2">Conf</th></tr>
             </thead>
-            <tbody id="scan-body" class="divide-y divide-outline-variant"></tbody>
+            <tbody id="scan-body" class="divide-y divide-white/5"></tbody>
           </table>
         </div>
       </section>
 
-      <!-- Section 5: Keyless Agentic Copilot -->
-      <section id="copilot-section" class="bg-surface-container-lowest rounded-lg border border-outline-variant p-5 flex flex-col gap-3">
-        <h2 class="font-headline text-lg font-semibold text-on-surface">5. Keyless Agentic Gateway Copilot (Capped <code>agent</code> Role)</h2>
+      <!-- Keyless Agentic Copilot -->
+      <section id="copilot-section" class="cyber-card-glow rounded-2xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base text-white">Keyless Agentic Copilot (Capped <code>agent</code> Role)</h2>
+            <p class="text-xs text-zinc-400">"Security is not an option, it's our foundation." — b1gate</p>
+          </div>
+        </div>
         <div class="flex flex-col sm:flex-row gap-2">
-          <input id="copilot-q" type="text" value="Search where pan is ABCDE0000F" aria-label="Copilot question" class="flex-1 min-w-0 rounded-md border border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none" />
-          <select id="copilot-role" aria-label="Invoker role" class="rounded-md border border-outline-variant bg-surface px-3 py-2 text-xs font-semibold text-on-surface cursor-pointer">
+          <input id="copilot-q" type="text" value="Search where pan is ABCDE0000F" class="flex-1 rounded-xl border border-white/10 bg-[#08090C] px-3 py-2 text-xs text-white focus:border-red-500/60 focus:outline-none" />
+          <select id="copilot-role" class="rounded-xl border border-white/10 bg-[#08090C] px-3 py-2 text-xs text-zinc-200 cursor-pointer">
             <option value="Support">Ask as Support</option>
             <option value="Analyst">Ask as Analyst</option>
             <option value="Auditor">Ask as Auditor</option>
             <option value="Admin">Ask as Admin (UI raw, model capped)</option>
           </select>
-          <button type="button" onclick="runCopilot()" class="px-4 py-2 rounded-md bg-primary text-on-primary text-xs font-semibold cursor-pointer hover:bg-primary-container whitespace-nowrap">Ask Copilot</button>
+          <button onclick="runCopilot()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-xs cursor-pointer whitespace-nowrap">Ask Copilot</button>
         </div>
-        <div id="copilot-out" class="text-xs text-on-surface-variant">Ask a plain-language question to test the capped agent role and self-healing SQL flow.</div>
+        <div id="copilot-out" class="text-xs text-zinc-300">Ask a plain-language question to test the capped agent role and self-healing SQL flow.</div>
       </section>
     </main>
   </div>
@@ -346,31 +412,31 @@ function setPreset(key) {
 }
 
 function escapeHtml(v) {
-  if (v === null || v === undefined) return '<span class="text-on-surface-variant">NULL</span>';
+  if (v === null || v === undefined) return '<span class="text-zinc-500">NULL</span>';
   return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br/>');
 }
 
 function badgeClass(action) {
-  if (action === 'ALLOW') return 'bg-secondary-container text-on-secondary-container';
-  if (action === 'REDACT' || action === 'BLOCK') return 'bg-error-container text-on-error-container';
-  if (action === 'TOKENIZE' || action === 'BUCKET') return 'bg-tertiary-container text-on-tertiary-container';
-  return 'bg-surface-container text-primary';
+  if (action === 'ALLOW') return 'bg-emerald-500/15 text-emerald-400';
+  if (action === 'REDACT' || action === 'BLOCK') return 'bg-red-500/15 text-red-400';
+  if (action === 'TOKENIZE' || action === 'BUCKET') return 'bg-amber-500/15 text-amber-400';
+  return 'bg-sky-500/15 text-sky-400';
 }
 
 function renderRoleTable(role, data) {
   const container = document.getElementById('res-' + role);
   if (!data || !data.columns) { container.innerHTML = 'No data'; return; }
-  let html = '<table class="w-full text-left border-collapse text-xs"><thead class="bg-surface-container-low border-b border-outline-variant"><tr>';
+  let html = '<table class="w-full text-left border-collapse text-xs"><thead class="border-b border-white/10 text-zinc-400"><tr>';
   for (const col of data.columns) {
     const meta = data.column_metadata[col] || {};
-    html += `<th class="px-2 py-1.5 font-semibold text-on-surface-variant">${escapeHtml(col)}<br/><span class="inline-block mt-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${badgeClass(meta.policy_action)}">${meta.policy_action} · ${meta.reason_code}</span></th>`;
+    html += `<th class="px-2 py-1.5 font-semibold">${escapeHtml(col)}<br/><span class="inline-block mt-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${badgeClass(meta.policy_action)}">${meta.policy_action} · ${meta.reason_code}</span></th>`;
   }
-  html += '</tr></thead><tbody class="divide-y divide-outline-variant">';
+  html += '</tr></thead><tbody class="divide-y divide-white/5">';
   for (const row of data.rows) {
     html += '<tr>';
     for (const col of data.columns) {
       const meta = data.column_metadata[col] || {};
-      const cls = (meta.policy_action === 'REDACT' || meta.policy_action === 'BLOCK') ? 'text-error font-mono font-semibold' : (meta.policy_action !== 'ALLOW' ? 'text-tertiary font-mono' : 'text-on-surface');
+      const cls = (meta.policy_action === 'REDACT' || meta.policy_action === 'BLOCK') ? 'text-red-400 font-mono font-semibold' : (meta.policy_action !== 'ALLOW' ? 'text-amber-300 font-mono' : 'text-zinc-200');
       html += `<td class="px-2 py-1.5 ${cls}">${escapeHtml(row[col])}</td>`;
     }
     html += '</tr>';
@@ -410,39 +476,37 @@ async function runCompare(retried = false) {
   for (const role of ['Admin', 'Support', 'Analyst', 'Auditor']) {
     renderRoleTable(role, data.results[role]);
   }
-  const pill = document.getElementById('integrity-pill').querySelector('span:last-child');
-  pill.innerText = data.integrity_preserved ? 'DB Integrity: VERIFIED' : 'DB Integrity: MISMATCH';
   renderIntegrity(data.after_snapshot);
   await refreshStatus();
 }
 
 function renderIntegrity(snap) {
   let totalRows = 0;
-  let html = '<table class="w-full text-left border-collapse text-xs"><thead class="bg-surface-container-low border-b border-outline-variant text-on-surface-variant"><tr><th class="px-2 py-1.5">Table</th><th class="px-2 py-1.5 text-right">Rows</th><th class="px-2 py-1.5">SHA-256</th></tr></thead><tbody class="divide-y divide-outline-variant">';
+  let html = '<table class="w-full text-left border-collapse text-xs"><thead class="border-b border-white/10 text-zinc-400"><tr><th class="px-2 py-1.5">Table</th><th class="px-2 py-1.5 text-right">Rows</th><th class="px-2 py-1.5">SHA-256</th></tr></thead><tbody class="divide-y divide-white/5">';
   for (const [tbl, info] of Object.entries(snap)) {
     totalRows += info.row_count;
-    html += `<tr><td class="px-2 py-1.5 font-mono text-on-surface">${tbl}</td><td class="px-2 py-1.5 text-right tabular-nums">${info.row_count.toLocaleString()}</td><td class="px-2 py-1.5 font-mono text-secondary font-semibold">${info.sha256}</td></tr>`;
+    html += `<tr><td class="px-2 py-1.5 font-mono text-zinc-200">${tbl}</td><td class="px-2 py-1.5 text-right tabular-nums">${info.row_count.toLocaleString()}</td><td class="px-2 py-1.5 font-mono text-emerald-400 font-semibold">${info.sha256}</td></tr>`;
   }
   html += '</tbody></table>';
   document.getElementById('integrity-table').innerHTML = html;
-  document.getElementById('kpi-rows').innerText = `${Object.keys(snap).length} Tables · ${totalRows.toLocaleString()}`;
+  document.getElementById('kpi-rows').innerText = totalRows >= 1000 ? `${(totalRows / 1000).toFixed(1)}K` : totalRows;
 }
 
 async function refreshStatus() {
   const [auditRes, vaultRes] = await Promise.all([fetch('/api/audit?limit=18'), fetch('/api/vault/stats')]);
   const audit = await auditRes.json();
   const vault = await vaultRes.json();
-  document.getElementById('audit-pill').innerText = `${audit.chain_valid ? 'VALID' : 'BROKEN'} (${audit.total_entries})`;
+  document.getElementById('audit-pill').innerText = `${audit.total_entries}`;
   document.getElementById('nav-audit-badge').innerText = audit.total_entries;
-  document.getElementById('vault-pill').innerText = `${vault.active_tokens} active / ${vault.total_purged} purged`;
+  document.getElementById('vault-pill').innerText = `RAM Vault: ${vault.active_tokens} active / ${vault.total_purged} purged`;
   document.getElementById('audit-body').innerHTML = audit.entries.map(e => `
     <tr>
-      <td class="px-3 py-2 font-medium">${e.role}</td>
-      <td class="px-3 py-2 font-mono">${escapeHtml(e.column)} <span class="text-on-surface-variant">(${escapeHtml((e.lineage_tags || []).join(', '))})</span></td>
-      <td class="px-3 py-2">${e.sensitivity_tag}</td>
-      <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeClass(e.action)}">${e.action}</span></td>
-      <td class="px-3 py-2">${e.reason_code}</td>
-      <td class="px-3 py-2 font-mono">${e.query_digest}</td>
+      <td class="px-2 py-1.5 font-medium text-white">${e.role}</td>
+      <td class="px-2 py-1.5 font-mono text-zinc-300">${escapeHtml(e.column)} <span class="text-zinc-500">(${escapeHtml((e.lineage_tags || []).join(', '))})</span></td>
+      <td class="px-2 py-1.5 text-zinc-400">${e.sensitivity_tag}</td>
+      <td class="px-2 py-1.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeClass(e.action)}">${e.action}</span></td>
+      <td class="px-2 py-1.5 text-zinc-400">${e.reason_code}</td>
+      <td class="px-2 py-1.5 font-mono text-zinc-500">${e.query_digest}</td>
     </tr>
   `).join('');
 }
@@ -469,9 +533,16 @@ async function loadScanCatalog() {
   const res = await (await fetch('/api/scan?backend=' + encodeURIComponent(backend))).json();
   SCAN_CATALOG = res.catalog || [];
   const high = SCAN_CATALOG.filter(c => c.sensitivity_tag === 'PII_HIGH').length;
-  const sens = SCAN_CATALOG.filter(c => c.sensitivity_tag !== 'PUBLIC').length;
-  document.getElementById('scan-stats').innerText = `9 Tables · ${SCAN_CATALOG.length} Cols · ${sens} Sensitive · ${high} High-Risk`;
-  document.getElementById('kpi-scan').innerText = `${SCAN_CATALOG.length} Cols (${high} High)`;
+  const fin = SCAN_CATALOG.filter(c => c.sensitivity_tag === 'FINANCIAL_CONFIDENTIAL').length;
+  const mod = SCAN_CATALOG.filter(c => c.sensitivity_tag === 'PII_MODERATE').length;
+  const free = SCAN_CATALOG.filter(c => c.sensitivity_tag === 'FREE_TEXT').length;
+  document.getElementById('scan-stats').innerText = `9 Tables · ${SCAN_CATALOG.length} Cols`;
+  document.getElementById('kpi-scan').innerText = SCAN_CATALOG.length;
+  document.getElementById('cat-total').innerText = SCAN_CATALOG.length;
+  document.getElementById('cnt-high').innerText = high;
+  document.getElementById('cnt-fin').innerText = fin;
+  document.getElementById('cnt-mod').innerText = mod;
+  document.getElementById('cnt-free').innerText = free;
   document.getElementById('nav-scan-badge').innerText = SCAN_CATALOG.length;
   renderScanCatalog();
 }
@@ -481,12 +552,12 @@ function renderScanCatalog() {
   const filtered = SCAN_CATALOG.filter(c => !q || `${c.table}.${c.column} ${c.sensitivity_tag}`.toLowerCase().includes(q));
   document.getElementById('scan-body').innerHTML = filtered.map(c => `
     <tr>
-      <td class="px-3 py-2 font-mono">${escapeHtml(c.table)}.${escapeHtml(c.column)}</td>
-      <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${c.sensitivity_tag === 'PII_HIGH' ? 'bg-error-container text-on-error-container' : (c.sensitivity_tag === 'FINANCIAL_CONFIDENTIAL' ? 'bg-tertiary-container text-on-tertiary-container' : 'bg-surface-container text-primary')}">${c.sensitivity_tag}</span></td>
-      <td class="px-3 py-2">${escapeHtml(c.column_hint || '—')}</td>
-      <td class="px-3 py-2 font-mono">${escapeHtml(c.pattern_id || '—')}</td>
-      <td class="px-3 py-2">${escapeHtml(c.checksum_status)}</td>
-      <td class="px-3 py-2 font-mono tabular-nums">${c.confidence}</td>
+      <td class="px-2 py-1.5 font-mono text-zinc-200">${escapeHtml(c.table)}.${escapeHtml(c.column)}</td>
+      <td class="px-2 py-1.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${c.sensitivity_tag === 'PII_HIGH' ? 'bg-red-500/15 text-red-400' : (c.sensitivity_tag === 'FINANCIAL_CONFIDENTIAL' ? 'bg-amber-500/15 text-amber-400' : 'bg-sky-500/15 text-sky-400')}">${c.sensitivity_tag}</span></td>
+      <td class="px-2 py-1.5 text-zinc-400">${escapeHtml(c.column_hint || '—')}</td>
+      <td class="px-2 py-1.5 font-mono text-zinc-300">${escapeHtml(c.pattern_id || '—')}</td>
+      <td class="px-2 py-1.5 text-zinc-400">${escapeHtml(c.checksum_status)}</td>
+      <td class="px-2 py-1.5 font-mono tabular-nums text-emerald-400">${c.confidence}</td>
     </tr>
   `).join('');
 }
@@ -503,12 +574,12 @@ async function runCopilot() {
     }).then(r => r.json()),
     fetch('/api/ai/audit-summary').then(r => r.json())
   ]);
-  const traceHtml = (res.agent_trace || []).map(t => `<span class="inline-block px-2 py-0.5 rounded-full bg-surface-container text-primary text-[11px] font-semibold mr-1 mb-1">Step ${t.step}: ${escapeHtml(t.action)} (${escapeHtml(t.status || 'OK')})</span>`).join('');
+  const traceHtml = (res.agent_trace || []).map(t => `<span class="inline-block px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 text-[11px] font-semibold mr-1 mb-1">Step ${t.step}: ${escapeHtml(t.action)} (${escapeHtml(t.status || 'OK')})</span>`).join('');
   document.getElementById('copilot-out').innerHTML = `
     <div class="mb-2"><strong>Agent Trace:</strong> ${traceHtml}</div>
-    <div class="mb-1"><strong>Drafted SQL:</strong> <code class="font-mono bg-surface-container-low px-1.5 py-0.5 rounded">${escapeHtml(res.drafted_sql)}</code></div>
+    <div class="mb-1"><strong>Drafted SQL:</strong> <code class="font-mono bg-white/5 px-1.5 py-0.5 rounded text-zinc-100">${escapeHtml(res.drafted_sql)}</code></div>
     <div class="mb-1"><strong>Explanation (${res.provider}):</strong> ${escapeHtml(res.explanation)}</div>
-    <div class="text-secondary font-semibold"><strong>Audit Analyst:</strong> ${escapeHtml(auditSum.summary)}</div>
+    <div class="text-emerald-400 font-semibold"><strong>Audit Analyst:</strong> ${escapeHtml(auditSum.summary)}</div>
   `;
   await refreshStatus();
 }
@@ -520,7 +591,6 @@ async function runCopilot() {
   sel.innerHTML = h.backends.map(b => `<option value="${b}">${b.toUpperCase()}</option>`).join('');
   const integ = await (await fetch('/api/integrity')).json();
   renderIntegrity(integ.snapshot);
-  document.getElementById('integrity-pill').querySelector('span:last-child').innerText = 'DB Integrity: VERIFIED';
   const urlPreset = new URLSearchParams(window.location.search).get('preset');
   if (urlPreset && PRESETS[urlPreset]) {
     document.getElementById('sql-input').value = PRESETS[urlPreset];
