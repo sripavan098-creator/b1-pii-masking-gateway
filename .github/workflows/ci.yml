@@ -36,9 +36,22 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 10
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: mysql
+          MYSQL_DATABASE: b1gate
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -pmysql"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
 
     env:
       B1_PG_DSN: postgresql://postgres:postgres@localhost:5432/b1gate
+      B1_MYSQL_DSN: mysql://root:mysql@127.0.0.1:3306/b1gate
 
     steps:
       - uses: actions/checkout@v4
@@ -64,18 +77,31 @@ jobs:
           print("postgres seeded")
           PY
 
+      - name: Seed MySQL from the official SQLite database
+        run: |
+          python - <<'PY'
+          import os
+          from b1gate.bootstrap import ensure_mysql_db
+
+          ensure_mysql_db(os.environ["B1_MYSQL_DSN"], "data/saffron_bank.db")
+          print("mysql seeded")
+          PY
+
       - name: Self-test on the official 129,260-row SQLite database
         run: python cli.py selftest
 
       - name: Self-test on PostgreSQL
         run: python cli.py selftest --backend postgres
 
+      - name: Self-test on MySQL
+        run: python cli.py selftest --backend mysql
+
       - name: Natural SQL must work on PostgreSQL (case-sensitive identifiers)
         run: |
           python cli.py query --backend postgres --role Support \
             --sql 'SELECT customer_id, card_no FROM cards LIMIT 1;'
 
-      - name: Pytest (includes the PostgreSQL parity tests)
+      - name: Pytest (includes the PostgreSQL and MySQL parity tests)
         run: python -m pytest -q
 
       - name: Regenerate the report pack
@@ -98,7 +124,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python scripts/package_submission.py
+      - run: python scripts/package_submission.py --team-id zenith26 --usecase-id BFSI01
       - uses: actions/upload-artifact@v4
         with:
           name: submission-zip

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """b1gate CLI — the whole product works from a terminal, no browser required.
 
-    python cli.py selftest                 # 26 checks: masking, guard, audit, integrity
+    python cli.py selftest                 # 27 checks: masking, guard, audit, integrity, truncation
     python cli.py demo                     # same query, four roles, side by side
     python cli.py scan                     # auto-tag all 9 tables
     python cli.py query --sql "SELECT ..." --role Support

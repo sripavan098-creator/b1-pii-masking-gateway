@@ -1,6 +1,6 @@
 # Test report
 
-Generated: 2026-12-18T21:22:20+00:00
+Generated: 2026-12-18T21:54:53+00:00
 
 ## Environment
 
@@ -15,19 +15,20 @@ Generated: 2026-12-18T21:22:20+00:00
 
 | Total | Passed | Failed | Errors | Skipped | Duration (s) |
 |---|---|---|---|---|---|
-| 103 | 103 | 0 | 0 | 0 | 45.908 |
+| 120 | 120 | 0 | 0 | 0 | 58.406 |
 
 ## Per test file
 
 | Test module | Passed | Failed | Skipped |
 |---|---|---|---|
 | tests.test_ai_and_ner | 6 | 0 | 0 |
-| tests.test_audit_tamper | 8 | 0 | 0 |
+| tests.test_audit_tamper | 14 | 0 | 0 |
 | tests.test_b1gate_security | 13 | 0 | 0 |
-| tests.test_backend_parity | 4 | 0 | 0 |
+| tests.test_backend_parity | 5 | 0 | 0 |
 | tests.test_dataset_and_selftest | 6 | 0 | 0 |
 | tests.test_enterprise_hardening | 6 | 0 | 0 |
 | tests.test_masking_roles | 4 | 0 | 0 |
+| tests.test_mysql_parity | 10 | 0 | 0 |
 | tests.test_observability | 6 | 0 | 0 |
 | tests.test_postgres_bootstrap | 5 | 0 | 0 |
 | tests.test_reporting | 4 | 0 | 0 |
@@ -43,7 +44,7 @@ Generated: 2026-12-18T21:22:20+00:00
 
 | Scope | Lines | Covered | Percent |
 |---|---|---|---|
-| `b1gate` | 2817 | 2380 | 84.5% |
+| `b1gate` | 2992 | 2559 | 85.5% |
 
 `tests/test_postgres_bootstrap.py` skips without `B1_PG_DSN`, so a local run is a
 little lower than the CI run, which starts a real `postgres:16` service.

@@ -259,10 +259,17 @@ def index() -> FileResponse:
 
 @app.get("/api/health")
 def health() -> dict[str, Any]:
+    reachable = {}
+    for name, backend in gateway.backends.items():
+        try:
+            reachable[name] = len(backend.get_schema_map()) > 0
+        except Exception:
+            reachable[name] = False
     return {
-        "status": "ok",
+        "status": "ok" if all(reachable.values()) else "degraded",
         "backends": list(gateway.backends.keys()),
         "backend_modes": {k: getattr(v, "mode", "native") for k, v in gateway.backends.items()},
+        "backend_reachable": reachable,
         "engine": "b1gate-ast",
     }
 
@@ -411,7 +418,13 @@ def get_audit(
 @app.get("/api/audit/verify")
 def verify_audit() -> dict[str, Any]:
     ok, count = gateway.audit.verify_chain()
-    return {"chain_valid": ok, "entries_verified": count}
+    seal = gateway.audit.seal_status()
+    return {
+        "chain_valid": ok,
+        "entries_verified": count,
+        "truncation_protected": seal["protected"] and seal["matches"],
+        "sealed_entries": seal["entries"],
+    }
 
 
 @app.get("/api/vault/stats")

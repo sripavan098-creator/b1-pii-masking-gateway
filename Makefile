@@ -14,7 +14,7 @@ data:             ## regenerate data/sample/*.csv (deterministic, seed 42)
 test:             ## run the full pytest suite
 	$(PY) -m pytest -q
 
-selftest:         ## 26 end-to-end checks: masking, guard, audit, integrity
+selftest:         ## 27 end-to-end checks: masking, guard, audit, integrity
 	$(PY) cli.py selftest
 
 demo:             ## one query, four roles, side by side

@@ -1,6 +1,6 @@
 # Data profile
 
-Generated: 2026-12-18T21:22:22+00:00 · backend `sqlite`
+Generated: 2026-12-18T21:54:55+00:00 · backend `sqlite`
 
 9 tables · 129260 rows · 120 columns auto-tagged.
 
@@ -24,9 +24,9 @@ Generated: 2026-12-18T21:22:22+00:00 · backend `sqlite`
 |---|---|
 | FINANCIAL_CONFIDENTIAL | 9 |
 | FREE_TEXT | 6 |
-| JOIN_KEY | 7 |
-| PII_HIGH | 14 |
-| PII_MODERATE | 23 |
+| JOIN_KEY | 8 |
+| PII_HIGH | 12 |
+| PII_MODERATE | 24 |
 | PUBLIC | 61 |
 
 ## Column catalog
@@ -87,7 +87,7 @@ Generated: 2026-12-18T21:22:22+00:00 · backend `sqlite`
 | `international_customers.tax_form` | PII_MODERATE | international_customers.tax_form | — |
 | `international_customers.tin_country` | PUBLIC | — | — |
 | `international_customers.fatca_reported_on` | PUBLIC | — | — |
-| `accounts.account_no` | PII_HIGH | accounts.account_no | CARD_NUMBER |
+| `accounts.account_no` | JOIN_KEY | accounts.account_no | — |
 | `accounts.customer_id` | JOIN_KEY | accounts.customer_id | — |
 | `accounts.branch_code` | PUBLIC | — | — |
 | `accounts.ifsc` | PII_MODERATE | accounts.ifsc | IFSC |
@@ -115,16 +115,16 @@ Generated: 2026-12-18T21:22:22+00:00 · backend `sqlite`
 | `cards.outstanding_amt` | FINANCIAL_CONFIDENTIAL | cards.outstanding_amt | — |
 | `cards.card_status` | PUBLIC | — | — |
 | `cards.issued_on` | PUBLIC | — | — |
-| `transactions.txn_id` | PII_HIGH | — | CARD_NUMBER |
+| `transactions.txn_id` | PUBLIC | — | — |
 | `transactions.account_no` | PII_HIGH | transactions.account_no | CARD_NUMBER |
 | `transactions.txn_ts` | PUBLIC | — | — |
 | `transactions.amount_inr` | FINANCIAL_CONFIDENTIAL | transactions.amount_inr | — |
 | `transactions.dr_cr` | PUBLIC | — | — |
 | `transactions.channel` | PUBLIC | — | — |
-| `transactions.counterparty` | PUBLIC | — | — |
+| `transactions.counterparty` | PII_MODERATE | — | UPI_HANDLE |
 | `transactions.narration` | FREE_TEXT | transactions.narration | — |
 | `transactions.ref_no` | PII_HIGH | — | CARD_NUMBER |
-| `transactions.rrn` | PII_HIGH | — | CARD_NUMBER |
+| `transactions.rrn` | PII_HIGH | — | AADHAAR |
 | `transactions.bal_after` | FINANCIAL_CONFIDENTIAL | transactions.bal_after | — |
 | `transactions.txn_status` | PUBLIC | — | — |
 | `support_tickets.ticket_id` | PUBLIC | — | — |

@@ -59,3 +59,39 @@ def test_all_three_backends_accessible_in_gateway() -> None:
         assert body["backend"] == backend
         assert body["row_count"] == 2
         assert body["column_metadata"]["CARD_NO"]["policy_action"] == "PARTIAL"
+
+
+def test_an_unreachable_backend_does_not_break_the_working_ones(tmp_path: Path, monkeypatch) -> None:
+    """A wrong DSN or an empty schema must degrade, not take the gateway down with it."""
+    from fastapi.testclient import TestClient
+
+    from b1gate.app import app
+    from b1gate.gateway import B1Gateway
+    from tests.fixtures.saffron_fixture import build_isolated_b1gate
+
+    class DeadBackend:
+        name = "dead"
+        dialect = "mysql"
+
+        def get_schema_map(self):
+            raise RuntimeError("server is down")
+
+        def execute_select(self, sql):
+            raise RuntimeError("server is down")
+
+        def table_integrity_snapshot(self):
+            raise RuntimeError("server is down")
+
+    live = build_isolated_b1gate(tmp_path / "live")
+    gateway = B1Gateway(
+        config_dir=live.config_dir,
+        audit_log_path=tmp_path / "audit.jsonl",
+        backends={"sqlite": live.backends["sqlite"], "dead": DeadBackend()},
+    )
+    assert "card_no" in gateway.known_columns()
+    assert gateway.apply_column_override(role="Support", column="card_no", action="REDACT")["action"] == "REDACT"
+
+    monkeypatch.setattr("b1gate.app.gateway", gateway)
+    body = TestClient(app).get("/api/health").json()
+    assert body["status"] == "degraded"
+    assert body["backend_reachable"] == {"sqlite": True, "dead": False}
