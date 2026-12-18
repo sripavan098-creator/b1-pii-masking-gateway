@@ -3,401 +3,325 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Saffron Bank (BFSI-01) — Zero-Trust PII Masking Gateway</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg: #FFF5F5;
-      --surface: #FFFFFF;
-      --surface-soft: #FFFBFB;
-      --primary: #E8B4B8;
-      --secondary: #A8D5BA;
-      --cta: #D4AF37;
-      --cta-hover: #C29D2B;
-      --text: #2D3436;
-      --muted: #525C60;
-      --border: rgba(45, 52, 54, 0.11);
-      --shadow-soft: 0 10px 30px rgba(45, 52, 54, 0.06);
-      --shadow-hover: 0 14px 36px rgba(45, 52, 54, 0.10);
-      --danger-bg: #FDECEC;
-      --danger-text: #8B1E24;
-      --ok-bg: #E6F4EC;
-      --ok-text: #1B5E3A;
-      --warn-bg: #FDF4DC;
-      --warn-text: #6E4E0A;
-    }
-
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.55;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    h1, h2, h3, .serif {
-      font-family: "Cormorant Garamond", Georgia, serif;
-      letter-spacing: 0.01em;
-    }
-
-    *:focus-visible {
-      outline: 2px solid var(--cta);
-      outline-offset: 2px;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        transition: none !important;
-        animation: none !important;
+  <title>Saffron Bank · b1gate Zero-Trust Operations Portal</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'primary': '#002046',
+            'on-primary': '#FFFFFF',
+            'primary-container': '#1B365D',
+            'on-primary-container': '#D5E3FC',
+            'secondary': '#016A6A',
+            'on-secondary': '#FFFFFF',
+            'secondary-container': '#A0F0F0',
+            'on-secondary-container': '#003737',
+            'tertiary': '#3B1600',
+            'on-tertiary': '#FFFFFF',
+            'tertiary-container': '#FEF3C7',
+            'on-tertiary-container': '#78350F',
+            'error': '#BA1A1A',
+            'on-error': '#FFFFFF',
+            'error-container': '#FFDAD5',
+            'on-error-container': '#930009',
+            'surface': '#F8F9FF',
+            'surface-container-lowest': '#FFFFFF',
+            'surface-container-low': '#EFF4FF',
+            'surface-container': '#E6EEFF',
+            'surface-container-high': '#DCE9FF',
+            'on-surface': '#0D1C2E',
+            'on-surface-variant': '#44474E',
+            'outline': '#74777F',
+            'outline-variant': '#C4C6CF',
+          },
+          fontFamily: {
+            'display': ['"Albert Sans"', 'sans-serif'],
+            'headline': ['"Albert Sans"', 'sans-serif'],
+            'title': ['"Commissioner"', 'sans-serif'],
+            'body': ['"Commissioner"', 'sans-serif'],
+            'label': ['"Commissioner"', 'sans-serif'],
+            'mono': ['"Spline Sans Mono"', 'monospace'],
+          },
+          transitionDuration: { 'state-change': '120ms' }
+        }
       }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <style>
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; vertical-align: middle;
     }
-
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 14px;
-      padding: 18px 28px;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      box-shadow: 0 4px 20px rgba(45, 52, 54, 0.04);
-    }
-
-    .brand { display: flex; align-items: center; gap: 14px; }
-    .brand-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: linear-gradient(135deg, var(--primary), #F3D1D4);
-      color: var(--text);
-      font-weight: 700;
-      padding: 7px 13px;
-      border-radius: 999px;
-      font-size: 12px;
-      letter-spacing: 0.04em;
-    }
-
-    .status-pills { display: flex; gap: 8px; flex-wrap: wrap; }
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 5px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
-      color: var(--muted);
-    }
-    .pill.ok {
-      background: var(--ok-bg);
-      border-color: rgba(27, 94, 58, 0.25);
-      color: var(--ok-text);
-    }
-
-    main {
-      max-width: 1440px;
-      margin: 0 auto;
-      padding: 24px;
-      display: grid;
-      gap: 20px;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 20px 22px;
-      box-shadow: var(--shadow-soft);
-      transition: box-shadow 0.2s ease, transform 0.2s ease;
-    }
-    .card:hover { box-shadow: var(--shadow-hover); }
-    .card h2 {
-      margin: 0 0 12px 0;
-      font-size: 22px;
-      font-weight: 700;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-
-    button {
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
-      color: var(--text);
-      padding: 8px 14px;
-      border-radius: 10px;
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
-    }
-    button:hover {
-      border-color: var(--primary);
-      background: #FDF0F1;
-      transform: translateY(-1px);
-    }
-    button.primary {
-      background: var(--cta);
-      color: #1F2426;
-      border-color: var(--cta);
-      font-weight: 700;
-    }
-    button.primary:hover {
-      background: var(--cta-hover);
-      border-color: var(--cta-hover);
-    }
-    button.danger {
-      background: var(--danger-bg);
-      border-color: rgba(139, 30, 36, 0.25);
-      color: var(--danger-text);
-    }
-    button.danger:hover {
-      background: #FAD8D8;
-      border-color: var(--danger-text);
-    }
-
-    textarea, input[type="text"], select {
-      font-family: inherit;
-      background: var(--surface-soft);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 13px;
-    }
-    textarea {
-      width: 100%;
-      min-height: 78px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      resize: vertical;
-    }
-    select { cursor: pointer; }
-
-    .toolbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 12px;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .twist-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-
-    .role-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 16px;
-    }
-    @media (max-width: 1024px) { .role-grid { grid-template-columns: 1fr; } }
-
-    .role-col {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      box-shadow: var(--shadow-soft);
-      overflow-x: auto;
-    }
-    .role-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .role-name {
-      font-family: "Cormorant Garamond", Georgia, serif;
-      font-weight: 700;
-      font-size: 20px;
-      color: var(--text);
-    }
-
-    table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td {
-      border-bottom: 1px solid var(--border);
-      padding: 8px 10px;
-      text-align: left;
-      vertical-align: top;
-    }
-    th {
-      color: var(--muted);
-      font-weight: 600;
-      background: var(--surface-soft);
-    }
-
-    .badge {
-      display: inline-block;
-      font-size: 10px;
-      padding: 2px 7px;
-      border-radius: 999px;
-      margin-top: 4px;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    .act-ALLOW { background: var(--ok-bg); color: var(--ok-text); }
-    .act-PARTIAL { background: #E3F1FA; color: #144D73; }
-    .act-HASH { background: #EFEAFB; color: #4A318C; }
-    .act-TOKENIZE, .act-BUCKET { background: var(--warn-bg); color: var(--warn-text); }
-    .act-REDACT, .act-BLOCK { background: var(--danger-bg); color: var(--danger-text); }
-    .act-FREE_TEXT_SCRUB { background: #FBE9EB; color: #7C2D36; }
-
-    .cell-masked { color: #5B3E07; font-family: ui-monospace, monospace; font-weight: 500; }
-    .cell-redacted { color: var(--danger-text); font-family: ui-monospace, monospace; font-weight: 600; }
-
-    .bottom-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 18px; }
-    @media (max-width: 1024px) { .bottom-grid { grid-template-columns: 1fr; } }
-
-    .alert-err {
-      background: var(--danger-bg);
-      border: 1px solid rgba(139, 30, 36, 0.35);
-      color: var(--danger-text);
-      padding: 12px 14px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      display: none;
-    }
-
-    @media (max-width: 480px) {
-      main { padding: 14px; }
-      header { padding: 14px 16px; }
+    [hidden] { display: none !important; }
+    @keyframes surfaceEnter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes statusPulse { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.45); opacity: 0.25; } }
+    .anim-enter { animation: surfaceEnter 220ms cubic-bezier(0.2, 0, 0, 1) both; }
+    .anim-pulse-dot { animation: statusPulse 2.2s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .anim-enter, .anim-pulse-dot { animation: none !important; }
+      * { transition-duration: 0.01ms !important; }
     }
   </style>
 </head>
-<body>
-<header>
-  <div class="brand">
-    <span class="brand-badge">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      SAFFRON BANK · BFSI-01
-    </span>
-    <div>
-      <div class="serif" style="font-weight:700;font-size:22px;line-height:1.15;">Zero-Trust PII Masking Gateway</div>
-      <div style="font-size:12px;color:var(--muted);">AST Column Lineage · Role-Aware Dynamic Masking · Tamper-Evident Audit</div>
+<body class="min-h-screen bg-surface text-on-surface font-body antialiased flex">
+
+  <!-- Persistent Left Navigation Rail -->
+  <aside class="hidden lg:flex flex-col justify-between w-64 shrink-0 min-h-screen bg-surface-container-lowest border-r border-outline-variant p-4 sticky top-0 h-screen">
+    <div class="flex flex-col gap-6">
+      <div class="flex items-center gap-2.5 px-2 py-1">
+        <span class="w-9 h-9 rounded-md bg-primary text-on-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-lg" aria-hidden="true">account_balance</span>
+        </span>
+        <div class="flex flex-col">
+          <span class="font-title font-semibold text-[15px] text-on-surface leading-tight">Saffron Core</span>
+          <span class="font-label text-xs text-on-surface-variant">b1gate · BFSI-01</span>
+        </div>
+      </div>
+
+      <nav aria-label="Gateway sections" class="flex flex-col gap-1">
+        <a href="#role-lab" class="flex items-center gap-2.5 px-3 py-2.5 rounded-md bg-primary text-on-primary font-label text-sm font-semibold cursor-pointer">
+          <span class="material-symbols-outlined text-lg" aria-hidden="true">shield_person</span>
+          <span>4-Role Masking Lab</span>
+        </a>
+        <a href="#integrity-audit" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-sm font-medium cursor-pointer transition-colors">
+          <span class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">verified_user</span>
+            <span>Integrity &amp; Audit</span>
+          </span>
+          <span id="nav-audit-badge" class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-semibold tabular-nums">0</span>
+        </a>
+        <a href="#scanner-section" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-sm font-medium cursor-pointer transition-colors">
+          <span class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">radar</span>
+            <span>Smart PII Scanner</span>
+          </span>
+          <span id="nav-scan-badge" class="px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-xs font-semibold tabular-nums">120</span>
+        </a>
+        <a href="#copilot-section" class="flex items-center gap-2.5 px-3 py-2.5 rounded-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-sm font-medium cursor-pointer transition-colors">
+          <span class="material-symbols-outlined text-lg" aria-hidden="true">smart_toy</span>
+          <span>Agentic Copilot</span>
+        </a>
+      </nav>
     </div>
+
+    <div class="pt-4 border-t border-outline-variant flex items-center gap-2.5 px-1">
+      <span class="w-8 h-8 rounded-full bg-surface-container text-primary font-semibold flex items-center justify-center text-xs">SB</span>
+      <div class="flex flex-col min-w-0">
+        <span class="font-label text-xs font-semibold text-on-surface">Zero-Trust Boundary</span>
+        <span class="font-body text-xs text-on-surface-variant truncate">AST + NER + HMAC</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-surface-container-lowest border-b border-outline-variant px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 flex-1 max-w-md">
+        <label class="relative flex items-center w-full">
+          <span class="material-symbols-outlined absolute left-3 text-on-surface-variant text-lg pointer-events-none" aria-hidden="true">search</span>
+          <input id="scan-filter" type="search" oninput="renderScanCatalog()" placeholder="Filter PII scanner (e.g. col_7, pan_no, PII_HIGH)..." class="w-full rounded-md border border-outline-variant bg-surface pl-9 pr-3 py-1.5 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+        </label>
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <span id="integrity-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label text-xs font-semibold">
+          <span class="relative flex h-2 w-2" aria-hidden="true">
+            <span class="anim-pulse-dot absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-secondary"></span>
+          </span>
+          <span>DB Integrity: Checking...</span>
+        </span>
+
+        <button type="button" onclick="reloadPolicies()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-xs sm:text-sm font-semibold cursor-pointer hover:bg-surface-container-low transition-colors">
+          <span class="material-symbols-outlined text-base" aria-hidden="true">refresh</span>
+          <span>Hot-Reload</span>
+        </button>
+
+        <button type="button" onclick="runCompare()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-primary text-on-primary font-label text-xs sm:text-sm font-semibold cursor-pointer hover:bg-primary-container transition-colors">
+          <span class="material-symbols-outlined text-base" aria-hidden="true">play_arrow</span>
+          <span>Run 4 Roles</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="p-4 sm:p-8 max-w-7xl w-full mx-auto flex flex-col gap-6">
+      <!-- Page Title -->
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 class="font-headline text-2xl sm:text-[28px] font-semibold text-on-surface leading-tight">Saffron Bank · PII Masking &amp; Governance Portal</h1>
+          <p class="font-body text-sm text-on-surface-variant">AST column-lineage enforcement, role-aware dynamic masking, and tamper-evident auditing across SQLite &amp; PostgreSQL.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="backend-select" class="text-xs font-semibold text-on-surface-variant">Backend:</label>
+          <select id="backend-select" onchange="loadScanCatalog(); runCompare();" class="rounded-md border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-xs font-semibold text-on-surface cursor-pointer">
+            <option value="sqlite">SQLITE</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- KPI Strip -->
+      <section aria-label="Operational metrics" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <article class="anim-enter bg-surface-container-lowest rounded-lg p-5 border border-outline-variant flex flex-col justify-between gap-2">
+          <header class="flex items-center justify-between">
+            <span class="font-label text-xs font-medium text-on-surface-variant">Monitored Dataset</span>
+            <span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-semibold">Read-Only</span>
+          </header>
+          <p id="kpi-rows" class="font-headline text-xl font-semibold text-on-surface tabular-nums">9 Tables</p>
+          <p class="text-xs text-on-surface-variant">SHA-256 verified before/after</p>
+        </article>
+
+        <article class="anim-enter bg-surface-container-lowest rounded-lg p-5 border border-outline-variant flex flex-col justify-between gap-2">
+          <header class="flex items-center justify-between">
+            <span class="font-label text-xs font-medium text-on-surface-variant">Smart PII Scanner</span>
+            <span class="px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-xs font-semibold">Auto + NER</span>
+          </header>
+          <p id="kpi-scan" class="font-headline text-xl font-semibold text-on-surface tabular-nums">Scanning...</p>
+          <p class="text-xs text-on-surface-variant">Catches misnamed col_7 &amp; synthetic formats</p>
+        </article>
+
+        <article class="anim-enter bg-surface-container-lowest rounded-lg p-5 border border-outline-variant flex flex-col justify-between gap-2">
+          <header class="flex items-center justify-between">
+            <span class="font-label text-xs font-medium text-on-surface-variant">Audit Hash Chain</span>
+            <span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-semibold">Zero PII</span>
+          </header>
+          <p id="audit-pill" class="font-headline text-xl font-semibold text-on-surface tabular-nums">Checking...</p>
+          <p class="text-xs text-on-surface-variant">prev_hash → entry_hash continuity</p>
+        </article>
+
+        <article class="anim-enter bg-surface-container-lowest rounded-lg p-5 border border-outline-variant flex flex-col justify-between gap-2">
+          <header class="flex items-center justify-between">
+            <span class="font-label text-xs font-medium text-on-surface-variant">Ephemeral Token Vault</span>
+            <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-xs font-semibold">96-bit RAM</span>
+          </header>
+          <p id="vault-pill" class="font-headline text-xl font-semibold text-on-surface tabular-nums">0 active</p>
+          <p class="text-xs text-on-surface-variant">Short-TTL scoped CSPRNG tokens</p>
+        </article>
+      </section>
+
+      <!-- Section 1: Query Lab & Live 4-Role Comparison -->
+      <section id="role-lab" class="bg-surface-container-lowest rounded-lg border border-outline-variant p-5 flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="font-headline text-lg font-semibold text-on-surface">1. Live 4-Role Query &amp; AST Lineage Lab</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-medium text-on-surface-variant">2-Min Twist Drill:</span>
+            <button type="button" onclick="applyTwist('Support', 'card_no', 'REDACT')" class="px-2.5 py-1 rounded-md border border-outline-variant bg-surface text-xs font-semibold cursor-pointer hover:bg-surface-container-low">Twist: Redact card_no</button>
+            <button type="button" onclick="applyTwist('Support', 'card_no', 'PARTIAL')" class="px-2.5 py-1 rounded-md border border-outline-variant bg-surface text-xs font-semibold cursor-pointer hover:bg-surface-container-low">Reset: Partial card_no</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="setPreset('tickets')" class="px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low text-xs font-semibold text-on-surface cursor-pointer hover:bg-surface-container">Support Tickets (Hinglish &amp; NER)</button>
+          <button type="button" onclick="setPreset('cards')" class="px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low text-xs font-semibold text-on-surface cursor-pointer hover:bg-surface-container">Cards ("CARD_NO" &amp; "CUSTOMER_ID")</button>
+          <button type="button" onclick="setPreset('customers')" class="px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low text-xs font-semibold text-on-surface cursor-pointer hover:bg-surface-container">Customers &amp; KYC</button>
+          <button type="button" onclick="setPreset('nri')" class="px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low text-xs font-semibold text-on-surface cursor-pointer hover:bg-surface-container">NRI (SSN &amp; FATCA)</button>
+          <button type="button" onclick="setPreset('loans')" class="px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low text-xs font-semibold text-on-surface cursor-pointer hover:bg-surface-container">Loans &amp; Misnamed col_7</button>
+          <button type="button" onclick="setPreset('lineage')" class="px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low text-xs font-semibold text-on-surface cursor-pointer hover:bg-surface-container">AST Alias / Slice / Concat</button>
+          <button type="button" onclick="setPreset('probe')" class="px-3 py-1.5 rounded-md border border-error/30 bg-error-container text-xs font-semibold text-on-error-container cursor-pointer">WHERE Pan Probe (403)</button>
+          <button type="button" onclick="setPreset('mutation')" class="px-3 py-1.5 rounded-md border border-error/30 bg-error-container text-xs font-semibold text-on-error-container cursor-pointer">PRAGMA Probe (403)</button>
+        </div>
+
+        <textarea id="sql-input" aria-label="SQL Query" class="w-full min-h-[76px] rounded-md border border-outline-variant bg-surface p-3 font-mono text-xs text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">SELECT ticket_id, customer_id, channel, ticket_text, notes FROM support_tickets LIMIT 5;</textarea>
+
+        <div id="error-box" class="hidden p-3 rounded-md bg-error-container text-on-error-container text-xs font-semibold" role="alert"></div>
+
+        <!-- 4-Role Side-by-Side Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-lg border border-outline-variant bg-surface p-3.5 overflow-x-auto">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-title font-semibold text-sm text-on-surface">Admin</span>
+              <span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-semibold">ALLOW</span>
+            </div>
+            <div id="res-Admin" class="text-xs text-on-surface-variant">Run a query to compare...</div>
+          </div>
+          <div class="rounded-lg border border-outline-variant bg-surface p-3.5 overflow-x-auto">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-title font-semibold text-sm text-on-surface">Support</span>
+              <span class="px-2 py-0.5 rounded-full bg-surface-container text-primary text-xs font-semibold">PARTIAL / SCRUB</span>
+            </div>
+            <div id="res-Support" class="text-xs text-on-surface-variant">Run a query to compare...</div>
+          </div>
+          <div class="rounded-lg border border-outline-variant bg-surface p-3.5 overflow-x-auto">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-title font-semibold text-sm text-on-surface">Analyst</span>
+              <span class="px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-xs font-semibold">HASH / BUCKET / TOKENIZE</span>
+            </div>
+            <div id="res-Analyst" class="text-xs text-on-surface-variant">Run a query to compare...</div>
+          </div>
+          <div class="rounded-lg border border-outline-variant bg-surface p-3.5 overflow-x-auto">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-title font-semibold text-sm text-on-surface">Auditor</span>
+              <span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container text-xs font-semibold">COMPLIANCE / REDACT</span>
+            </div>
+            <div id="res-Auditor" class="text-xs text-on-surface-variant">Run a query to compare...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2 & 3: DB Integrity (4 cols) + Audit Trail (8 cols) -->
+      <div id="integrity-audit" class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <section class="xl:col-span-5 bg-surface-container-lowest rounded-lg border border-outline-variant p-5 flex flex-col gap-3">
+          <h2 class="font-headline text-lg font-semibold text-on-surface">2. Before / After DB Integrity Proof</h2>
+          <div id="integrity-table" class="overflow-x-auto text-xs text-on-surface-variant">Loading snapshot...</div>
+        </section>
+
+        <section class="xl:col-span-7 bg-surface-container-lowest rounded-lg border border-outline-variant p-5 flex flex-col gap-3">
+          <h2 class="font-headline text-lg font-semibold text-on-surface">3. Tamper-Evident Audit Trail (Zero Raw PII)</h2>
+          <div class="max-h-72 overflow-y-auto overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-surface-container-low border-b border-outline-variant text-on-surface-variant">
+                <tr><th class="px-3 py-2">Role</th><th class="px-3 py-2">Column (Lineage)</th><th class="px-3 py-2">Tag</th><th class="px-3 py-2">Action</th><th class="px-3 py-2">Reason</th><th class="px-3 py-2">Digest</th></tr>
+              </thead>
+              <tbody id="audit-body" class="divide-y divide-outline-variant"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- Section 4: Smart PII Auto-Scanner -->
+      <section id="scanner-section" class="bg-surface-container-lowest rounded-lg border border-outline-variant p-5 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-headline text-lg font-semibold text-on-surface">4. Smart PII Auto-Scanner (Schema + Samples + NER)</h2>
+          <div class="flex items-center gap-2">
+            <span id="scan-stats" class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface text-xs font-semibold">Scanning...</span>
+            <button type="button" onclick="loadScanCatalog()" class="px-3 py-1.5 rounded-md border border-outline-variant bg-surface text-xs font-semibold cursor-pointer hover:bg-surface-container-low">Rescan</button>
+          </div>
+        </div>
+        <div class="max-h-72 overflow-y-auto overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-surface-container-low border-b border-outline-variant text-on-surface-variant">
+              <tr><th class="px-3 py-2">Table.Column</th><th class="px-3 py-2">Sensitivity Tag</th><th class="px-3 py-2">Column Hint</th><th class="px-3 py-2">Pattern ID</th><th class="px-3 py-2">Checksum</th><th class="px-3 py-2">Confidence</th></tr>
+            </thead>
+            <tbody id="scan-body" class="divide-y divide-outline-variant"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Section 5: Keyless Agentic Copilot -->
+      <section id="copilot-section" class="bg-surface-container-lowest rounded-lg border border-outline-variant p-5 flex flex-col gap-3">
+        <h2 class="font-headline text-lg font-semibold text-on-surface">5. Keyless Agentic Gateway Copilot (Capped <code>agent</code> Role)</h2>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="copilot-q" type="text" value="Search where pan is ABCDE0000F" aria-label="Copilot question" class="flex-1 min-w-0 rounded-md border border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none" />
+          <select id="copilot-role" aria-label="Invoker role" class="rounded-md border border-outline-variant bg-surface px-3 py-2 text-xs font-semibold text-on-surface cursor-pointer">
+            <option value="Support">Ask as Support</option>
+            <option value="Analyst">Ask as Analyst</option>
+            <option value="Auditor">Ask as Auditor</option>
+            <option value="Admin">Ask as Admin (UI raw, model capped)</option>
+          </select>
+          <button type="button" onclick="runCopilot()" class="px-4 py-2 rounded-md bg-primary text-on-primary text-xs font-semibold cursor-pointer hover:bg-primary-container whitespace-nowrap">Ask Copilot</button>
+        </div>
+        <div id="copilot-out" class="text-xs text-on-surface-variant">Ask a plain-language question to test the capped agent role and self-healing SQL flow.</div>
+      </section>
+    </main>
   </div>
-  <div class="status-pills">
-    <span class="pill ok" id="integrity-pill">DB Integrity: Checking...</span>
-    <span class="pill ok" id="audit-pill">Audit Chain: Checking...</span>
-    <span class="pill" id="vault-pill">RAM Vault: 0 active</span>
-  </div>
-</header>
-
-<main>
-  <section class="card">
-    <h2>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-      1. Query &amp; Live 4-Role Comparison
-    </h2>
-    <div class="presets">
-      <button onclick="setPreset('tickets')">Support Tickets (Hinglish &amp; Free-Text)</button>
-      <button onclick="setPreset('cards')">Cards (Quoted "CARD_NO" &amp; "CUSTOMER_ID")</button>
-      <button onclick="setPreset('customers')">Customers &amp; KYC (PAN/Aadhaar/Mobile)</button>
-      <button onclick="setPreset('nri')">NRI / Cross-Border (SSN &amp; FATCA)</button>
-      <button onclick="setPreset('loans')">Loans &amp; Misnamed col_7 (PAN)</button>
-      <button onclick="setPreset('lineage')">AST Alias/Slice/Concat Leak Test</button>
-      <button class="danger" onclick="setPreset('probe')">WHERE Pan Probe (403)</button>
-      <button class="danger" onclick="setPreset('mutation')">PRAGMA / Metadata Probe (403)</button>
-    </div>
-    <textarea id="sql-input" aria-label="SQL Query Input">SELECT ticket_id, customer_id, channel, ticket_text, notes FROM support_tickets LIMIT 5;</textarea>
-    <div class="toolbar">
-      <div class="twist-bar">
-        <label for="backend-select" style="font-size:12px;font-weight:600;color:var(--muted);">Backend:</label>
-        <select id="backend-select"><option value="sqlite">SQLite (RO URI)</option></select>
-        <button class="primary" onclick="runCompare()">Run Across All 4 Roles</button>
-      </div>
-      <div class="twist-bar">
-        <span style="font-size:12px;font-weight:600;color:var(--muted);">2-Min Live Twist Drill:</span>
-        <button onclick="applyTwist('Support', 'card_no', 'REDACT')">Twist: Redact Support card_no</button>
-        <button onclick="applyTwist('Support', 'card_no', 'PARTIAL')">Reset: Partial Support card_no</button>
-        <button onclick="reloadPolicies()">Hot-Reload Config</button>
-      </div>
-    </div>
-    <div id="error-box" class="alert-err" style="margin-top:12px;" role="alert"></div>
-  </section>
-
-  <section class="role-grid" id="role-grid">
-    <div class="role-col"><div class="role-header"><span class="role-name">Admin</span><span class="pill ok">ALLOW</span></div><div id="res-Admin">Run a query to compare...</div></div>
-    <div class="role-col"><div class="role-header"><span class="role-name">Support</span><span class="pill">PARTIAL / SCRUB</span></div><div id="res-Support">Run a query to compare...</div></div>
-    <div class="role-col"><div class="role-header"><span class="role-name">Analyst</span><span class="pill">HASH / BUCKET / TOKENIZE</span></div><div id="res-Analyst">Run a query to compare...</div></div>
-    <div class="role-col"><div class="role-header"><span class="role-name">Auditor</span><span class="pill">COMPLIANCE / HASH / REDACT</span></div><div id="res-Auditor">Run a query to compare...</div></div>
-  </section>
-
-  <section class="bottom-grid">
-    <div class="card">
-      <h2>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
-        2. Before / After DB Integrity Proof
-      </h2>
-      <div id="integrity-table" style="font-size:12px;color:var(--muted);">Loading snapshot...</div>
-    </div>
-    <div class="card">
-      <h2>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        3. Live Tamper-Evident Audit Trail (Zero Raw PII)
-      </h2>
-      <div style="max-height:260px;overflow-y:auto;">
-        <table>
-          <thead><tr><th>Role</th><th>Column (Lineage)</th><th>Tag</th><th>Action</th><th>Why (Reason)</th><th>Query Digest</th></tr></thead>
-          <tbody id="audit-body"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <section class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;flex-wrap:wrap;">
-      <h2 style="margin:0;">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        4. Smart PII Auto-Scanner (Schema + Samples + Local NER)
-      </h2>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <span id="scan-stats" class="pill">Scanning...</span>
-        <input id="scan-filter" type="text" placeholder="Filter table, column, or tag..." oninput="renderScanCatalog()" aria-label="Filter scanned columns" />
-        <button onclick="loadScanCatalog()">Rescan (/api/scan)</button>
-      </div>
-    </div>
-    <div style="max-height:260px;overflow-y:auto;">
-      <table>
-        <thead><tr><th>Table.Column</th><th>Sensitivity Tag</th><th>Column Hint</th><th>Pattern ID</th><th>Checksum</th><th>Confidence</th></tr></thead>
-        <tbody id="scan-body"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/></svg>
-      5. Keyless Agentic Gateway Copilot (Capped <code>agent</code> Role)
-    </h2>
-    <div class="twist-bar" style="margin-bottom:10px;">
-      <input id="copilot-q" type="text" value="Show recent Hinglish WhatsApp support tickets" aria-label="Copilot question" style="flex:1;min-width:240px;" />
-      <select id="copilot-role" aria-label="Copilot invoker role">
-        <option value="Support">Ask as Support</option>
-        <option value="Analyst">Ask as Analyst</option>
-        <option value="Auditor">Ask as Auditor</option>
-        <option value="Admin">Ask as Admin (UI raw, model capped)</option>
-      </select>
-      <button class="primary" onclick="runCopilot()">Ask Copilot</button>
-    </div>
-    <div id="copilot-out" style="font-size:12px;color:var(--muted);">Ask a plain-language question to test the capped agent role and self-healing SQL flow.</div>
-  </section>
-</main>
 
 <script>
 let DEMO_TOKENS = [];
@@ -422,25 +346,32 @@ function setPreset(key) {
 }
 
 function escapeHtml(v) {
-  if (v === null || v === undefined) return '<span style="color:#6E787C">NULL</span>';
+  if (v === null || v === undefined) return '<span class="text-on-surface-variant">NULL</span>';
   return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br/>');
+}
+
+function badgeClass(action) {
+  if (action === 'ALLOW') return 'bg-secondary-container text-on-secondary-container';
+  if (action === 'REDACT' || action === 'BLOCK') return 'bg-error-container text-on-error-container';
+  if (action === 'TOKENIZE' || action === 'BUCKET') return 'bg-tertiary-container text-on-tertiary-container';
+  return 'bg-surface-container text-primary';
 }
 
 function renderRoleTable(role, data) {
   const container = document.getElementById('res-' + role);
   if (!data || !data.columns) { container.innerHTML = 'No data'; return; }
-  let html = '<table><thead><tr>';
+  let html = '<table class="w-full text-left border-collapse text-xs"><thead class="bg-surface-container-low border-b border-outline-variant"><tr>';
   for (const col of data.columns) {
     const meta = data.column_metadata[col] || {};
-    html += `<th>${escapeHtml(col)}<br/><span class="badge act-${meta.policy_action}">${meta.policy_action} · ${meta.reason_code}</span></th>`;
+    html += `<th class="px-2 py-1.5 font-semibold text-on-surface-variant">${escapeHtml(col)}<br/><span class="inline-block mt-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${badgeClass(meta.policy_action)}">${meta.policy_action} · ${meta.reason_code}</span></th>`;
   }
-  html += '</tr></thead><tbody>';
+  html += '</tr></thead><tbody class="divide-y divide-outline-variant">';
   for (const row of data.rows) {
     html += '<tr>';
     for (const col of data.columns) {
       const meta = data.column_metadata[col] || {};
-      const cls = meta.policy_action === 'REDACT' || meta.policy_action === 'BLOCK' ? 'cell-redacted' : (meta.policy_action !== 'ALLOW' ? 'cell-masked' : '');
-      html += `<td class="${cls}">${escapeHtml(row[col])}</td>`;
+      const cls = (meta.policy_action === 'REDACT' || meta.policy_action === 'BLOCK') ? 'text-error font-mono font-semibold' : (meta.policy_action !== 'ALLOW' ? 'text-tertiary font-mono' : 'text-on-surface');
+      html += `<td class="px-2 py-1.5 ${cls}">${escapeHtml(row[col])}</td>`;
     }
     html += '</tr>';
   }
@@ -457,7 +388,7 @@ async function refreshDemoSessions() {
 
 async function runCompare(retried = false) {
   const errBox = document.getElementById('error-box');
-  errBox.style.display = 'none';
+  errBox.classList.add('hidden');
   const sql = document.getElementById('sql-input').value;
   const backend = document.getElementById('backend-select').value;
   const resp = await fetch('/api/compare', {
@@ -471,7 +402,7 @@ async function runCompare(retried = false) {
     return runCompare(true);
   }
   if (!resp.ok) {
-    errBox.style.display = 'block';
+    errBox.classList.remove('hidden');
     errBox.innerText = `BLOCKED (${data.detail?.reason_code || 'ERROR'}): ${data.detail?.error || JSON.stringify(data)}`;
     await refreshStatus();
     return;
@@ -479,36 +410,39 @@ async function runCompare(retried = false) {
   for (const role of ['Admin', 'Support', 'Analyst', 'Auditor']) {
     renderRoleTable(role, data.results[role]);
   }
-  const pill = document.getElementById('integrity-pill');
-  pill.innerText = data.integrity_preserved ? 'DB Integrity: VERIFIED (Zero Mutation)' : 'DB Integrity: MISMATCH';
+  const pill = document.getElementById('integrity-pill').querySelector('span:last-child');
+  pill.innerText = data.integrity_preserved ? 'DB Integrity: VERIFIED' : 'DB Integrity: MISMATCH';
   renderIntegrity(data.after_snapshot);
   await refreshStatus();
 }
 
 function renderIntegrity(snap) {
-  let html = '<table><thead><tr><th>Table</th><th>Rows</th><th>SHA-256 Checksum</th></tr></thead><tbody>';
+  let totalRows = 0;
+  let html = '<table class="w-full text-left border-collapse text-xs"><thead class="bg-surface-container-low border-b border-outline-variant text-on-surface-variant"><tr><th class="px-2 py-1.5">Table</th><th class="px-2 py-1.5 text-right">Rows</th><th class="px-2 py-1.5">SHA-256</th></tr></thead><tbody class="divide-y divide-outline-variant">';
   for (const [tbl, info] of Object.entries(snap)) {
-    html += `<tr><td>${tbl}</td><td>${info.row_count}</td><td style="font-family:monospace;color:var(--ok-text);font-weight:600;">${info.sha256}</td></tr>`;
+    totalRows += info.row_count;
+    html += `<tr><td class="px-2 py-1.5 font-mono text-on-surface">${tbl}</td><td class="px-2 py-1.5 text-right tabular-nums">${info.row_count.toLocaleString()}</td><td class="px-2 py-1.5 font-mono text-secondary font-semibold">${info.sha256}</td></tr>`;
   }
   html += '</tbody></table>';
   document.getElementById('integrity-table').innerHTML = html;
+  document.getElementById('kpi-rows').innerText = `${Object.keys(snap).length} Tables · ${totalRows.toLocaleString()}`;
 }
 
 async function refreshStatus() {
   const [auditRes, vaultRes] = await Promise.all([fetch('/api/audit?limit=18'), fetch('/api/vault/stats')]);
   const audit = await auditRes.json();
   const vault = await vaultRes.json();
-  document.getElementById('audit-pill').innerText = `Audit Chain: ${audit.chain_valid ? 'VALID' : 'BROKEN'} (${audit.total_entries})`;
-  document.getElementById('vault-pill').innerText = `RAM Vault: ${vault.active_tokens} active / ${vault.total_purged} purged`;
-  const tbody = document.getElementById('audit-body');
-  tbody.innerHTML = audit.entries.map(e => `
+  document.getElementById('audit-pill').innerText = `${audit.chain_valid ? 'VALID' : 'BROKEN'} (${audit.total_entries})`;
+  document.getElementById('nav-audit-badge').innerText = audit.total_entries;
+  document.getElementById('vault-pill').innerText = `${vault.active_tokens} active / ${vault.total_purged} purged`;
+  document.getElementById('audit-body').innerHTML = audit.entries.map(e => `
     <tr>
-      <td>${e.role}</td>
-      <td>${escapeHtml(e.column)} <span style="color:var(--muted);font-size:10px;">(${escapeHtml((e.lineage_tags || []).join(', '))})</span></td>
-      <td>${e.sensitivity_tag}</td>
-      <td><span class="badge act-${e.action}">${e.action}</span></td>
-      <td>${e.reason_code}</td>
-      <td style="font-family:monospace">${e.query_digest}</td>
+      <td class="px-3 py-2 font-medium">${e.role}</td>
+      <td class="px-3 py-2 font-mono">${escapeHtml(e.column)} <span class="text-on-surface-variant">(${escapeHtml((e.lineage_tags || []).join(', '))})</span></td>
+      <td class="px-3 py-2">${e.sensitivity_tag}</td>
+      <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeClass(e.action)}">${e.action}</span></td>
+      <td class="px-3 py-2">${e.reason_code}</td>
+      <td class="px-3 py-2 font-mono">${e.query_digest}</td>
     </tr>
   `).join('');
 }
@@ -537,6 +471,8 @@ async function loadScanCatalog() {
   const high = SCAN_CATALOG.filter(c => c.sensitivity_tag === 'PII_HIGH').length;
   const sens = SCAN_CATALOG.filter(c => c.sensitivity_tag !== 'PUBLIC').length;
   document.getElementById('scan-stats').innerText = `9 Tables · ${SCAN_CATALOG.length} Cols · ${sens} Sensitive · ${high} High-Risk`;
+  document.getElementById('kpi-scan').innerText = `${SCAN_CATALOG.length} Cols (${high} High)`;
+  document.getElementById('nav-scan-badge').innerText = SCAN_CATALOG.length;
   renderScanCatalog();
 }
 
@@ -545,12 +481,12 @@ function renderScanCatalog() {
   const filtered = SCAN_CATALOG.filter(c => !q || `${c.table}.${c.column} ${c.sensitivity_tag}`.toLowerCase().includes(q));
   document.getElementById('scan-body').innerHTML = filtered.map(c => `
     <tr>
-      <td>${escapeHtml(c.table)}.${escapeHtml(c.column)}</td>
-      <td><span class="badge ${c.sensitivity_tag === 'PII_HIGH' ? 'act-REDACT' : (c.sensitivity_tag === 'FINANCIAL_CONFIDENTIAL' ? 'act-BUCKET' : 'act-PARTIAL')}">${c.sensitivity_tag}</span></td>
-      <td>${escapeHtml(c.column_hint || '—')}</td>
-      <td>${escapeHtml(c.pattern_id || '—')}</td>
-      <td>${escapeHtml(c.checksum_status)}</td>
-      <td>${c.confidence}</td>
+      <td class="px-3 py-2 font-mono">${escapeHtml(c.table)}.${escapeHtml(c.column)}</td>
+      <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${c.sensitivity_tag === 'PII_HIGH' ? 'bg-error-container text-on-error-container' : (c.sensitivity_tag === 'FINANCIAL_CONFIDENTIAL' ? 'bg-tertiary-container text-on-tertiary-container' : 'bg-surface-container text-primary')}">${c.sensitivity_tag}</span></td>
+      <td class="px-3 py-2">${escapeHtml(c.column_hint || '—')}</td>
+      <td class="px-3 py-2 font-mono">${escapeHtml(c.pattern_id || '—')}</td>
+      <td class="px-3 py-2">${escapeHtml(c.checksum_status)}</td>
+      <td class="px-3 py-2 font-mono tabular-nums">${c.confidence}</td>
     </tr>
   `).join('');
 }
@@ -567,29 +503,24 @@ async function runCopilot() {
     }).then(r => r.json()),
     fetch('/api/ai/audit-summary').then(r => r.json())
   ]);
-  const traceHtml = (res.agent_trace || []).map(t => `<span class="badge act-PARTIAL">Step ${t.step}: ${escapeHtml(t.action)} (${escapeHtml(t.status || 'OK')})</span>`).join(' ');
+  const traceHtml = (res.agent_trace || []).map(t => `<span class="inline-block px-2 py-0.5 rounded-full bg-surface-container text-primary text-[11px] font-semibold mr-1 mb-1">Step ${t.step}: ${escapeHtml(t.action)} (${escapeHtml(t.status || 'OK')})</span>`).join('');
   document.getElementById('copilot-out').innerHTML = `
-    <div style="margin-bottom:6px;"><strong>Agent Trace:</strong> ${traceHtml}</div>
-    <div style="margin-bottom:6px;"><strong>Drafted SQL:</strong> <code>${escapeHtml(res.drafted_sql)}</code></div>
-    <div style="margin-bottom:6px;"><strong>Explanation (${res.provider}):</strong> ${escapeHtml(res.explanation)}</div>
-    <div style="color:var(--ok-text);font-weight:600;"><strong>Audit Analyst:</strong> ${escapeHtml(auditSum.summary)}</div>
+    <div class="mb-2"><strong>Agent Trace:</strong> ${traceHtml}</div>
+    <div class="mb-1"><strong>Drafted SQL:</strong> <code class="font-mono bg-surface-container-low px-1.5 py-0.5 rounded">${escapeHtml(res.drafted_sql)}</code></div>
+    <div class="mb-1"><strong>Explanation (${res.provider}):</strong> ${escapeHtml(res.explanation)}</div>
+    <div class="text-secondary font-semibold"><strong>Audit Analyst:</strong> ${escapeHtml(auditSum.summary)}</div>
   `;
   await refreshStatus();
 }
 
 (async function init() {
-  const [h, sess] = await Promise.all([
-    fetch('/api/health').then(r => r.json()),
-    fetch('/api/demo/sessions').then(r => r.json())
-  ]);
-  ADMIN_TOKEN = sess.Admin;
-  DEMO_TOKEN_MAP = sess;
-  DEMO_TOKENS = [sess.Admin, sess.Support, sess.Analyst, sess.Auditor];
+  const h = await fetch('/api/health').then(r => r.json());
+  await refreshDemoSessions();
   const sel = document.getElementById('backend-select');
   sel.innerHTML = h.backends.map(b => `<option value="${b}">${b.toUpperCase()}</option>`).join('');
   const integ = await (await fetch('/api/integrity')).json();
   renderIntegrity(integ.snapshot);
-  document.getElementById('integrity-pill').innerText = 'DB Integrity: VERIFIED (Zero Mutation)';
+  document.getElementById('integrity-pill').querySelector('span:last-child').innerText = 'DB Integrity: VERIFIED';
   const urlPreset = new URLSearchParams(window.location.search).get('preset');
   if (urlPreset && PRESETS[urlPreset]) {
     document.getElementById('sql-input').value = PRESETS[urlPreset];
