@@ -678,6 +678,14 @@
           <button onclick="runCopilot()" class="btn-tactile px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-xs whitespace-nowrap">Ask Copilot</button>
         </div>
         <div id="copilot-out" class="text-xs text-zinc-300">Initializing Agentic Copilot...</div>
+        <div class="admin-only hidden pt-3 border-t border-white/10 space-y-2">
+          <div class="text-xs font-semibold text-zinc-300">AI Policy Twist Proposals (Admin Approval)</div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="ai-twist-input" type="text" value="Make Support redact card_no" placeholder="e.g. Make Support redact card_no" class="flex-1 rounded-xl border border-white/10 bg-[#08090C] px-3 py-2 text-xs text-white focus:border-red-500/60 focus:outline-none" />
+            <button onclick="proposeAiTwist()" class="btn-tactile px-4 py-2 rounded-xl bg-white/5 hover:bg-red-500/15 border border-red-500/30 text-red-300 font-semibold text-xs whitespace-nowrap">Propose Twist</button>
+          </div>
+          <div id="ai-twist-out" class="hidden rounded-xl border border-white/10 bg-[#08090C] p-3 text-xs text-zinc-200"></div>
+        </div>
       </section>
 
       <!-- Notifications Center -->
@@ -1636,6 +1644,48 @@ async function captureBaseline() {
 }
 
   await Promise.all([loadAnalyticsBridge(), runSelectedQuery(), loadScanCatalog(), runCopilot(), runJourney(), runLineage(), loadIntelligence(), reverifyIntegrity(), loadNotifications(), loadAccessRequests(), loadPolicyStudio(), loadQueryHistory(), loadSessionManager(), loadComplianceEvidence(), loadDrStatus(), loadDiagnostics()]);
+}
+
+let LAST_AI_PROPOSAL = null;
+async function proposeAiTwist() {
+  if (!CURRENT_SESSION || !CURRENT_SESSION.is_admin) return;
+  const instruction = document.getElementById('ai-twist-input').value.trim();
+  const backend = document.getElementById('backend-select').value;
+  const d = await fetch('/api/ai/twist/propose', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${CURRENT_SESSION.token}` },
+    body: JSON.stringify({ instruction, backend })
+  }).then(r => r.json());
+  LAST_AI_PROPOSAL = d;
+  const out = document.getElementById('ai-twist-out');
+  out.classList.remove('hidden');
+  out.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <span class="font-bold text-white">${escapeHtml(d.role || 'Support')}.${escapeHtml(d.column || '')}</span> →
+        <span class="px-2 py-0.5 rounded-full font-semibold ${badgeClass(d.proposed_action || d.action)}">${escapeHtml(d.proposed_action || d.action || '')}</span>
+        ${d.is_weakening ? '<span class="ml-2 text-amber-400 font-semibold">⚠ Weakens policy (confirm required)</span>' : ''}
+      </div>
+      <button onclick="applyAiTwist()" class="btn-tactile px-3 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[11px] font-semibold">Approve &amp; Apply</button>
+    </div>
+  `;
+}
+
+async function applyAiTwist() {
+  if (!CURRENT_SESSION || !LAST_AI_PROPOSAL) return;
+  await fetch('/api/ai/twist/apply', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${CURRENT_SESSION.token}` },
+    body: JSON.stringify({
+      role: LAST_AI_PROPOSAL.role || 'Support',
+      column: LAST_AI_PROPOSAL.column || 'card_no',
+      action: LAST_AI_PROPOSAL.proposed_action || LAST_AI_PROPOSAL.action || 'REDACT',
+      approved: true,
+      confirm_weaken: Boolean(LAST_AI_PROPOSAL.is_weakening)
+    })
+  });
+  if (window.b1Toast) b1Toast('AI twist approved & applied');
+  await Promise.all([loadPolicyStudio(), runSelectedQuery(), refreshStatus()]);
 }
 
 async function logout() {
