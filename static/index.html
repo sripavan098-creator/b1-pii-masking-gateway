@@ -69,9 +69,61 @@
     @media (prefers-reduced-motion: reduce) {
       .btn-tactile, .nav-item, .cyber-card { transition: none !important; transform: none !important; }
     }
+
+    /* ===== Additive UX layer (existing black/red design untouched) ===== */
+    #scroll-progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:60;background:linear-gradient(90deg,#B91C1C,#FF2E3B,#FF4D58);box-shadow:0 0 10px rgba(255,46,59,.6);transition:width .1s linear;pointer-events:none}
+    #back-to-top{position:fixed;right:20px;bottom:20px;z-index:40;width:44px;height:44px;border-radius:50%;border:1px solid var(--crimson-border);background:linear-gradient(180deg,#1c1d24,#0d0e12);color:#FF4D58;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s,box-shadow .2s;box-shadow:0 6px 18px rgba(0,0,0,.6)}
+    #back-to-top.show{opacity:1;transform:none;pointer-events:auto}
+    #back-to-top:hover{box-shadow:0 8px 24px rgba(255,46,59,.35);transform:translateY(-2px)}
+    #back-to-top:active{transform:translateY(1px) scale(.95)}
+    :focus-visible{outline:2px solid #FF4D58;outline-offset:2px;border-radius:.5rem}
+    tbody tr{transition:background-color .15s ease}
+    tbody tr:hover{background:rgba(255,46,59,.06)}
+    input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(255,46,59,.18)}
+    ::selection{background:rgba(255,46,59,.35);color:#fff}
+    @keyframes b1-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+    main>section{animation:b1-rise .45s ease both}
+    main>section:nth-child(2){animation-delay:.05s}
+    main>section:nth-child(3){animation-delay:.1s}
+    main>section:nth-child(4){animation-delay:.15s}
+    #kbd-hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;font:500 11px "JetBrains Mono",monospace;color:#a1a1aa;background:rgba(13,14,18,.9);border:1px solid var(--border-subtle);border-radius:999px;padding:5px 12px;opacity:.85}
+    @media (max-width:1023px){#kbd-hint{display:none}}
+    @media (prefers-reduced-motion:reduce){main>section{animation:none}#scroll-progress,#back-to-top{transition:none}}
+
+    /* ===== Main-page additions (black/red theme kept) ===== */
+    body:has(#auth-gate:not(.hidden)) #scroll-progress,
+    body:has(#auth-gate:not(.hidden)) #back-to-top,
+    body:has(#auth-gate:not(.hidden)) #kbd-hint{display:none}
+    #toast-box{position:fixed;right:20px;bottom:76px;z-index:70;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+    .b1-toast{min-width:220px;max-width:340px;padding:10px 14px;border-radius:12px;font-size:12px;font-weight:600;color:#F4F4F6;background:linear-gradient(180deg,rgba(26,27,34,.97),rgba(13,14,18,.98));border:1px solid var(--border-subtle);border-left:3px solid #34d399;box-shadow:0 10px 28px rgba(0,0,0,.6);animation:b1-toast-in .25s ease both}
+    .b1-toast.err{border-left-color:#FF2E3B}
+    .b1-toast.out{opacity:0;transform:translateX(12px);transition:opacity .25s,transform .25s}
+    @keyframes b1-toast-in{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+    .b1-live{display:none;align-items:center;gap:8px;font:500 11px "JetBrains Mono",monospace;color:#a1a1aa}
+    @media (min-width:1280px){.b1-live{display:flex}}
+    .live-dot{width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399;animation:b1-pulse 1.6s ease-in-out infinite}
+    @keyframes b1-pulse{0%,100%{opacity:1}50%{opacity:.35}}
+    .b1-live button.on{border-color:rgba(255,46,59,.5);color:#FF4D58}
+    main > section[id], section[id] { scroll-margin-top: 5.25rem; }
+    .b1-skeleton {
+      height: 14px;
+      border-radius: 8px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,46,59,0.14) 50%, rgba(255,255,255,0.04) 75%);
+      background-size: 200% 100%;
+      animation: b1-shimmer 1.2s ease-in-out infinite;
+    }
+    @keyframes b1-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    @keyframes b1-mask-wave { 0% { background: rgba(255, 46, 59, 0.28); } 100% { background: transparent; } }
+    .b1-mask-cell { animation: b1-mask-wave 0.7s ease-out both; }
+    body.reduce-effects *, body.reduce-effects *::before, body.reduce-effects *::after { animation: none !important; transition: none !important; }
+    @media (prefers-reduced-motion:reduce){.live-dot,.b1-toast,.b1-skeleton,.b1-mask-cell{animation:none}}
   </style>
 </head>
 <body class="min-h-screen flex antialiased">
+  <div id="scroll-progress" aria-hidden="true"></div>
+  <button id="back-to-top" type="button" aria-label="Back to top" title="Back to top"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg></button>
+  <div id="kbd-hint" aria-hidden="true">Ctrl/⌘ + K search · Esc clear · T top</div>
+
 
   <!-- 4-Role Authentication Gate -->
   <div id="auth-gate" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#070709]/95 backdrop-blur-xl overflow-y-auto">
@@ -196,6 +248,33 @@
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
           <span>Threat Arena (Admin)</span>
         </a>
+        <a href="#notifications-section" data-section="notifications-section" class="nav-item flex items-center justify-between px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span>Notifications</span>
+          </span>
+          <span id="nav-notif-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-red-500/20 text-red-300 font-semibold">0</span>
+        </a>
+        <a href="#access-section" data-section="access-section" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Access Requests</span>
+        </a>
+        <a href="#policy-studio-section" data-section="policy-studio-section" class="admin-only hidden nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          <span>Policy Studio (Admin)</span>
+        </a>
+        <a href="#session-manager-section" data-section="session-manager-section" class="admin-only hidden nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+          <span>Session Manager</span>
+        </a>
+        <a href="#compliance-dr-section" data-section="compliance-dr-section" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+          <span>Compliance &amp; DR</span>
+        </a>
+        <a href="#diagnostics-section" data-section="diagnostics-section" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span>Diagnostics</span>
+        </a>
       </nav>
     </div>
 
@@ -221,6 +300,9 @@
     <!-- Top Header -->
     <header class="sticky top-0 z-30 bg-[#0A0B0F]/90 backdrop-blur border-b border-white/10 px-4 sm:px-7 h-16 flex items-center justify-between gap-4">
       <div class="flex items-center gap-3 flex-1 max-w-lg">
+        <button id="mobile-menu-btn" onclick="toggleMobileDrawer(true)" aria-label="Open navigation" class="lg:hidden btn-tactile p-2 rounded-lg bg-white/5 border border-white/10 text-zinc-200">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
         <div class="relative flex items-center w-full">
           <svg class="w-4 h-4 text-red-400 absolute left-3 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input id="scan-filter" type="search" oninput="renderScanCatalog()" placeholder="Search features... (e.g. mask, audit, query)" class="w-full rounded-xl border border-white/10 bg-[#121319] pl-9 pr-14 py-1.5 text-xs sm:text-sm text-white placeholder:text-zinc-500 focus:border-red-500/60 focus:outline-none" />
@@ -232,6 +314,11 @@
         <select id="backend-select" onchange="loadScanCatalog(); runSelectedQuery();" class="btn-tactile rounded-lg border border-white/10 bg-[#121319] px-2.5 py-1.5 text-xs font-semibold text-zinc-200">
           <option value="sqlite">SQLITE</option>
         </select>
+        <button id="reduce-effects-btn" onclick="toggleReduceEffects()" title="Toggle animations & visual effects" class="hidden sm:inline-flex btn-tactile px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-zinc-300">Effects: On</button>
+        <button id="notif-bell" onclick="document.getElementById('notifications-section').scrollIntoView({behavior:'smooth'}); loadNotifications();" title="Security Notifications" class="btn-tactile relative p-2 rounded-lg bg-white/5 hover:bg-red-500/15 border border-white/10 text-zinc-200">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span id="notif-unread-badge" class="hidden absolute -top-1 -right-1 px-1.5 py-0.2 rounded-full bg-red-600 text-white text-[10px] font-bold">0</span>
+        </button>
         <span id="header-role-pill" class="px-2.5 py-1 rounded-full bg-red-500/15 border border-red-500/35 text-red-300 text-xs font-bold">Role: —</span>
         <button onclick="logout()" class="btn-tactile px-3 py-1.5 rounded-lg bg-white/5 hover:bg-red-500/15 border border-white/10 hover:border-red-500/40 text-xs font-semibold text-zinc-200">Switch Role</button>
       </div>
@@ -453,8 +540,12 @@
               <option value="Auditor">Auditor Only</option>
             </select>
             <button onclick="runSelectedQuery()" class="btn-tactile px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-xs whitespace-nowrap">Execute SQL &amp; Analyze</button>
+            <button id="query-view-toggle" onclick="toggleResultView()" class="btn-tactile px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 font-semibold text-xs whitespace-nowrap">View: Table</button>
+            <button onclick="copySqlInput()" class="btn-tactile px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 font-semibold text-xs whitespace-nowrap">Copy SQL</button>
+            <button onclick="exportMaskedCsv()" class="btn-tactile px-3 py-2.5 rounded-xl bg-white/5 hover:bg-red-500/15 border border-white/10 text-zinc-200 font-semibold text-xs whitespace-nowrap">Export Masked CSV</button>
           </div>
         </div>
+        <div id="query-history-bar" class="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400"></div>
         <div id="error-box" class="hidden p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-semibold"></div>
 
         <!-- Single-Role Output Panel (for Support / Analyst / Auditor) -->
@@ -605,8 +696,186 @@
           <button onclick="runCopilot()" class="btn-tactile px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-xs whitespace-nowrap">Ask Copilot</button>
         </div>
         <div id="copilot-out" class="text-xs text-zinc-300">Initializing Agentic Copilot...</div>
+        <div class="admin-only hidden pt-3 border-t border-white/10 space-y-2">
+          <div class="text-xs font-semibold text-zinc-300">AI Policy Twist Proposals (Admin Approval)</div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="ai-twist-input" type="text" value="Make Support redact card_no" placeholder="e.g. Make Support redact card_no" class="flex-1 rounded-xl border border-white/10 bg-[#08090C] px-3 py-2 text-xs text-white focus:border-red-500/60 focus:outline-none" />
+            <button onclick="proposeAiTwist()" class="btn-tactile px-4 py-2 rounded-xl bg-white/5 hover:bg-red-500/15 border border-red-500/30 text-red-300 font-semibold text-xs whitespace-nowrap">Propose Twist</button>
+          </div>
+          <div id="ai-twist-out" class="hidden rounded-xl border border-white/10 bg-[#08090C] p-3 text-xs text-zinc-200"></div>
+        </div>
+      </section>
+
+      <!-- Notifications Center -->
+      <section id="notifications-section" class="cyber-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-base text-white">Security Notifications Center</h2>
+            <p class="text-xs text-zinc-400">Real alerts derived from blocked queries, burst downgrades, and auth events in the audit hash chain</p>
+          </div>
+          <button onclick="loadNotifications()" class="btn-tactile px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-200 font-semibold">Refresh Alerts</button>
+        </div>
+        <div id="notifications-list" class="space-y-2 text-xs text-zinc-300">Loading alerts...</div>
+      </section>
+
+      <!-- Access Request & Approval Workflow -->
+      <section id="access-section" class="cyber-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-base text-white">Access Request &amp; Approval Workflow</h2>
+            <p class="text-xs text-zinc-400">Request temporary purpose-scoped access; Admin reviews and approves/rejects from the live queue</p>
+          </div>
+          <button onclick="loadAccessRequests()" class="btn-tactile px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-200 font-semibold">Refresh Queue</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+          <select id="req-table" class="rounded-xl border border-white/10 bg-[#08090C] px-3 py-2 text-zinc-200">
+            <option value="loan_applications">loan_applications</option>
+            <option value="kyc_records">kyc_records</option>
+            <option value="cards">cards</option>
+            <option value="international_customers">international_customers</option>
+            <option value="accounts">accounts</option>
+          </select>
+          <input id="req-purpose" type="text" value="escalated_kyc_review" placeholder="Business purpose..." class="sm:col-span-2 rounded-xl border border-white/10 bg-[#08090C] px-3 py-2 text-white focus:border-red-500/60 focus:outline-none" />
+          <button onclick="submitAccessRequest()" class="btn-tactile px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold">Submit Request</button>
+        </div>
+        <div id="access-requests-list" class="space-y-2 text-xs text-zinc-300">Loading queue...</div>
+      </section>
+
+      <!-- Policy Studio (Admin) -->
+      <section id="policy-studio-section" class="admin-only hidden cyber-card-glow rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-base text-white">Policy Studio · Matrix, Dry-Run &amp; Rollback</h2>
+            <p class="text-xs text-zinc-400">Inspect role/tag defaults, dry-run any column rule, and roll back policy snapshots</p>
+          </div>
+          <button onclick="loadPolicyStudio()" class="btn-tactile px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-200 font-semibold">Refresh Studio</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
+          <select id="ps-role" class="rounded-xl border border-white/10 bg-[#08090C] px-3 py-2 text-zinc-200">
+            <option value="Support">Support</option>
+            <option value="Analyst">Analyst</option>
+            <option value="Auditor">Auditor</option>
+            <option value="Admin">Admin</option>
+          </select>
+          <input id="ps-table" type="text" value="cards" placeholder="table" class="rounded-xl border border-white/10 bg-[#08090C] px-3 py-2 text-white font-mono" />
+          <input id="ps-column" type="text" value="card_no" placeholder="column" class="rounded-xl border border-white/10 bg-[#08090C] px-3 py-2 text-white font-mono" />
+          <select id="ps-tag" class="rounded-xl border border-white/10 bg-[#08090C] px-3 py-2 text-zinc-200">
+            <option value="PII_HIGH">PII_HIGH</option>
+            <option value="PII_MODERATE">PII_MODERATE</option>
+            <option value="FINANCIAL_CONFIDENTIAL">FINANCIAL_CONFIDENTIAL</option>
+            <option value="JOIN_KEY">JOIN_KEY</option>
+            <option value="FREE_TEXT">FREE_TEXT</option>
+          </select>
+          <button onclick="runPolicyDryRun()" class="btn-tactile px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold">Dry-Run Rule</button>
+        </div>
+        <div id="ps-dryrun-out" class="hidden rounded-xl border border-white/10 bg-[#08090C] p-3 text-xs text-zinc-200"></div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div id="ps-matrix" class="lg:col-span-7 overflow-x-auto text-xs"></div>
+          <div id="ps-history" class="lg:col-span-5 space-y-2 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- Session Manager & Privileged Monitoring (Admin) -->
+      <section id="session-manager-section" class="admin-only hidden cyber-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-base text-white">Session Manager &amp; Privileged Monitoring</h2>
+            <p class="text-xs text-zinc-400">Inspect active HMAC sessions, revoke tokens instantly, and review privileged Admin actions</p>
+          </div>
+          <button onclick="loadSessionManager()" class="btn-tactile px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-200 font-semibold">Refresh Sessions</button>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div id="active-sessions-list" class="space-y-2 text-xs"></div>
+          <div id="privileged-actions-list" class="space-y-2 text-xs max-h-56 overflow-y-auto"></div>
+        </div>
+      </section>
+
+      <!-- Compliance Evidence & Disaster Recovery Center -->
+      <section id="compliance-dr-section" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="cyber-card rounded-2xl p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-base text-white">Compliance Evidence Center</h2>
+              <p class="text-[11px] text-zinc-400">ISO 27001, SOC 2 &amp; PCI DSS technical evidence (not formal certification)</p>
+            </div>
+            <button onclick="loadComplianceEvidence()" class="btn-tactile px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-200 font-semibold">Refresh</button>
+          </div>
+          <div id="compliance-controls-list" class="space-y-2 text-xs text-zinc-300">Sign in as Admin or Auditor to view control evidence.</div>
+        </div>
+
+        <div class="cyber-card rounded-2xl p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-base text-white">Disaster Recovery Center</h2>
+              <p class="text-[11px] text-zinc-400">Online SQLite backup, SHA-256 checksum &amp; isolated restore verification</p>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="createDrBackup()" class="admin-only hidden btn-tactile px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">Backup Now</button>
+              <button onclick="verifyDrRestore()" class="btn-tactile px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">Verify Restore</button>
+            </div>
+          </div>
+          <div id="dr-status-box" class="space-y-2 text-xs text-zinc-300">Sign in as Admin or Auditor to inspect DR readiness.</div>
+        </div>
+      </section>
+
+      <!-- System Diagnostics -->
+      <section id="diagnostics-section" class="cyber-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-base text-white">System Diagnostics &amp; Backend Health</h2>
+            <p class="text-xs text-zinc-400">Live backend latency, native vs. adapter mode, audit chain, and rate-limiter telemetry</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="captureBaseline()" class="admin-only hidden btn-tactile px-3 py-1.5 rounded-xl bg-white/5 hover:bg-red-500/15 border border-white/10 text-xs text-zinc-200 font-semibold">Capture Baseline</button>
+            <button onclick="loadDiagnostics()" class="btn-tactile px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-200 font-semibold">Run Diagnostics</button>
+          </div>
+        </div>
+        <div id="diagnostics-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs"></div>
       </section>
     </main>
+  </div>
+
+  <!-- Session Splash Sequence -->
+  <div id="session-splash" class="hidden fixed inset-0 z-[65] flex items-center justify-center bg-[#070709]/95 backdrop-blur-xl">
+    <div class="cyber-card-glow rounded-2xl p-7 max-w-sm w-full text-center space-y-4">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-red-500/15 border border-red-500/40 flex items-center justify-center text-red-400 shadow-[0_0_30px_rgba(255,46,59,0.35)]">
+        <svg class="w-7 h-7 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <div>
+        <div id="splash-title" class="text-base font-bold text-white">Establishing Zero-Trust Session</div>
+        <div id="splash-sub" class="text-xs text-zinc-400 mt-0.5">Saffron Bank · b1gate</div>
+      </div>
+      <div id="splash-steps" class="space-y-1.5 text-left text-xs font-mono text-zinc-300">
+        <div class="flex justify-between"><span>1. HMAC-SHA256 Token</span><span class="text-emerald-400">VERIFIED</span></div>
+        <div class="flex justify-between"><span>2. Role Policy Matrix</span><span class="text-emerald-400">LOADED</span></div>
+        <div class="flex justify-between"><span>3. Audit Hash Chain</span><span class="text-emerald-400">INTACT</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cmd+K Command Palette -->
+  <div id="cmd-palette" class="hidden fixed inset-0 z-[75] flex items-start justify-center pt-20 p-4 bg-black/75 backdrop-blur-sm" onclick="if(event.target===this) closeCommandPalette()">
+    <div class="cyber-card-glow rounded-2xl max-w-lg w-full overflow-hidden">
+      <div class="p-3 border-b border-white/10 flex items-center gap-2">
+        <svg class="w-4 h-4 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="cmd-palette-input" type="text" oninput="renderCommandPalette()" placeholder="Jump to section, load SQL preset, or run action..." class="w-full bg-transparent text-xs sm:text-sm text-white placeholder:text-zinc-500 focus:outline-none" />
+        <button onclick="closeCommandPalette()" class="px-2 py-0.5 rounded bg-white/5 text-[11px] text-zinc-400">ESC</button>
+      </div>
+      <div id="cmd-palette-list" class="max-h-72 overflow-y-auto p-2 space-y-1 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- Mobile Slide-Over Drawer -->
+  <div id="mobile-drawer" class="hidden fixed inset-0 z-50 lg:hidden bg-black/75 backdrop-blur-sm" onclick="if(event.target===this) toggleMobileDrawer(false)">
+    <div class="w-64 h-full bg-[#0A0B0F] border-r border-white/10 p-4 flex flex-col justify-between overflow-y-auto">
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-white">b1gate Navigation</span>
+          <button onclick="toggleMobileDrawer(false)" class="px-2 py-1 rounded-lg bg-white/5 text-zinc-300 text-xs">✕</button>
+        </div>
+        <div id="mobile-nav-links" class="space-y-1 text-xs"></div>
+      </div>
+    </div>
   </div>
 
 <script>
@@ -649,7 +918,7 @@ function setActiveNav(secId) {
     });
   });
 
-  const sections = ['dashboard', 'query-lab', 'scanner-section', 'role-access', 'audit-section', 'integrity-section', 'copilot-section', 'journey-section', 'lineage-section', 'threat-section']
+  const sections = ['dashboard', 'query-lab', 'scanner-section', 'role-access', 'audit-section', 'integrity-section', 'copilot-section', 'journey-section', 'lineage-section', 'threat-section', 'notifications-section', 'access-section', 'policy-studio-section', 'session-manager-section', 'compliance-dr-section', 'diagnostics-section']
     .map(id => document.getElementById(id))
     .filter(Boolean);
   const observer = new IntersectionObserver((entries) => {
@@ -693,7 +962,7 @@ function renderRoleTable(role, data) {
     html += '<tr>';
     for (const col of data.columns) {
       const meta = data.column_metadata[col] || {};
-      const cls = (meta.policy_action === 'REDACT' || meta.policy_action === 'BLOCK') ? 'text-red-400 font-mono font-semibold' : (meta.policy_action !== 'ALLOW' ? 'text-amber-300 font-mono' : 'text-zinc-200');
+      const cls = (meta.policy_action === 'REDACT' || meta.policy_action === 'BLOCK') ? 'b1-mask-cell text-red-400 font-mono font-semibold' : (meta.policy_action !== 'ALLOW' ? 'b1-mask-cell text-amber-300 font-mono' : 'text-zinc-200');
       html += `<td class="px-2 py-1.5 ${cls}">${escapeHtml(row[col])}</td>`;
     }
     html += '</tr>';
@@ -724,6 +993,7 @@ async function runSelectedQuery(retried = false) {
 async function executeSingleRoleQuery(targetRole, token, containerId, isAdminMode, retried = false) {
   const errBox = document.getElementById('error-box');
   errBox.classList.add('hidden');
+  showSkeleton(containerId, 3);
   const sql = document.getElementById('sql-input').value;
   const backend = document.getElementById('backend-select').value;
   const resp = await fetch('/api/query', {
@@ -759,10 +1029,56 @@ async function executeSingleRoleQuery(targetRole, token, containerId, isAdminMod
   await refreshStatus();
 }
 
+let RESULT_VIEW_MODE = 'table';
+let LAST_ROLE_RESULTS = {};
+
+function toggleMobileDrawer(open) {
+  const dr = document.getElementById('mobile-drawer');
+  if (!dr) return;
+  if (open) {
+    const src = document.getElementById('side-nav');
+    const dst = document.getElementById('mobile-nav-links');
+    if (src && dst) {
+      dst.innerHTML = src.innerHTML;
+      dst.querySelectorAll('a').forEach(a => a.addEventListener('click', () => toggleMobileDrawer(false)));
+    }
+    dr.classList.remove('hidden');
+  } else {
+    dr.classList.add('hidden');
+  }
+}
+
+function showSkeleton(elId, lines = 3) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.innerHTML = `<div class="space-y-2 py-1">${Array.from({length: lines}, (_, i) => `<div class="b1-skeleton" style="width:${95 - i * 12}%"></div>`).join('')}</div>`;
+}
+
+function toggleResultView() {
+  RESULT_VIEW_MODE = RESULT_VIEW_MODE === 'table' ? 'json' : 'table';
+  const btn = document.getElementById('query-view-toggle');
+  if (btn) btn.innerText = RESULT_VIEW_MODE === 'table' ? 'View: Table' : 'View: JSON';
+  for (const [cid, payload] of Object.entries(LAST_ROLE_RESULTS)) {
+    renderRoleTableInto(payload.role, payload.data, cid);
+  }
+}
+
+function copySqlInput() {
+  const sql = document.getElementById('sql-input').value;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(sql).then(() => { if (window.b1Toast) b1Toast('SQL copied to clipboard'); });
+  }
+}
+
 function renderRoleTableInto(role, data, containerId) {
   const container = document.getElementById(containerId);
   if (!container) return;
+  LAST_ROLE_RESULTS[containerId] = { role, data };
   if (!data || !data.columns) { container.innerHTML = 'No data'; return; }
+  if (RESULT_VIEW_MODE === 'json') {
+    container.innerHTML = `<pre class="p-2.5 rounded-lg bg-[#08090C] border border-white/10 font-mono text-[11px] text-zinc-200 overflow-x-auto max-h-60">${escapeHtml(JSON.stringify(data.rows, null, 2))}</pre>`;
+    return;
+  }
   let html = '<table class="w-full text-left border-collapse text-xs"><thead class="border-b border-white/10 text-zinc-400"><tr>';
   for (const col of data.columns) {
     const meta = data.column_metadata[col] || {};
@@ -773,7 +1089,7 @@ function renderRoleTableInto(role, data, containerId) {
     html += '<tr>';
     for (const col of data.columns) {
       const meta = data.column_metadata[col] || {};
-      const cls = (meta.policy_action === 'REDACT' || meta.policy_action === 'BLOCK') ? 'text-red-400 font-mono font-semibold' : (meta.policy_action !== 'ALLOW' ? 'text-amber-300 font-mono' : 'text-zinc-200');
+      const cls = (meta.policy_action === 'REDACT' || meta.policy_action === 'BLOCK') ? 'b1-mask-cell text-red-400 font-mono font-semibold' : (meta.policy_action !== 'ALLOW' ? 'b1-mask-cell text-amber-300 font-mono' : 'text-zinc-200');
       html += `<td class="px-2 py-1.5 ${cls}">${escapeHtml(row[col])}</td>`;
     }
     html += '</tr>';
@@ -923,6 +1239,7 @@ async function runCopilot(retried = false) {
 
 async function runJourney(retried = false) {
   if (!CURRENT_SESSION) return;
+  showSkeleton('journey-stages', 2);
   const sql = document.getElementById('sql-input').value;
   const backend = document.getElementById('backend-select').value;
   const role = CURRENT_SESSION.is_admin ? document.getElementById('journey-role').value : CURRENT_SESSION.role;
@@ -954,6 +1271,7 @@ async function runJourney(retried = false) {
 }
 
 async function runLineage() {
+  showSkeleton('lineage-graph', 2);
   const sql = document.getElementById('sql-input').value;
   const backend = document.getElementById('backend-select').value;
   const box = document.getElementById('lineage-graph');
@@ -1104,6 +1422,82 @@ function applySessionUI(sess) {
   document.getElementById('single-role-panel').classList.toggle('hidden', sess.is_admin);
 }
 
+async function showSessionSplash(sess) {
+  if (document.body.classList.contains('reduce-effects') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const sp = document.getElementById('session-splash');
+  if (!sp) return;
+  document.getElementById('splash-title').innerText = `Verified ${sess.role} Session`;
+  document.getElementById('splash-sub').innerText = `${sess.actor} · Saffron Bank Zero-Trust`;
+  sp.classList.remove('hidden');
+  await new Promise(r => setTimeout(r, 900));
+  sp.classList.add('hidden');
+}
+
+function toggleReduceEffects() {
+  const on = document.body.classList.toggle('reduce-effects');
+  try { localStorage.setItem('b1_reduce_effects', on ? '1' : '0'); } catch (e) {}
+  const btn = document.getElementById('reduce-effects-btn');
+  if (btn) btn.innerText = on ? 'Effects: Reduced' : 'Effects: On';
+}
+
+function openCommandPalette() {
+  if (!CURRENT_SESSION) return;
+  const modal = document.getElementById('cmd-palette');
+  const inp = document.getElementById('cmd-palette-input');
+  if (!modal || !inp) return;
+  inp.value = '';
+  modal.classList.remove('hidden');
+  renderCommandPalette();
+  inp.focus();
+}
+
+function closeCommandPalette() {
+  const modal = document.getElementById('cmd-palette');
+  if (modal) modal.classList.add('hidden');
+}
+
+function renderCommandPalette() {
+  const list = document.getElementById('cmd-palette-list');
+  const q = (document.getElementById('cmd-palette-input')?.value || '').toLowerCase();
+  if (!list) return;
+  const isAdmin = Boolean(CURRENT_SESSION?.is_admin);
+  const items = [
+    { label: 'Main Dashboard & Analytics', cat: 'Section', fn: () => document.getElementById('dashboard').scrollIntoView({behavior:'smooth'}) },
+    { label: 'SQL & Data Analysis (Query Lab)', cat: 'Section', fn: () => document.getElementById('query-lab').scrollIntoView({behavior:'smooth'}) },
+    { label: 'PII Scanner (120 Columns)', cat: 'Section', fn: () => document.getElementById('scanner-section').scrollIntoView({behavior:'smooth'}) },
+    { label: 'Audit Trail (Hash-Chained)', cat: 'Section', fn: () => document.getElementById('audit-section').scrollIntoView({behavior:'smooth'}) },
+    { label: 'Digital Integrity Vault', cat: 'Section', fn: () => document.getElementById('integrity-section').scrollIntoView({behavior:'smooth'}) },
+    { label: 'Notifications Center', cat: 'Section', fn: () => document.getElementById('notifications-section').scrollIntoView({behavior:'smooth'}) },
+    { label: 'Access Requests Workflow', cat: 'Section', fn: () => document.getElementById('access-section').scrollIntoView({behavior:'smooth'}) },
+    { label: 'Compliance & Disaster Recovery', cat: 'Section', fn: () => document.getElementById('compliance-dr-section').scrollIntoView({behavior:'smooth'}) },
+    { label: 'System Diagnostics', cat: 'Section', fn: () => document.getElementById('diagnostics-section').scrollIntoView({behavior:'smooth'}) },
+    ...(isAdmin ? [
+      { label: '4-Role Comparison Arena (Admin)', cat: 'Admin', fn: () => document.getElementById('role-access').scrollIntoView({behavior:'smooth'}) },
+      { label: 'Policy Studio & Rollback (Admin)', cat: 'Admin', fn: () => document.getElementById('policy-studio-section').scrollIntoView({behavior:'smooth'}) },
+      { label: 'Session Manager (Admin)', cat: 'Admin', fn: () => document.getElementById('session-manager-section').scrollIntoView({behavior:'smooth'}) },
+      { label: 'Threat Simulation Arena (Admin)', cat: 'Admin', fn: () => document.getElementById('threat-section').scrollIntoView({behavior:'smooth'}) },
+    ] : []),
+    { label: 'Preset: Cards ("CARD_NO" & "CUSTOMER_ID")', cat: 'Preset', fn: () => { setPreset('cards'); document.getElementById('query-lab').scrollIntoView({behavior:'smooth'}); } },
+    { label: 'Preset: Support Tickets (Hinglish + NER)', cat: 'Preset', fn: () => { setPreset('tickets'); document.getElementById('query-lab').scrollIntoView({behavior:'smooth'}); } },
+    { label: 'Action: Switch Role / Sign Out', cat: 'Action', fn: () => logout() },
+  ].filter(it => !q || `${it.label} ${it.cat}`.toLowerCase().includes(q));
+
+  list.innerHTML = items.map((it, idx) => `
+    <button data-cmd-idx="${idx}" class="w-full text-left px-3 py-2 rounded-xl hover:bg-red-500/15 flex items-center justify-between gap-2 text-zinc-200">
+      <span>${escapeHtml(it.label)}</span>
+      <span class="px-2 py-0.5 rounded-full bg-white/5 text-[10px] font-mono text-zinc-400">${escapeHtml(it.cat)}</span>
+    </button>
+  `).join('') || '<div class="px-3 py-2 text-zinc-500">No matching commands</div>';
+
+  list.querySelectorAll('button[data-cmd-idx]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = items[Number(btn.getAttribute('data-cmd-idx'))];
+      closeCommandPalette();
+      if (item && item.fn) item.fn();
+    });
+  });
+}
+
 async function loginAs(role) {
   const resp = await fetch('/api/auth/login', {
     method: 'POST',
@@ -1115,6 +1509,7 @@ async function loginAs(role) {
     alert(sess.detail?.error || 'Login failed');
     return;
   }
+  await showSessionSplash(sess);
   applySessionUI(sess);
   if (sess.is_admin) {
     await refreshDemoSessions();
@@ -1123,10 +1518,369 @@ async function loginAs(role) {
     DEMO_TOKEN_MAP = { [sess.role]: sess.token };
     DEMO_TOKENS = [sess.token];
   }
-  await Promise.all([loadAnalyticsBridge(), runSelectedQuery(), loadScanCatalog(), runCopilot(), runJourney(), runLineage(), loadIntelligence(), reverifyIntegrity()]);
+async function loadNotifications() {
+  if (!CURRENT_SESSION) return;
+  const d = await fetch('/api/notifications?limit=25', {
+    headers: { 'Authorization': `Bearer ${CURRENT_SESSION.token}` }
+  }).then(r => r.json());
+  const unread = d.unread_count || 0;
+  document.getElementById('nav-notif-badge').innerText = unread;
+  const bellBadge = document.getElementById('notif-unread-badge');
+  bellBadge.innerText = unread;
+  bellBadge.classList.toggle('hidden', unread === 0);
+  const canAck = CURRENT_SESSION.role === 'Admin' || CURRENT_SESSION.role === 'Auditor';
+  const list = document.getElementById('notifications-list');
+  if (!d.alerts || !d.alerts.length) {
+    list.innerHTML = '<div class="text-zinc-500">No security alerts recorded yet.</div>';
+    return;
+  }
+  list.innerHTML = d.alerts.slice(0, 12).map(a => `
+    <div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="space-y-0.5">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.severity === 'HIGH' ? 'bg-red-500/20 text-red-300' : 'bg-amber-500/20 text-amber-300'}">${escapeHtml(a.severity)}</span>
+          <span class="font-semibold text-white">${escapeHtml(a.reason_code)}</span>
+          <span class="text-zinc-400 font-mono">${escapeHtml(a.actor)} (${escapeHtml(a.role)})</span>
+        </div>
+        <div class="text-[11px] text-zinc-500 font-mono">${escapeHtml(a.timestamp || '')} · ${escapeHtml(a.table_column || '*')}</div>
+      </div>
+      <div>
+        ${a.acknowledged
+          ? `<span class="text-[11px] text-emerald-400 font-semibold">Acked by ${escapeHtml(a.acknowledged_by || '')}</span>`
+          : (canAck ? `<button onclick="ackNotification('${escapeHtml(a.alert_id)}')" class="btn-tactile px-2.5 py-1 rounded-lg bg-white/5 hover:bg-emerald-500/15 border border-white/10 text-[11px] text-zinc-200 font-semibold">Acknowledge</button>` : '<span class="text-[11px] text-amber-400">Unread</span>')}
+      </div>
+    </div>
+  `).join('');
 }
 
-function logout() {
+async function ackNotification(alertId) {
+  if (!CURRENT_SESSION) return;
+  await fetch('/api/notifications/ack', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${CURRENT_SESSION.token}` },
+    body: JSON.stringify({ alert_id: alertId })
+  });
+  await loadNotifications();
+}
+
+async function loadAccessRequests() {
+  if (!CURRENT_SESSION) return;
+  const d = await fetch('/api/access/requests', {
+    headers: { 'Authorization': `Bearer ${CURRENT_SESSION.token}` }
+  }).then(r => r.json());
+  const box = document.getElementById('access-requests-list');
+  if (!d.requests || !d.requests.length) {
+    box.innerHTML = '<div class="text-zinc-500">No access requests in queue.</div>';
+    return;
+  }
+  box.innerHTML = d.requests.map(r => {
+    const badge = r.status === 'APPROVED' ? 'bg-emerald-500/15 text-emerald-300' : (r.status === 'REJECTED' ? 'bg-red-500/15 text-red-300' : 'bg-amber-500/15 text-amber-300');
+    return `<div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-3 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badge}">${escapeHtml(r.status)}</span>
+          <span class="font-semibold text-white font-mono">${escapeHtml(r.target_table)}</span>
+          <span class="text-zinc-400">${escapeHtml(r.actor)} (${escapeHtml(r.role)}) · ${r.duration_minutes}m</span>
+        </div>
+        <div class="text-[11px] text-zinc-400 mt-0.5">${escapeHtml(r.purpose)}</div>
+      </div>
+      ${CURRENT_SESSION.is_admin && r.status === 'PENDING' ? `
+        <div class="flex gap-1.5">
+          <button onclick="decideAccessRequest('${escapeHtml(r.request_id)}', true)" class="btn-tactile px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-semibold">Approve</button>
+          <button onclick="decideAccessRequest('${escapeHtml(r.request_id)}', false)" class="btn-tactile px-2.5 py-1 rounded-lg bg-red-500/15 border border-red-500/30 text-red-300 text-[11px] font-semibold">Reject</button>
+        </div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+async function submitAccessRequest() {
+  if (!CURRENT_SESSION) return;
+  const target_table = document.getElementById('req-table').value;
+  const purpose = document.getElementById('req-purpose').value.trim() || 'escalated_review';
+  await fetch('/api/access/requests', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${CURRENT_SESSION.token}` },
+    body: JSON.stringify({ target_table, purpose, duration_minutes: 30 })
+  });
+  await loadAccessRequests();
+}
+
+async function decideAccessRequest(id, approve) {
+  if (!CURRENT_SESSION) return;
+  await fetch(`/api/access/requests/${encodeURIComponent(id)}/decide`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${CURRENT_SESSION.token}` },
+    body: JSON.stringify({ approve })
+  });
+  await Promise.all([loadAccessRequests(), refreshStatus()]);
+}
+
+async function loadPolicyStudio() {
+  if (!CURRENT_SESSION || !CURRENT_SESSION.is_admin) return;
+  const hdrs = { 'Authorization': `Bearer ${CURRENT_SESSION.token}` };
+  const [pol, hist] = await Promise.all([
+    fetch('/api/policies', { headers: hdrs }).then(r => r.json()),
+    fetch('/api/policies/history', { headers: hdrs }).then(r => r.json())
+  ]);
+  const roles = ['Admin', 'Support', 'Analyst', 'Auditor'];
+  const tags = ['PII_HIGH', 'PII_MODERATE', 'FINANCIAL_CONFIDENTIAL', 'JOIN_KEY', 'FREE_TEXT'];
+  document.getElementById('ps-matrix').innerHTML = `
+    <table class="w-full text-left border-collapse">
+      <thead class="border-b border-white/10 text-zinc-400">
+        <tr><th class="py-1.5 px-2">Tag</th>${roles.map(r => `<th class="py-1.5 px-2">${r}</th>`).join('')}</tr>
+      </thead>
+      <tbody class="divide-y divide-white/5">
+        ${tags.map(t => `<tr><td class="py-1.5 px-2 font-mono text-zinc-200">${t}</td>${roles.map(r => {
+          const act = pol.roles?.[r]?.tag_actions?.[t] || 'ALLOW';
+          return `<td class="py-1.5 px-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeClass(act)}">${escapeHtml(act)}</span></td>`;
+        }).join('')}</tr>`).join('')}
+      </tbody>
+    </table>`;
+  document.getElementById('ps-history').innerHTML = `<div class="font-semibold text-zinc-300">Policy Version History</div>` +
+    (hist.versions || []).slice(0, 6).map(v => `
+      <div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-2.5 flex items-center justify-between gap-2">
+        <div>
+          <div class="font-mono text-white font-semibold">${escapeHtml(v.version_id)}</div>
+          <div class="text-[11px] text-zinc-400">${escapeHtml(v.actor)} · ${escapeHtml(v.reason)}</div>
+        </div>
+        <button onclick="rollbackPolicy('${escapeHtml(v.version_id)}')" class="btn-tactile px-2.5 py-1 rounded-lg bg-white/5 hover:bg-red-500/15 border border-white/10 text-[11px] text-zinc-200 font-semibold">Rollback</button>
+      </div>
+    `).join('');
+}
+
+async function runPolicyDryRun() {
+  if (!CURRENT_SESSION) return;
+  const d = await fetch('/api/policies/test', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${CURRENT_SESSION.token}` },
+    body: JSON.stringify({
+      role: document.getElementById('ps-role').value,
+      table: document.getElementById('ps-table').value,
+      column: document.getElementById('ps-column').value,
+      sensitivity_tag: document.getElementById('ps-tag').value
+    })
+  }).then(r => r.json());
+  const out = document.getElementById('ps-dryrun-out');
+  out.classList.remove('hidden');
+  out.innerHTML = `Dry-Run Result: <strong>${escapeHtml(d.role)}</strong> on <code>${escapeHtml(d.table)}.${escapeHtml(d.column)}</code> → <span class="px-2 py-0.5 rounded-full font-semibold ${badgeClass(d.action)}">${escapeHtml(d.action)}</span> (<code>${escapeHtml(d.reason_code)}</code>)`;
+}
+
+async function rollbackPolicy(versionId) {
+  if (!CURRENT_SESSION) return;
+  await fetch('/api/policies/rollback', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${CURRENT_SESSION.token}` },
+    body: JSON.stringify({ version_id: versionId })
+  });
+  await Promise.all([loadPolicyStudio(), runSelectedQuery(), refreshStatus()]);
+}
+
+async function exportMaskedCsv() {
+  if (!CURRENT_SESSION) return;
+  const errBox = document.getElementById('error-box');
+  errBox.classList.add('hidden');
+  const sql = document.getElementById('sql-input').value;
+  const backend = document.getElementById('backend-select').value;
+  const resp = await fetch('/api/export', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${CURRENT_SESSION.token}` },
+    body: JSON.stringify({ sql, backend, format: 'csv' })
+  });
+  if (!resp.ok) {
+    const err = await resp.json();
+    errBox.classList.remove('hidden');
+    errBox.innerText = `EXPORT DENIED (${err.detail?.reason_code || resp.status}): ${err.detail?.error || 'Forbidden'}`;
+    await refreshStatus();
+    return;
+  }
+  const csvText = await resp.text();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csvText], { type: 'text/csv;charset=utf-8;' }));
+  a.download = `b1gate_${CURRENT_SESSION.role.toLowerCase()}_export.csv`;
+  a.click();
+  if (window.b1Toast) b1Toast('Masked CSV exported');
+}
+
+async function loadQueryHistory() {
+  if (!CURRENT_SESSION) return;
+  const d = await fetch('/api/query/history?limit=8', {
+    headers: { 'Authorization': `Bearer ${CURRENT_SESSION.token}` }
+  }).then(r => r.json());
+  const bar = document.getElementById('query-history-bar');
+  if (!bar) return;
+  const items = d.history || [];
+  bar.innerHTML = items.length
+    ? `<span class="text-zinc-500">Recent:</span>` + items.slice(0, 5).map(h => `<span class="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 font-mono">${escapeHtml(h.role)} · ${escapeHtml(h.backend)} · ${h.row_count} rows (${h.duration_ms}ms)</span>`).join('')
+    : '';
+}
+
+async function loadSessionManager() {
+  if (!CURRENT_SESSION || !CURRENT_SESSION.is_admin) return;
+  const hdrs = { 'Authorization': `Bearer ${CURRENT_SESSION.token}` };
+  const d = await fetch('/api/admin/privileged-sessions', { headers: hdrs }).then(r => r.json());
+  document.getElementById('active-sessions-list').innerHTML = `<div class="font-semibold text-zinc-300">Active Sessions</div>` +
+    (d.active_sessions || []).slice(0, 6).map(s => `
+      <div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-2.5 flex items-center justify-between gap-2">
+        <div>
+          <span class="font-semibold text-white">${escapeHtml(s.actor)}</span> <span class="text-zinc-400">(${escapeHtml(s.role)})</span>
+          <div class="text-[10px] font-mono text-zinc-500">jti: ${escapeHtml(s.jti)}</div>
+        </div>
+        <button onclick="revokeSession('${escapeHtml(s.jti)}')" class="btn-tactile px-2 py-1 rounded-lg bg-red-500/15 border border-red-500/30 text-red-300 text-[10px] font-semibold">Revoke</button>
+      </div>
+    `).join('');
+  document.getElementById('privileged-actions-list').innerHTML = `<div class="font-semibold text-zinc-300">Recent Admin Actions</div>` +
+    (d.recent_admin_actions || []).slice(0, 6).map(a => `
+      <div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-2 flex justify-between gap-2">
+        <span class="font-mono text-zinc-200">${escapeHtml(a.column)} · ${escapeHtml(a.reason_code)}</span>
+        <span class="text-zinc-500 font-mono">${escapeHtml((a.timestamp || '').slice(11, 19))}</span>
+      </div>
+    `).join('');
+}
+
+async function revokeSession(jti) {
+  if (!CURRENT_SESSION) return;
+  await fetch('/api/auth/revoke', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${CURRENT_SESSION.token}` },
+    body: JSON.stringify({ jti })
+  });
+  if (window.b1Toast) b1Toast('Session revoked');
+  await loadSessionManager();
+}
+
+async function loadComplianceEvidence() {
+  if (!CURRENT_SESSION || (CURRENT_SESSION.role !== 'Admin' && CURRENT_SESSION.role !== 'Auditor')) return;
+  const backend = document.getElementById('backend-select').value;
+  const d = await fetch(`/api/compliance/evidence?backend=${encodeURIComponent(backend)}`, {
+    headers: { 'Authorization': `Bearer ${CURRENT_SESSION.token}` }
+  }).then(r => r.json());
+  document.getElementById('compliance-controls-list').innerHTML = (d.controls || []).map(c => `
+    <div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-3 space-y-1">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-white">${escapeHtml(c.framework)} · ${escapeHtml(c.control_id)}</span>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${c.status === 'PASS' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}">${escapeHtml(c.status)}</span>
+      </div>
+      <div class="text-zinc-300 font-medium">${escapeHtml(c.title)}</div>
+      <div class="text-[11px] text-zinc-400">${escapeHtml(c.evidence)}</div>
+    </div>
+  `).join('');
+}
+
+async function loadDrStatus() {
+  if (!CURRENT_SESSION || (CURRENT_SESSION.role !== 'Admin' && CURRENT_SESSION.role !== 'Auditor')) return;
+  const d = await fetch('/api/dr/status', {
+    headers: { 'Authorization': `Bearer ${CURRENT_SESSION.token}` }
+  }).then(r => r.json());
+  const latest = d.latest_backup;
+  document.getElementById('dr-status-box').innerHTML = `
+    <div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-3 flex justify-between">
+      <span class="text-zinc-400">DR Readiness</span>
+      <span class="font-bold ${d.readiness === 'READY' ? 'text-emerald-400' : 'text-amber-400'}">${escapeHtml(d.readiness)} (${d.backup_count} backups)</span>
+    </div>
+    ${latest ? `<div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-3 space-y-1 text-[11px]">
+      <div class="font-mono text-white">${escapeHtml(latest.backup_id)} · ${latest.size_bytes.toLocaleString()} bytes</div>
+      <div class="text-zinc-400">Restore Status: <strong class="text-emerald-400">${escapeHtml(latest.restore_status)}</strong></div>
+    </div>` : '<div class="text-zinc-500">No backups created yet. Click Backup Now (Admin) to create one.</div>'}
+  `;
+}
+
+async function createDrBackup() {
+  if (!CURRENT_SESSION) return;
+  await fetch('/api/dr/backup', { method: 'POST', headers: { 'Authorization': `Bearer ${CURRENT_SESSION.token}` } });
+  if (window.b1Toast) b1Toast('Backup created');
+  await loadDrStatus();
+}
+
+async function verifyDrRestore() {
+  if (!CURRENT_SESSION) return;
+  const resp = await fetch('/api/dr/verify', { method: 'POST', headers: { 'Authorization': `Bearer ${CURRENT_SESSION.token}` } });
+  const d = await resp.json();
+  if (!resp.ok) {
+    if (window.b1Toast) b1Toast(d.detail?.error || 'Verify failed', 'err');
+    return;
+  }
+  if (window.b1Toast) b1Toast(`Restore verified (${d.sqlite_integrity_check})`);
+  await loadDrStatus();
+}
+
+async function loadDiagnostics() {
+  if (!CURRENT_SESSION) return;
+  const d = await fetch('/api/diagnostics', {
+    headers: { 'Authorization': `Bearer ${CURRENT_SESSION.token}` }
+  }).then(r => r.json());
+  document.getElementById('diagnostics-grid').innerHTML = Object.entries(d.backends || {}).map(([name, info]) => `
+    <div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-3 space-y-1">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-white uppercase">${escapeHtml(name)}</span>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${info.connected ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}">${info.connected ? 'CONNECTED' : 'DOWN'}</span>
+      </div>
+      <div class="text-[11px] text-zinc-400 font-mono">mode: ${escapeHtml(info.mode || 'native')} · ${info.latency_ms ?? '—'} ms</div>
+    </div>
+  `).join('');
+}
+
+async function captureBaseline() {
+  if (!CURRENT_SESSION) return;
+  const backend = document.getElementById('backend-select').value;
+  await fetch(`/api/integrity/baseline?backend=${encodeURIComponent(backend)}`, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${CURRENT_SESSION.token}` }
+  });
+  if (window.b1Toast) b1Toast('Integrity baseline captured');
+  await reverifyIntegrity();
+}
+
+  await Promise.all([loadAnalyticsBridge(), runSelectedQuery(), loadScanCatalog(), runCopilot(), runJourney(), runLineage(), loadIntelligence(), reverifyIntegrity(), loadNotifications(), loadAccessRequests(), loadPolicyStudio(), loadQueryHistory(), loadSessionManager(), loadComplianceEvidence(), loadDrStatus(), loadDiagnostics()]);
+}
+
+let LAST_AI_PROPOSAL = null;
+async function proposeAiTwist() {
+  if (!CURRENT_SESSION || !CURRENT_SESSION.is_admin) return;
+  const instruction = document.getElementById('ai-twist-input').value.trim();
+  const backend = document.getElementById('backend-select').value;
+  const d = await fetch('/api/ai/twist/propose', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${CURRENT_SESSION.token}` },
+    body: JSON.stringify({ instruction, backend })
+  }).then(r => r.json());
+  LAST_AI_PROPOSAL = d;
+  const out = document.getElementById('ai-twist-out');
+  out.classList.remove('hidden');
+  out.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <span class="font-bold text-white">${escapeHtml(d.role || 'Support')}.${escapeHtml(d.column || '')}</span> →
+        <span class="px-2 py-0.5 rounded-full font-semibold ${badgeClass(d.proposed_action || d.action)}">${escapeHtml(d.proposed_action || d.action || '')}</span>
+        ${d.is_weakening ? '<span class="ml-2 text-amber-400 font-semibold">⚠ Weakens policy (confirm required)</span>' : ''}
+      </div>
+      <button onclick="applyAiTwist()" class="btn-tactile px-3 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[11px] font-semibold">Approve &amp; Apply</button>
+    </div>
+  `;
+}
+
+async function applyAiTwist() {
+  if (!CURRENT_SESSION || !LAST_AI_PROPOSAL) return;
+  await fetch('/api/ai/twist/apply', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${CURRENT_SESSION.token}` },
+    body: JSON.stringify({
+      role: LAST_AI_PROPOSAL.role || 'Support',
+      column: LAST_AI_PROPOSAL.column || 'card_no',
+      action: LAST_AI_PROPOSAL.proposed_action || LAST_AI_PROPOSAL.action || 'REDACT',
+      approved: true,
+      confirm_weaken: Boolean(LAST_AI_PROPOSAL.is_weakening)
+    })
+  });
+  if (window.b1Toast) b1Toast('AI twist approved & applied');
+  await Promise.all([loadPolicyStudio(), runSelectedQuery(), refreshStatus()]);
+}
+
+async function logout() {
+  if (CURRENT_SESSION && CURRENT_SESSION.token) {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', headers: { 'Authorization': `Bearer ${CURRENT_SESSION.token}` } });
+    } catch (e) {}
+  }
   CURRENT_SESSION = null;
   ADMIN_TOKEN = '';
   DEMO_TOKENS = [];
@@ -1142,6 +1896,133 @@ function logout() {
   if (urlPreset && PRESETS[urlPreset]) {
     document.getElementById('sql-input').value = PRESETS[urlPreset];
   }
+})();
+
+// ---- Additive UX: scroll progress, back-to-top, keyboard shortcuts ----
+(function () {
+  var bar = document.getElementById('scroll-progress'), btt = document.getElementById('back-to-top');
+  function onScroll() {
+    var h = document.documentElement, max = h.scrollHeight - h.clientHeight;
+    if (bar) bar.style.width = (max > 0 ? Math.min(100, (h.scrollTop / max) * 100) : 0) + '%';
+    if (btt) btt.classList.toggle('show', h.scrollTop > 500);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  if (btt) btt.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  document.addEventListener('keydown', function (e) {
+    var el = document.getElementById('scan-filter'), t = e.target, typing = t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (typeof CURRENT_SESSION !== 'undefined' && CURRENT_SESSION) { openCommandPalette(); return; }
+      if (el) { el.focus(); el.select(); }
+      return;
+    }
+    if (e.key === 'Escape') {
+      closeCommandPalette();
+      if (t === el) { el.value = ''; el.dispatchEvent(new Event('input')); el.blur(); }
+      return;
+    }
+    if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 't') window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  try {
+    if (localStorage.getItem('b1_reduce_effects') === '1') {
+      document.body.classList.add('reduce-effects');
+      var rb = document.getElementById('reduce-effects-btn');
+      if (rb) rb.innerText = 'Effects: Reduced';
+    }
+  } catch (e) {}
+})();
+
+// ---- Main-page additions: toasts, KPI count-up, live clock, auto-refresh, copy, CSV export ----
+(function () {
+  var box = document.createElement('div'); box.id = 'toast-box'; box.setAttribute('aria-live', 'polite'); document.body.appendChild(box);
+  window.b1Toast = function (msg, type) {
+    var t = document.createElement('div'); t.className = 'b1-toast' + (type === 'err' ? ' err' : ''); t.textContent = msg; box.appendChild(t);
+    setTimeout(function () { t.classList.add('out'); setTimeout(function () { t.remove(); }, 260); }, 2800);
+    while (box.children.length > 4) box.firstChild.remove();
+  };
+  function wrap(name, ok) {
+    var f = window[name]; if (typeof f !== 'function') return;
+    window[name] = async function () {
+      var t0 = performance.now();
+      try { var r = await f.apply(this, arguments); b1Toast(ok + ' · ' + Math.round(performance.now() - t0) + ' ms'); return r; }
+      catch (e) { b1Toast(ok + ' failed', 'err'); throw e; }
+    };
+  }
+  [['loginAs', 'Signed in'], ['runCompare', '4-role comparison finished'], ['reloadPolicies', 'Policy config hot-reloaded'],
+   ['reverifyIntegrity', 'Integrity re-verified'], ['runTamperDemo', 'Tamper drill finished'], ['runCopilot', 'Copilot answered'],
+   ['runJourney', 'Protection journey finished'], ['runLineage', 'Lineage traced'], ['runThreat', 'Threat simulation finished'],
+   ['applyTwist', 'Policy twist applied']].forEach(function (p) { wrap(p[0], p[1]); });
+
+  // KPI count-up
+  function countUp(el) {
+    var m = /^([\d,]*\.?\d+)([KMB%]?)$/.exec((el.textContent || '').trim());
+    if (!m || el._busy || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var dec = (m[1].split('.')[1] || '').length, end = parseFloat(m[1].replace(/,/g, '')), suf = m[2], t0 = performance.now();
+    el._busy = true;
+    (function step(now) {
+      var p = Math.min(1, (now - t0) / 700), v = end * (1 - Math.pow(1 - p, 3));
+      if (p < 1) { el.textContent = v.toFixed(dec) + suf; requestAnimationFrame(step); }
+      else { el.textContent = m[1] + suf; setTimeout(function () { el._busy = false; }, 60); }
+    })(t0);
+  }
+  ['kpi-rows', 'kpi-scan'].forEach(function (id) {
+    var el = document.getElementById(id); if (!el) return;
+    new MutationObserver(function () { countUp(el); }).observe(el, { childList: true, characterData: true, subtree: true });
+  });
+  var gate = document.getElementById('auth-gate');
+  if (gate) new MutationObserver(function () {
+    if (gate.classList.contains('hidden')) ['kpi-rows', 'kpi-scan'].forEach(function (id) { var e = document.getElementById(id); if (e) countUp(e); });
+  }).observe(gate, { attributes: true, attributeFilter: ['class'] });
+
+  // Live clock + auto-refresh toggle in header
+  var sel = document.getElementById('backend-select');
+  if (sel && sel.parentNode) {
+    var w = document.createElement('div'); w.className = 'b1-live';
+    w.innerHTML = '<span class="live-dot"></span><span id="live-clock">--:--:--</span><button id="auto-refresh" type="button" aria-pressed="false" class="btn-tactile px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] font-semibold text-zinc-200">Auto-refresh: Off</button>';
+    sel.parentNode.insertBefore(w, sel);
+    var clk = document.getElementById('live-clock');
+    setInterval(function () { clk.textContent = new Date().toLocaleTimeString([], { hour12: false }); }, 1000);
+    var btn = document.getElementById('auto-refresh'), timer = null;
+    btn.addEventListener('click', function () {
+      if (timer) { clearInterval(timer); timer = null; btn.textContent = 'Auto-refresh: Off'; btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false'); b1Toast('Auto-refresh off'); return; }
+      timer = setInterval(function () {
+        if (document.hidden || typeof CURRENT_SESSION === 'undefined' || !CURRENT_SESSION) return;
+        try { refreshStatus(); } catch (e) {}
+      }, 30000);
+      btn.textContent = 'Auto-refresh: On'; btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true'); b1Toast('Auto-refresh on (every 30 s)');
+    });
+  }
+
+  // Double-click any hash / code / mono value to copy
+  document.addEventListener('dblclick', function (e) {
+    var el = e.target.closest && e.target.closest('code, .font-mono'); if (!el) return;
+    var txt = (el.textContent || '').trim(); if (!txt || txt.length > 300 || !navigator.clipboard) return;
+    navigator.clipboard.writeText(txt).then(function () { b1Toast('Copied to clipboard'); }, function () {});
+  });
+
+  // Export CSV on Audit Trail and PII Scanner tables
+  function addExport(secId, file) {
+    var sec = document.getElementById(secId); if (!sec) return;
+    var head = sec.querySelector('.flex.items-center.justify-between, .flex.flex-wrap.items-center.justify-between');
+    if (!head || head.querySelector('.b1-export')) return;
+    var b = document.createElement('button'); b.type = 'button';
+    b.className = 'b1-export btn-tactile px-2.5 py-1 rounded-lg bg-white/5 hover:bg-red-500/15 border border-white/10 hover:border-red-500/40 text-[11px] font-semibold text-zinc-200';
+    b.textContent = 'Export CSV';
+    b.addEventListener('click', function () {
+      var rows = Array.prototype.map.call(sec.querySelectorAll('table tr'), function (tr) {
+        return Array.prototype.map.call(tr.children, function (c) { return '"' + (c.textContent || '').trim().replace(/"/g, '""') + '"'; }).join(',');
+      }).filter(function (r) { return r.replace(/[",]/g, '').length; });
+      if (rows.length < 2) { b1Toast('No table data to export yet', 'err'); return; }
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' }));
+      a.download = file + '-' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+      b1Toast('Exported ' + (rows.length - 1) + ' rows');
+    });
+    var last = head.lastElementChild, g = document.createElement('div'); g.className = 'flex items-center gap-2';
+    if (last) { head.replaceChild(g, last); g.appendChild(last); } else head.appendChild(g);
+    g.appendChild(b);
+  }
+  addExport('audit-section', 'b1gate-audit-trail');
+  addExport('scanner-section', 'b1gate-pii-scan');
 })();
 </script>
 </body>
