@@ -2,6 +2,9 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.env
 logs/
 data/*.db
+*.db
+*.sql.gz
 .DS_Store

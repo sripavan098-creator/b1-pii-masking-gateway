@@ -1,28 +1,28 @@
 {
-  "users": {
-    "saffron_admin_key_2026": {
+  "users": [
+    {
       "actor": "admin_anita",
       "role": "Admin",
-      "tenant_id": "saffron_in"
+      "tenant_id": "saffron_in",
+      "api_key_env": "B1_KEY_ADMIN"
     },
-    "saffron_support_key_2026": {
+    {
       "actor": "support_ravi",
       "role": "Support",
-      "tenant_id": "saffron_in"
+      "tenant_id": "saffron_in",
+      "api_key_env": "B1_KEY_SUPPORT"
     },
-    "saffron_analyst_key_2026": {
+    {
       "actor": "analyst_kavya",
       "role": "Analyst",
-      "tenant_id": "saffron_in"
+      "tenant_id": "saffron_in",
+      "api_key_env": "B1_KEY_ANALYST"
     },
-    "admin_anita": { "actor": "admin_anita", "role": "Admin", "tenant_id": "saffron_in" },
-    "admin_farhan": { "actor": "admin_farhan", "role": "Admin", "tenant_id": "saffron_in" },
-    "admin_meera": { "actor": "admin_meera", "role": "Admin", "tenant_id": "saffron_in" },
-    "support_ravi": { "actor": "support_ravi", "role": "Support", "tenant_id": "saffron_in" },
-    "support_neha": { "actor": "support_neha", "role": "Support", "tenant_id": "saffron_in" },
-    "support_joseph": { "actor": "support_joseph", "role": "Support", "tenant_id": "saffron_in" },
-    "analyst_kavya": { "actor": "analyst_kavya", "role": "Analyst", "tenant_id": "saffron_in" },
-    "analyst_arnab": { "actor": "analyst_arnab", "role": "Analyst", "tenant_id": "saffron_in" },
-    "analyst_hetal": { "actor": "analyst_hetal", "role": "Analyst", "tenant_id": "saffron_in" }
-  }
+    {
+      "actor": "copilot_agent",
+      "role": "agent",
+      "tenant_id": "saffron_in",
+      "api_key_env": "B1_KEY_AGENT"
+    }
+  ]
 }

@@ -1,4 +1,4 @@
-"""FastAPI server for b1gate (portable paths, server-side auth, 403 policy enforcement)."""
+"""FastAPI server for b1gate (hardened CORS, input limits, server-side auth, 3-backend support)."""
 
 from __future__ import annotations
 
@@ -7,12 +7,14 @@ import os
 from pathlib import Path
 from typing import Any, Optional
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .auth import AuthenticationError
+from .backends.mysql_backend import MySQLBackend
 from .backends.postgres_backend import PostgresBackend
 from .backends.sqlite_backend import SQLiteBackend
 from .gateway import B1Gateway, PolicyDeniedError
@@ -27,15 +29,19 @@ STATIC_DIR = BASE_DIR / "static"
 
 
 def _build_backends() -> dict[str, Any]:
-    if not DB_PATH.exists():
-        from src.seed_data import seed_all
-
-        seed_all(BASE_DIR)
-    backends: dict[str, Any] = {"sqlite": SQLiteBackend(DB_PATH)}
+    backends: dict[str, Any] = {}
+    if DB_PATH.exists():
+        backends["sqlite"] = SQLiteBackend(DB_PATH)
     pg_dsn = os.environ.get("B1_PG_DSN") or os.environ.get("SAFFRON_PG_DSN")
     if pg_dsn:
         try:
             backends["postgres"] = PostgresBackend(pg_dsn)
+        except Exception:
+            pass
+    mysql_dsn = os.environ.get("B1_MYSQL_DSN")
+    if mysql_dsn:
+        try:
+            backends["mysql"] = MySQLBackend(mysql_dsn)
         except Exception:
             pass
     return backends
@@ -47,27 +53,45 @@ gateway = B1Gateway(
     backends=_build_backends(),
 )
 
-app = FastAPI(title="b1gate — Saffron Bank Zero-Trust PII Masking Gateway")
+app = FastAPI(title="b1gate — Saffron Bank Zero-Trust PII Masking Gateway", debug=False)
+
+allowed_origins = [
+    o.strip()
+    for o in os.environ.get(
+        "B1_CORS_ORIGINS",
+        "http://127.0.0.1:8000,http://localhost:8000,http://127.0.0.1:8010",
+    ).split(",")
+    if o.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type", "X-API-Key"],
+)
+
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
 class QueryRequest(BaseModel):
-    sql: str
-    backend: str = "sqlite"
-    purpose: Optional[str] = None
-    claimed_role: Optional[str] = None
+    sql: str = Field(..., min_length=1, max_length=4000)
+    backend: str = Field(default="sqlite", max_length=32)
+    purpose: Optional[str] = Field(default=None, max_length=64)
+    claimed_role: Optional[str] = Field(default=None, max_length=32)
 
 
 class CompareRequest(BaseModel):
-    sql: str
-    backend: str = "sqlite"
-    api_keys: list[str]
+    sql: str = Field(..., min_length=1, max_length=4000)
+    backend: str = Field(default="sqlite", max_length=32)
+    tokens: Optional[list[str]] = None
+    api_keys: Optional[list[str]] = None
 
 
 class TwistRequest(BaseModel):
-    column: str = "card_no"
-    action: str = "REDACT"
+    column: str = Field(default="card_no", min_length=1, max_length=64)
+    action: str = Field(default="REDACT", min_length=1, max_length=32)
 
 
 @app.get("/")
@@ -80,8 +104,20 @@ def health() -> dict[str, Any]:
     return {"status": "ok", "backends": list(gateway.backends.keys()), "engine": "b1gate-ast"}
 
 
+@app.get("/api/demo/sessions")
+def demo_sessions() -> dict[str, str]:
+    """Issue short-TTL signed session tokens for the local Jury UI when B1_ENABLE_DEMO_UI=1."""
+    if os.environ.get("B1_ENABLE_DEMO_UI", "1") != "1":
+        raise HTTPException(status_code=403, detail={"error": "Demo UI tokens disabled", "reason_code": "DEMO_DISABLED"})
+    return {
+        "Admin": gateway.auth.issue_signed_token("admin_anita", "Admin", ttl_seconds=900),
+        "Support": gateway.auth.issue_signed_token("support_ravi", "Support", ttl_seconds=900),
+        "Analyst": gateway.auth.issue_signed_token("analyst_kavya", "Analyst", ttl_seconds=900),
+    }
+
+
 @app.get("/api/scan")
-def scan_schema(backend: str = "sqlite", sample_limit: int = 25) -> dict[str, Any]:
+def scan_schema(backend: str = "sqlite", sample_limit: int = Query(default=25, ge=1, le=200)) -> dict[str, Any]:
     if backend not in gateway.backends:
         raise HTTPException(status_code=404, detail=f"Backend '{backend}' not found")
     catalog = gateway.scanner.scan_backend(gateway.backends[backend], sample_limit=sample_limit)
@@ -101,7 +137,10 @@ def run_query(
             claimed_role=req.claimed_role,
         )
     except AuthenticationError as exc:
-        raise HTTPException(status_code=401 if exc.reason_code == "AUTH_REQUIRED" else 403, detail={"error": str(exc), "reason_code": exc.reason_code})
+        raise HTTPException(
+            status_code=401 if exc.reason_code == "AUTH_REQUIRED" else 403,
+            detail={"error": str(exc), "reason_code": exc.reason_code},
+        )
 
     try:
         res = gateway.execute_query(
@@ -120,11 +159,21 @@ def run_query(
 @app.post("/api/compare")
 def compare_roles(req: CompareRequest) -> dict[str, Any]:
     callers = []
-    for key in req.api_keys:
-        try:
-            callers.append(gateway.auth.authenticate(api_key=key))
-        except AuthenticationError as exc:
-            raise HTTPException(status_code=401, detail={"error": str(exc), "reason_code": exc.reason_code})
+    if req.tokens:
+        for tok in req.tokens:
+            try:
+                callers.append(gateway.auth.authenticate(authorization=f"Bearer {tok}"))
+            except AuthenticationError as exc:
+                raise HTTPException(status_code=401, detail={"error": str(exc), "reason_code": exc.reason_code})
+    elif req.api_keys:
+        for key in req.api_keys:
+            try:
+                callers.append(gateway.auth.authenticate(api_key=key))
+            except AuthenticationError as exc:
+                raise HTTPException(status_code=401, detail={"error": str(exc), "reason_code": exc.reason_code})
+    else:
+        raise HTTPException(status_code=401, detail={"error": "Credentials required", "reason_code": "AUTH_REQUIRED"})
+
     try:
         return gateway.compare_roles(callers=callers, sql=req.sql, backend_name=req.backend)
     except PolicyDeniedError as exc:
@@ -141,7 +190,7 @@ def integrity(backend: str = "sqlite") -> dict[str, Any]:
 
 
 @app.get("/api/audit")
-def get_audit(limit: int = 30) -> dict[str, Any]:
+def get_audit(limit: int = Query(default=30, ge=1, le=200)) -> dict[str, Any]:
     ok, count = gateway.audit.verify_chain()
     return {"chain_valid": ok, "total_entries": count, "entries": gateway.audit.read_recent(limit=limit)}
 
@@ -158,9 +207,12 @@ def vault_stats() -> dict[str, int]:
 
 
 @app.post("/api/policies/reload")
-def reload_policies(x_api_key: Optional[str] = Header(default=None)) -> dict[str, Any]:
+def reload_policies(
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
     try:
-        caller = gateway.auth.authenticate(api_key=x_api_key)
+        caller = gateway.auth.authenticate(authorization=authorization, api_key=x_api_key)
     except AuthenticationError as exc:
         raise HTTPException(status_code=401, detail={"error": str(exc), "reason_code": exc.reason_code})
     if caller.role != "Admin":
@@ -169,9 +221,13 @@ def reload_policies(x_api_key: Optional[str] = Header(default=None)) -> dict[str
 
 
 @app.post("/api/twist/apply")
-def apply_live_twist(req: TwistRequest, x_api_key: Optional[str] = Header(default=None)) -> dict[str, Any]:
+def apply_live_twist(
+    req: TwistRequest,
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
     try:
-        caller = gateway.auth.authenticate(api_key=x_api_key)
+        caller = gateway.auth.authenticate(authorization=authorization, api_key=x_api_key)
     except AuthenticationError as exc:
         raise HTTPException(status_code=401, detail={"error": str(exc), "reason_code": exc.reason_code})
     if caller.role != "Admin":

@@ -193,10 +193,24 @@
       </div>
     </div>
   </section>
+
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h2 style="margin:0;">4. Auto-Tagging Catalog (Schema Metadata + Row Samples)</h2>
+      <button onclick="loadScanCatalog()">Refresh Auto-Scanner (/api/scan)</button>
+    </div>
+    <div style="max-height:260px;overflow-y:auto;">
+      <table>
+        <thead><tr><th>Table.Column</th><th>Sensitivity Tag</th><th>Column Hint</th><th>Pattern ID</th><th>Checksum</th><th>Confidence</th></tr></thead>
+        <tbody id="scan-body"></tbody>
+      </table>
+    </div>
+  </section>
 </main>
 
 <script>
-const DEMO_KEYS = ['saffron_admin_key_2026', 'saffron_support_key_2026', 'saffron_analyst_key_2026'];
+let DEMO_TOKENS = [];
+let ADMIN_TOKEN = '';
 const PRESETS = {
   tickets: 'SELECT ticket_id, customer_id, channel, ticket_text, notes FROM support_tickets LIMIT 5;',
   cards: 'SELECT "CARD_REF", "CARD_NO", "CUSTOMER_ID", "CARD_TYPE", "CREDIT_LIMIT" FROM cards LIMIT 5;',
@@ -248,7 +262,7 @@ async function runCompare() {
   const resp = await fetch('/api/compare', {
     method: 'POST',
     headers: {'Content-Type':'application/json'},
-    body: JSON.stringify({sql, backend, api_keys: DEMO_KEYS})
+    body: JSON.stringify({sql, backend, tokens: DEMO_TOKENS})
   });
   const data = await resp.json();
   if (!resp.ok) {
@@ -297,7 +311,7 @@ async function refreshStatus() {
 async function applyTwist(role, column, action) {
   await fetch('/api/twist/apply', {
     method:'POST',
-    headers:{'Content-Type':'application/json', 'X-API-Key':'saffron_admin_key_2026'},
+    headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + ADMIN_TOKEN},
     body: JSON.stringify({column, action})
   });
   await runCompare();
@@ -306,13 +320,33 @@ async function applyTwist(role, column, action) {
 async function reloadPolicies() {
   await fetch('/api/policies/reload', {
     method:'POST',
-    headers:{'X-API-Key':'saffron_admin_key_2026'}
+    headers:{'Authorization':'Bearer ' + ADMIN_TOKEN}
   });
   await runCompare();
 }
 
+async function loadScanCatalog() {
+  const backend = document.getElementById('backend-select').value;
+  const res = await (await fetch('/api/scan?backend=' + encodeURIComponent(backend))).json();
+  document.getElementById('scan-body').innerHTML = res.catalog.map(c => `
+    <tr>
+      <td>${escapeHtml(c.table)}.${escapeHtml(c.column)}</td>
+      <td><span class="badge ${c.sensitivity_tag === 'PII_HIGH' ? 'act-REDACT' : (c.sensitivity_tag === 'FINANCIAL_CONFIDENTIAL' ? 'act-BUCKET' : 'act-PARTIAL')}">${c.sensitivity_tag}</span></td>
+      <td>${escapeHtml(c.column_hint || '—')}</td>
+      <td>${escapeHtml(c.pattern_id || '—')}</td>
+      <td>${escapeHtml(c.checksum_status)}</td>
+      <td>${c.confidence}</td>
+    </tr>
+  `).join('');
+}
+
 (async function init() {
-  const h = await (await fetch('/api/health')).json();
+  const [h, sess] = await Promise.all([
+    fetch('/api/health').then(r => r.json()),
+    fetch('/api/demo/sessions').then(r => r.json())
+  ]);
+  ADMIN_TOKEN = sess.Admin;
+  DEMO_TOKENS = [sess.Admin, sess.Support, sess.Analyst];
   const sel = document.getElementById('backend-select');
   sel.innerHTML = h.backends.map(b => `<option value="${b}">${b.toUpperCase()}</option>`).join('');
   const integ = await (await fetch('/api/integrity')).json();
@@ -322,7 +356,7 @@ async function reloadPolicies() {
   if (urlPreset && PRESETS[urlPreset]) {
     document.getElementById('sql-input').value = PRESETS[urlPreset];
   }
-  await runCompare();
+  await Promise.all([runCompare(), loadScanCatalog()]);
 })();
 </script>
 </body>

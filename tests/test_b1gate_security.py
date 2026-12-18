@@ -22,8 +22,8 @@ def b1(tmp_path: Path) -> B1Gateway:
 
 
 def test_alias_slice_concat_and_union_inherit_strictest_lineage(b1: B1Gateway) -> None:
-    support = b1.auth.authenticate(api_key="saffron_support_key_2026")
-    analyst = b1.auth.authenticate(api_key="saffron_analyst_key_2026")
+    support = b1.auth.authenticate(api_key="test_support_key")
+    analyst = b1.auth.authenticate(api_key="test_analyst_key")
 
     sql_expr = "SELECT aadhaar_no AS x, substr(pan_no, 1, 10) AS p_slice, pan_no || '' AS p_concat FROM kyc_records;"
     r_sup = b1.execute_query(caller=support, sql=sql_expr)
@@ -44,7 +44,7 @@ def test_alias_slice_concat_and_union_inherit_strictest_lineage(b1: B1Gateway) -
 
 
 def test_misnamed_col_7_and_extra_info_detected_and_masked(b1: B1Gateway) -> None:
-    support = b1.auth.authenticate(api_key="saffron_support_key_2026")
+    support = b1.auth.authenticate(api_key="test_support_key")
     r_loan = b1.execute_query(caller=support, sql="SELECT app_id, col_7 FROM loan_applications;")
     assert r_loan.column_metadata["col_7"]["sensitivity_tag"] == "PII_HIGH"
     assert r_loan.rows[0]["col_7"] == "[REDACTED]"
@@ -68,7 +68,7 @@ def test_misnamed_col_7_and_extra_info_detected_and_masked(b1: B1Gateway) -> Non
 def test_blocks_metadata_and_where_filter_probes_for_low_privilege_roles(
     b1: B1Gateway, probe_sql: str
 ) -> None:
-    support = b1.auth.authenticate(api_key="saffron_support_key_2026")
+    support = b1.auth.authenticate(api_key="test_support_key")
     with pytest.raises(PolicyDeniedError):
         b1.execute_query(caller=support, sql=probe_sql)
 
@@ -77,9 +77,21 @@ def test_server_side_auth_rejects_unauthenticated_and_role_override() -> None:
     client = TestClient(app)
     assert client.post("/api/query", json={"sql": "SELECT customer_id FROM customers LIMIT 1;"}).status_code == 401
 
+    # Oversized SQL rejected with 422
+    assert (
+        client.post(
+            "/api/query",
+            json={"sql": "SELECT " + ("x" * 4005)},
+        ).status_code
+        == 422
+    )
+
+    sess = client.get("/api/demo/sessions").json()
+    sup_headers = {"Authorization": f"Bearer {sess['Support']}"}
+
     r_override = client.post(
         "/api/query",
-        headers={"X-API-Key": "saffron_support_key_2026"},
+        headers=sup_headers,
         json={"sql": "SELECT customer_id FROM customers LIMIT 1;", "claimed_role": "Admin"},
     )
     assert r_override.status_code == 403
@@ -87,7 +99,7 @@ def test_server_side_auth_rejects_unauthenticated_and_role_override() -> None:
 
     r_probe = client.post(
         "/api/query",
-        headers={"X-API-Key": "saffron_support_key_2026"},
+        headers=sup_headers,
         json={"sql": "SELECT customer_id FROM kyc_records WHERE pan_no = 'ABCDE0000F';"},
     )
     assert r_probe.status_code == 403
@@ -133,8 +145,10 @@ def test_official_129k_sqlite_and_postgres_parity(tmp_path: Path) -> None:
     assert sum(v["row_count"] for v in sq_snap.values()) == 129260
     assert sum(v["row_count"] for v in pg_snap.values()) == 129260
 
-    admin = gw.auth.authenticate(api_key="saffron_admin_key_2026")
-    support = gw.auth.authenticate(api_key="saffron_support_key_2026")
+    gw.auth.register_runtime_key("official_admin_key", actor="admin_anita", role="Admin")
+    gw.auth.register_runtime_key("official_support_key", actor="support_ravi", role="Support")
+    admin = gw.auth.authenticate(api_key="official_admin_key")
+    support = gw.auth.authenticate(api_key="official_support_key")
 
     sql = 'SELECT "CARD_REF", "CARD_NO", "CUSTOMER_ID", "CREDIT_LIMIT" FROM cards ORDER BY "CARD_REF" LIMIT 10;'
     for caller in (admin, support):

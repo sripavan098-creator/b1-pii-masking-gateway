@@ -6,7 +6,7 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, Optional
 
 
 TAG_PRIORITY = {
@@ -52,8 +52,13 @@ def _luhn_valid(digits: str) -> bool:
 class PolicyScanner:
     """Loads pii_patterns.json & masking_policy.json and classifies columns/values with evidence."""
 
-    def __init__(self, config_dir: Path | str) -> None:
+    def __init__(
+        self,
+        config_dir: Path | str,
+        ner_scorer: Optional[Callable[[str], list[str]]] = None,
+    ) -> None:
         self.config_dir = Path(config_dir)
+        self.ner_scorer = ner_scorer  # Optional extra; disabled by default, can only raise tags
         self.patterns_config: dict[str, Any] = {}
         self.policy_config: dict[str, Any] = {}
         self.compiled_patterns: list[CompiledPattern] = []
@@ -155,6 +160,12 @@ class PolicyScanner:
                     if TAG_PRIORITY.get(pat.sensitivity_tag, 0) >= TAG_PRIORITY.get(best_tag, 0):
                         best_tag = pat.sensitivity_tag
                         matched_pattern = pat.name
+            if self.ner_scorer is not None:
+                # Optional NER extra: can raise PUBLIC -> PII_MODERATE, never lower a rule-set tag
+                entities = self.ner_scorer(text)
+                if entities and TAG_PRIORITY.get("PII_MODERATE", 0) > TAG_PRIORITY.get(best_tag, 0):
+                    best_tag = "PII_MODERATE"
+                    matched_pattern = matched_pattern or f"NER:{entities[0]}"
 
         confidence = 0.99 if (best_hint and matched_pattern) else (0.95 if matched_pattern else (0.9 if best_hint else 0.5))
         return ScanEvidence(best_tag, best_hint, matched_pattern, checksum_status, confidence)
@@ -213,18 +224,22 @@ class PolicyScanner:
             "BLOCK": 7,
         }
 
-        chosen = role_cfg.get("tag_actions", {}).get(
+        tag_default = role_cfg.get("tag_actions", {}).get(
             sensitivity_tag, role_cfg.get("default_action", "ALLOW")
         )
-        for _, col in ancestors:
-            if col.lower() in overrides:
-                cand = overrides[col.lower()]
-                if action_rank.get(cand, 0) > action_rank.get(chosen, 0):
-                    chosen = cand
-        if not ancestors and output_col.strip('"').lower() in overrides:
-            cand = overrides[output_col.strip('"').lower()]
-            if action_rank.get(cand, 0) > action_rank.get(chosen, 0):
-                chosen = cand
+        if ancestors:
+            ancestor_actions: list[str] = []
+            for _, col in ancestors:
+                ck = col.lower()
+                if ck in overrides:
+                    ancestor_actions.append(overrides[ck])
+                else:
+                    ancestor_actions.append(tag_default)
+            chosen = max(ancestor_actions, key=lambda a: action_rank.get(a, 0))
+        elif output_col.strip('"').lower() in overrides:
+            chosen = overrides[output_col.strip('"').lower()]
+        else:
+            chosen = tag_default
 
         if chosen == "ALLOW":
             reason = "POLICY_ALLOW"

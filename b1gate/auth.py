@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import json
 import os
+import secrets
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,24 +31,51 @@ class AuthenticatedCaller:
 
 
 class AuthResolver:
-    """Resolves caller identity & role strictly from server-side store or signed tokens."""
+    """Resolves caller identity & role strictly from env-backed API keys or signed tokens."""
 
     def __init__(self, users_path: Path | str, signing_secret: str | None = None) -> None:
         self.users_path = Path(users_path)
-        self._secret = (
-            signing_secret
-            or os.environ.get("B1_AUTH_SECRET")
-            or "b1gate-dev-auth-signing-secret-2026"
-        ).encode("utf-8")
+        env_secret = signing_secret or os.environ.get("B1_AUTH_SECRET")
+        self._secret = env_secret.encode("utf-8") if env_secret else secrets.token_bytes(32)
         self._api_keys: dict[str, dict[str, str]] = {}
+        self._runtime_keys: dict[str, dict[str, str]] = {}
+        self._users_by_actor: dict[str, dict[str, str]] = {}
         self.reload()
 
     def reload(self) -> None:
         with self.users_path.open("r", encoding="utf-8") as f:
             data = json.load(f)
-        self._api_keys = dict(data.get("users", {}))
 
-    def issue_signed_token(self, actor: str, role: str, tenant_id: str = "saffron_in", ttl_seconds: int = 3600) -> str:
+        users_raw = data.get("users", [])
+        api_keys: dict[str, dict[str, str]] = dict(self._runtime_keys)
+        by_actor: dict[str, dict[str, str]] = {r["actor"]: r for r in self._runtime_keys.values()}
+
+        if isinstance(users_raw, list):
+            for rec in users_raw:
+                actor = rec["actor"]
+                by_actor[actor] = rec
+                env_name = rec.get("api_key_env")
+                key_val = os.environ.get(env_name, "") if env_name else ""
+                if key_val:
+                    api_keys[key_val] = rec
+        elif isinstance(users_raw, dict):
+            for key_val, rec in users_raw.items():
+                api_keys[key_val] = rec
+                by_actor[rec["actor"]] = rec
+
+        self._api_keys = api_keys
+        self._users_by_actor = by_actor
+
+    def register_runtime_key(self, api_key: str, *, actor: str, role: str, tenant_id: str = "saffron_in") -> None:
+        """Register an ephemeral API key in memory (primarily for isolated tests)."""
+        rec = {"actor": actor, "role": role, "tenant_id": tenant_id}
+        self._runtime_keys[api_key] = rec
+        self._api_keys[api_key] = rec
+        self._users_by_actor[actor] = rec
+
+    def issue_signed_token(
+        self, actor: str, role: str, tenant_id: str = "saffron_in", ttl_seconds: int = 3600
+    ) -> str:
         payload = {
             "actor": actor,
             "role": role,

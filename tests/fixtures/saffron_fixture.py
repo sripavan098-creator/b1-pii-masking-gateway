@@ -56,8 +56,13 @@ def build_isolated_b1gate(tmp_path: Path, pg_dsn: str | None = None) -> B1Gatewa
     backends = {"sqlite": SQLiteBackend(db_path)}
     if pg_dsn:
         backends["postgres"] = PostgresBackend(pg_dsn)
-    return B1Gateway(
+    gw = B1Gateway(
         config_dir=cfg_dir,
         audit_log_path=tmp_path / "logs" / "b1gate_audit.jsonl",
         backends=backends,
     )
+    gw.auth.register_runtime_key("test_admin_key", actor="admin_anita", role="Admin")
+    gw.auth.register_runtime_key("test_support_key", actor="support_ravi", role="Support")
+    gw.auth.register_runtime_key("test_analyst_key", actor="analyst_kavya", role="Analyst")
+    gw.auth.register_runtime_key("test_agent_key", actor="copilot_agent", role="agent")
+    return gw

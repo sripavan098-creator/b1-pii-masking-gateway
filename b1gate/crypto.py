@@ -86,11 +86,8 @@ class CryptoMasker:
     def __init__(self, scanner: PolicyScanner, vault: ScopedTokenVault, pepper: str | None = None) -> None:
         self.scanner = scanner
         self.vault = vault
-        self._pepper = (
-            pepper
-            or os.environ.get("B1_HMAC_PEPPER")
-            or "b1gate-saffron-server-pepper-zenith26"
-        ).encode("utf-8")
+        env_pepper = pepper or os.environ.get("B1_HMAC_PEPPER")
+        self._pepper = env_pepper.encode("utf-8") if env_pepper else secrets.token_bytes(32)
 
     def keyed_hmac(self, value: str, tenant_id: str = "saffron_in") -> str:
         msg = f"{tenant_id}|{value}".encode("utf-8")
