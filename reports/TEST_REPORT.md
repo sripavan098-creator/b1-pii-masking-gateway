@@ -1,6 +1,6 @@
 # Test report
 
-Generated: 2026-12-18T20:47:22+00:00
+Generated: 2026-12-18T21:04:57+00:00
 
 ## Environment
 
@@ -15,7 +15,7 @@ Generated: 2026-12-18T20:47:22+00:00
 
 | Total | Passed | Failed | Errors | Skipped | Duration (s) |
 |---|---|---|---|---|---|
-| 80 | 77 | 0 | 0 | 3 | 39.035 |
+| 80 | 77 | 0 | 0 | 3 | 29.675 |
 
 ## Per test file
 
