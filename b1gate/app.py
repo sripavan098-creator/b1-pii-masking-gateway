@@ -80,6 +80,14 @@ def health() -> dict[str, Any]:
     return {"status": "ok", "backends": list(gateway.backends.keys()), "engine": "b1gate-ast"}
 
 
+@app.get("/api/scan")
+def scan_schema(backend: str = "sqlite", sample_limit: int = 25) -> dict[str, Any]:
+    if backend not in gateway.backends:
+        raise HTTPException(status_code=404, detail=f"Backend '{backend}' not found")
+    catalog = gateway.scanner.scan_backend(gateway.backends[backend], sample_limit=sample_limit)
+    return {"backend": backend, "columns_scanned": len(catalog), "catalog": catalog}
+
+
 @app.post("/api/query")
 def run_query(
     req: QueryRequest,
