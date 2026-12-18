@@ -17,3 +17,6 @@ dependencies = [
 
 [tool.setuptools.packages.find]
 include = ["b1gate*"]
+
+[tool.vercel]
+entrypoint = "b1gate.app:app"
