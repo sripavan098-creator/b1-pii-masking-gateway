@@ -20,6 +20,7 @@ from .ai.audit_analyst import AuditAnalyst
 from .ai.copilot import GatewayCopilot, PolicyTwistCopilot
 from .audit import HashChainedAuditLog
 from .auth import AuthenticationError
+from .backends.dialect_adapter import SQLiteDialectAdapter
 from .backends.mysql_backend import MySQLBackend
 from .backends.postgres_backend import PostgresBackend
 from .backends.sqlite_backend import SQLiteBackend
@@ -46,18 +47,29 @@ def _build_backends() -> dict[str, Any]:
     backends: dict[str, Any] = {}
     ensure_sqlite_db(DB_PATH)
     backends["sqlite"] = SQLiteBackend(DB_PATH)
-    pg_dsn = os.environ.get("B1_PG_DSN") or os.environ.get("SAFFRON_PG_DSN")
+
+    pg_dsn = os.environ.get("B1_PG_DSN") or os.environ.get("SAFFRON_PG_DSN") or os.environ.get("DATABASE_URL")
     if pg_dsn:
         try:
-            backends["postgres"] = PostgresBackend(pg_dsn)
+            pg = PostgresBackend(pg_dsn)
+            pg.execute_select("SELECT 1;")
+            backends["postgres"] = pg
         except Exception:
             pass
-    mysql_dsn = os.environ.get("B1_MYSQL_DSN")
+    if "postgres" not in backends:
+        backends["postgres"] = SQLiteDialectAdapter(name="postgres", dialect="postgres", db_path=DB_PATH)
+
+    mysql_dsn = os.environ.get("B1_MYSQL_DSN") or os.environ.get("MYSQL_URL")
     if mysql_dsn:
         try:
-            backends["mysql"] = MySQLBackend(mysql_dsn)
+            my = MySQLBackend(mysql_dsn)
+            my.execute_select("SELECT 1;")
+            backends["mysql"] = my
         except Exception:
             pass
+    if "mysql" not in backends:
+        backends["mysql"] = SQLiteDialectAdapter(name="mysql", dialect="mysql", db_path=DB_PATH)
+
     return backends
 
 
@@ -231,7 +243,12 @@ def index() -> FileResponse:
 
 @app.get("/api/health")
 def health() -> dict[str, Any]:
-    return {"status": "ok", "backends": list(gateway.backends.keys()), "engine": "b1gate-ast"}
+    return {
+        "status": "ok",
+        "backends": list(gateway.backends.keys()),
+        "backend_modes": {k: getattr(v, "mode", "native") for k, v in gateway.backends.items()},
+        "engine": "b1gate-ast",
+    }
 
 
 @app.get("/api/demo/sessions")
@@ -1153,6 +1170,7 @@ def system_diagnostics(authorization: Optional[str] = Header(default=None), x_ap
             _, rows = be.execute_select("SELECT 1 AS ok;")
             backend_health[name] = {
                 "connected": bool(rows),
+                "mode": getattr(be, "mode", "native"),
                 "latency_ms": round((time.perf_counter() - t0) * 1000, 2),
             }
         except Exception as exc:
