@@ -25,7 +25,7 @@ from .backends.mysql_backend import MySQLBackend
 from .backends.postgres_backend import PostgresBackend
 from .backends.sqlite_backend import SQLiteBackend
 from .backup import BackupManager
-from .bootstrap import ensure_sqlite_db
+from .bootstrap import ensure_postgres_db, ensure_sqlite_db
 from .enterprise import AccessRequestWorkflow, NotificationCenter, build_compliance_evidence
 from .gateway import B1Gateway, PolicyDeniedError
 from .integrity import IntegrityMonitor
@@ -51,6 +51,7 @@ def _build_backends() -> dict[str, Any]:
     pg_dsn = os.environ.get("B1_PG_DSN") or os.environ.get("SAFFRON_PG_DSN") or os.environ.get("DATABASE_URL")
     if pg_dsn:
         try:
+            ensure_postgres_db(pg_dsn)
             pg = PostgresBackend(pg_dsn)
             pg.execute_select("SELECT 1;")
             backends["postgres"] = pg
