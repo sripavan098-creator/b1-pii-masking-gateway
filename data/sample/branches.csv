@@ -1,0 +1,13 @@
+branch_code,ifsc,branch_nm,addr,city,state,pincode,branch_phone,branch_email,region,opened_on
+0001,SAFF0000001,Mumbai Main,164 Mumbai Road,Mumbai,MH,400020,+91-80-2116739,br0001@saffronbank.example,WEST,2010-07-24
+0002,SAFF0000002,Pune Main,190 Pune Road,Pune,MH,411001,+91-80-2288389,br0002@saffronbank.example,NORTH,2015-06-30
+0003,SAFF0000003,Chennai Main,58 Chennai Road,Chennai,TN,600001,+91-80-2146316,br0003@saffronbank.example,EAST,2012-04-19
+0004,SAFF0000004,Hyderabad Main,174 Hyderabad Road,Hyderabad,TS,500001,+91-80-2776646,br0004@saffronbank.example,SOUTH,2022-03-26
+0005,SAFF0000005,Kochi Main,23 Kochi Road,Kochi,KL,682031,+91-80-2619176,br0005@saffronbank.example,WEST,2019-06-19
+0006,SAFF0000006,Delhi Main,9 Delhi Road,Delhi,DL,110001,+91-80-2031244,br0006@saffronbank.example,NORTH,2012-02-07
+0007,SAFF0000007,Ahmedabad Main,56 Ahmedabad Road,Ahmedabad,GJ,380001,+91-80-2243962,br0007@saffronbank.example,EAST,2021-05-02
+0008,SAFF0000008,Jaipur Main,155 Jaipur Road,Jaipur,RJ,302001,+91-80-2027824,br0008@saffronbank.example,SOUTH,2022-08-03
+0009,SAFF0000009,Kolkata Main,51 Kolkata Road,Kolkata,WB,700001,+91-80-2750800,br0009@saffronbank.example,WEST,2022-03-23
+0010,SAFF0000010,Lucknow Main,108 Lucknow Road,Lucknow,UP,226001,+91-80-2231148,br0010@saffronbank.example,NORTH,2020-01-28
+0011,SAFF0000011,Coimbatore Main,151 Coimbatore Road,Coimbatore,TN,641001,+91-80-2291704,br0011@saffronbank.example,EAST,2010-02-23
+0012,SAFF0000012,Bengaluru Main,195 Bengaluru Road,Bengaluru,KA,560038,+91-80-2844962,br0012@saffronbank.example,SOUTH,2013-07-31

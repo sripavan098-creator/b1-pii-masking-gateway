@@ -105,16 +105,29 @@ class PolicyScanner:
     def get_security_config(self) -> dict[str, Any]:
         return dict(self.policy_config.get("security", {}))
 
-    def blocked_probe_sources(self, role: str, schema_map: dict[str, list[str]]) -> set[tuple[str, str]]:
-        """Return {(table, col), ...} that low-privilege roles cannot directly probe in WHERE/HAVING."""
+    def blocked_probe_sources(
+        self,
+        role: str,
+        schema_map: dict[str, list[str]],
+        evidence_tags: dict[tuple[str, str], str] | None = None,
+    ) -> set[tuple[str, str]]:
+        """Return {(table, col), ...} that this role cannot probe in WHERE / HAVING / JOIN ON.
+
+        Any column whose resolved action is not ALLOW is masked for the role, so a predicate
+        comparing it with a literal leaks more than the mask does. Evidence tags let
+        value-discovered columns (e.g. an unlabelled column holding PANs) join the guard too.
+        """
         if role == "Admin":
             return set()
         blocked: set[tuple[str, str]] = set()
+        evidence_tags = evidence_tags or {}
         for table, cols in schema_map.items():
             for col in cols:
-                tag = self.column_to_tag.get(col.lower(), "PUBLIC")
-                if tag == "PII_HIGH":
-                    blocked.add((table.lower(), col.lower()))
+                src = (table.lower(), col.lower())
+                tag = evidence_tags.get(src) or self.column_to_tag.get(col.lower(), "PUBLIC")
+                action, _ = self.resolve_action(role, {src}, col, tag)
+                if action != "ALLOW":
+                    blocked.add(src)
         return blocked
 
     def scan_lineage(

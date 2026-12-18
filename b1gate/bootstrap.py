@@ -5,6 +5,8 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
+from .schema import load_csv_dir
+
 _SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS branches (branch_code TEXT PRIMARY KEY, ifsc TEXT, branch_nm TEXT, addr TEXT, city TEXT, state TEXT, pincode TEXT, branch_phone TEXT, branch_email TEXT, region TEXT, opened_on TEXT);
 CREATE TABLE IF NOT EXISTS customers (customer_id TEXT PRIMARY KEY, cust_nm TEXT, gender TEXT, dob_dt TEXT, mob_no TEXT, emailid TEXT, addr_line1 TEXT, addr_line2 TEXT, city TEXT, state TEXT, pincode TEXT, pita_nm TEXT, alt_mob TEXT, occupation TEXT, segment TEXT, risk_cat TEXT, home_branch TEXT, customer_since TEXT, preferred_lang TEXT, last_login_ts TEXT);
@@ -36,15 +38,24 @@ _SEED_STATEMENTS = (
 )
 
 
-def ensure_sqlite_db(db_path: Path) -> None:
-    if db_path.exists():
-        return
+def ensure_sqlite_db(db_path: Path, sample_dir: Path | None = None) -> None:
+    """Create the 9-table schema, seed the two demo customers and (optionally) the sample dataset.
+
+    Every statement is idempotent, so this is safe to run on an existing database. The sample
+    CSVs are only loaded into the local demo database; when B1_DB_PATH points at the official
+    dataset the caller passes sample_dir=None.
+    """
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(db_path)
     try:
         conn.executescript(_SCHEMA_SQL)
-        for stmt in _SEED_STATEMENTS:
-            conn.execute(f"{stmt} ON CONFLICT DO NOTHING;")
+        # Never inject demo rows into a database that already holds real data (e.g. the
+        # official 129,260-row dump): seeding is for a fresh, empty database only.
+        if conn.execute("SELECT COUNT(*) FROM customers").fetchone()[0] == 0:
+            for stmt in _SEED_STATEMENTS:
+                conn.execute(f"{stmt} ON CONFLICT DO NOTHING;")
+            if sample_dir is not None and (sample_dir / "customers.csv").exists():
+                load_csv_dir(conn, sample_dir, or_ignore=True)
         conn.commit()
     finally:
         conn.close()
