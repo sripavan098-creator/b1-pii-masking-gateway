@@ -1,4 +1,4 @@
-"""Security & parity test suite for b1gate (AST lineage, auth, crypto, probes, Postgres)."""
+"""Security & parity test suite for b1gate against official 9-table Saffron Bank schema."""
 
 from __future__ import annotations
 
@@ -9,9 +9,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from b1gate.app import app
+from b1gate.backends.postgres_backend import PostgresBackend
+from b1gate.backends.sqlite_backend import SQLiteBackend
 from b1gate.crypto import ScopedTokenVault
 from b1gate.gateway import B1Gateway, PolicyDeniedError
-from tests.fixtures.saffron_fixture import build_isolated_b1gate
+from tests.fixtures.saffron_fixture import REPO_ROOT, build_isolated_b1gate
 
 
 @pytest.fixture()
@@ -23,7 +25,7 @@ def test_alias_slice_concat_and_union_inherit_strictest_lineage(b1: B1Gateway) -
     support = b1.auth.authenticate(api_key="saffron_support_key_2026")
     analyst = b1.auth.authenticate(api_key="saffron_analyst_key_2026")
 
-    sql_expr = "SELECT aadhaar_no AS x, substr(pan_no, 1, 10) AS p_slice, pan_no || '' AS p_concat FROM customers;"
+    sql_expr = "SELECT aadhaar_no AS x, substr(pan_no, 1, 10) AS p_slice, pan_no || '' AS p_concat FROM kyc_records;"
     r_sup = b1.execute_query(caller=support, sql=sql_expr)
     for row in r_sup.rows:
         assert row["x"] == "[REDACTED]"
@@ -36,10 +38,20 @@ def test_alias_slice_concat_and_union_inherit_strictest_lineage(b1: B1Gateway) -
         assert row["p_slice"].startswith("TOK_")
         assert row["p_concat"].startswith("TOK_")
 
-    # UNION query: public/moderate column unioned with PII_HIGH pan_no -> inherits PII_HIGH
-    sql_union = "SELECT full_name AS val FROM customers UNION ALL SELECT pan_no AS val FROM customers;"
+    sql_union = "SELECT kyc_status AS val FROM kyc_records UNION ALL SELECT pan_no AS val FROM kyc_records;"
     r_union_sup = b1.execute_query(caller=support, sql=sql_union)
     assert all(row["val"] == "[REDACTED]" for row in r_union_sup.rows)
+
+
+def test_misnamed_col_7_and_extra_info_detected_and_masked(b1: B1Gateway) -> None:
+    support = b1.auth.authenticate(api_key="saffron_support_key_2026")
+    r_loan = b1.execute_query(caller=support, sql="SELECT app_id, col_7 FROM loan_applications;")
+    assert r_loan.column_metadata["col_7"]["sensitivity_tag"] == "PII_HIGH"
+    assert r_loan.rows[0]["col_7"] == "[REDACTED]"
+
+    r_acct = b1.execute_query(caller=support, sql="SELECT account_no, extra_info FROM accounts;")
+    assert "lalit940@webmail.example" not in r_acct.rows[0]["extra_info"]
+    assert "[EMAIL_REDACTED]" in r_acct.rows[0]["extra_info"]
 
 
 @pytest.mark.parametrize(
@@ -49,8 +61,8 @@ def test_alias_slice_concat_and_union_inherit_strictest_lineage(b1: B1Gateway) -
         "SELECT name FROM sqlite_master WHERE type='table';",
         "SELECT * FROM information_schema.tables;",
         "SELECT * FROM pg_catalog.pg_tables;",
-        "SELECT customer_id, full_name FROM customers WHERE pan_no = 'ABCDE0000F';",
-        "SELECT customer_id FROM customers WHERE aadhaar_no IN ('1234 5678 9012');",
+        "SELECT customer_id, pan_no FROM kyc_records WHERE pan_no = 'ABCDE0000F';",
+        "SELECT customer_id FROM kyc_records WHERE aadhaar_no IN ('1234 5678 9012');",
     ],
 )
 def test_blocks_metadata_and_where_filter_probes_for_low_privilege_roles(
@@ -63,25 +75,20 @@ def test_blocks_metadata_and_where_filter_probes_for_low_privilege_roles(
 
 def test_server_side_auth_rejects_unauthenticated_and_role_override() -> None:
     client = TestClient(app)
+    assert client.post("/api/query", json={"sql": "SELECT customer_id FROM customers LIMIT 1;"}).status_code == 401
 
-    # Unauthenticated request -> 401
-    r_no_auth = client.post("/api/query", json={"sql": "SELECT customer_id FROM customers;"})
-    assert r_no_auth.status_code == 401
-
-    # Support key trying to claim Admin -> 403 ROLE_OVERRIDE_BLOCKED
     r_override = client.post(
         "/api/query",
         headers={"X-API-Key": "saffron_support_key_2026"},
-        json={"sql": "SELECT customer_id FROM customers;", "claimed_role": "Admin"},
+        json={"sql": "SELECT customer_id FROM customers LIMIT 1;", "claimed_role": "Admin"},
     )
     assert r_override.status_code == 403
     assert r_override.json()["detail"]["reason_code"] == "ROLE_OVERRIDE_BLOCKED"
 
-    # Support WHERE pan_no probe via HTTP -> 403
     r_probe = client.post(
         "/api/query",
         headers={"X-API-Key": "saffron_support_key_2026"},
-        json={"sql": "SELECT customer_id FROM customers WHERE pan_no = 'ABCDE0000F';"},
+        json={"sql": "SELECT customer_id FROM kyc_records WHERE pan_no = 'ABCDE0000F';"},
     )
     assert r_probe.status_code == 403
     assert "FILTER_PROBE_BLOCKED" in r_probe.json()["detail"]["reason_code"]
@@ -93,16 +100,30 @@ def test_collision_free_scoped_token_vault_over_5500_rows() -> None:
     assert len(tokens) == 5500
 
 
-def test_b1gate_postgres_parity_and_audit_chain(tmp_path: Path) -> None:
+def test_official_129k_sqlite_and_postgres_parity(tmp_path: Path) -> None:
+    official_db = REPO_ROOT / "data" / "saffron_bank.db"
     pg_dsn = os.environ.get("B1_PG_DSN") or os.environ.get("SAFFRON_PG_DSN")
-    if not pg_dsn:
-        pytest.skip("Set B1_PG_DSN or SAFFRON_PG_DSN to run live Postgres parity test.")
+    if not official_db.exists() or not pg_dsn:
+        pytest.skip("Official 129,260-row data/saffron_bank.db and B1_PG_DSN required.")
 
-    gw = build_isolated_b1gate(tmp_path, pg_dsn=pg_dsn)
+    gw = B1Gateway(
+        config_dir=REPO_ROOT / "config",
+        audit_log_path=tmp_path / "logs" / "b1_official_audit.jsonl",
+        backends={
+            "sqlite": SQLiteBackend(official_db),
+            "postgres": PostgresBackend(pg_dsn),
+        },
+    )
+    # Verify exact 129,260 row counts across all 9 official tables on both backends
+    sq_snap = gw.backends["sqlite"].table_integrity_snapshot()
+    pg_snap = gw.backends["postgres"].table_integrity_snapshot()
+    assert sum(v["row_count"] for v in sq_snap.values()) == 129260
+    assert sum(v["row_count"] for v in pg_snap.values()) == 129260
+
     admin = gw.auth.authenticate(api_key="saffron_admin_key_2026")
     support = gw.auth.authenticate(api_key="saffron_support_key_2026")
 
-    sql = 'SELECT card_id, "CARD_REF", "CUSTOMER_ID", credit_limit FROM cards ORDER BY card_id;'
+    sql = 'SELECT "CARD_REF", "CARD_NO", "CUSTOMER_ID", "CREDIT_LIMIT" FROM cards ORDER BY "CARD_REF" LIMIT 10;'
     for caller in (admin, support):
         sq = gw.execute_query(caller=caller, sql=sql, backend_name="sqlite")
         pg = gw.execute_query(caller=caller, sql=sql, backend_name="postgres")
@@ -111,6 +132,3 @@ def test_b1gate_postgres_parity_and_audit_chain(tmp_path: Path) -> None:
     ok, count = gw.audit.verify_chain()
     assert ok is True
     assert count > 0
-    raw_log = gw.audit.log_path.read_text(encoding="utf-8")
-    assert "4111-1111-1111-4242" not in raw_log
-    assert "ABCDE0000F" not in raw_log

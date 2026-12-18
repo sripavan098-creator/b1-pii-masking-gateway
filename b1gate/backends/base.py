@@ -12,15 +12,15 @@ from typing import Any
 
 
 APPROVED_TABLES = (
+    "branches",
     "customers",
+    "kyc_records",
+    "international_customers",
     "accounts",
     "cards",
     "transactions",
-    "loan_applications",
     "support_tickets",
-    "international_customers",
-    "kyc_documents",
-    "beneficiaries",
+    "loan_applications",
 )
 
 
@@ -58,6 +58,16 @@ class DatabaseBackend(ABC):
         """Return row_count and SHA-256 checksum for all 9 Saffron Bank tables."""
 
     @staticmethod
-    def hash_rows(rows: list[dict[str, Any]]) -> str:
-        canonical = json.dumps(rows, sort_keys=True, ensure_ascii=False, default=str)
-        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
+    def stream_hash_cursor(cur: Any, cols: list[str]) -> tuple[int, str]:
+        """Stream rows from a DB cursor to compute (row_count, sha256) in O(1) memory."""
+        h = hashlib.sha256()
+        count = 0
+        while True:
+            batch = cur.fetchmany(2000)
+            if not batch:
+                break
+            for tup in batch:
+                count += 1
+                row = {c: normalize_cell(tup[i]) for i, c in enumerate(cols)}
+                h.update(json.dumps(row, sort_keys=True, ensure_ascii=False, default=str).encode("utf-8"))
+        return count, h.hexdigest()[:16]

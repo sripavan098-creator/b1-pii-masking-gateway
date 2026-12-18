@@ -66,7 +66,7 @@ class CompareRequest(BaseModel):
 
 
 class TwistRequest(BaseModel):
-    column: str = "card_ref"
+    column: str = "card_no"
     action: str = "REDACT"
 
 

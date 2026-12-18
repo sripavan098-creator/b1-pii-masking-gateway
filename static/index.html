@@ -147,15 +147,15 @@
     <h2>1. Query &amp; Side-by-Side Role Comparison (Admin vs Support vs Analyst)</h2>
     <div class="presets">
       <button onclick="setPreset('tickets')">Support Tickets (Hinglish &amp; Emojis)</button>
-      <button onclick="setPreset('cards')">Cards (Quoted "CARD_REF" &amp; "CUSTOMER_ID")</button>
-      <button onclick="setPreset('customers')">Customers (Synthetic PAN/Aadhaar/Mobile)</button>
+      <button onclick="setPreset('cards')">Cards (Quoted "CARD_NO" &amp; "CUSTOMER_ID")</button>
+      <button onclick="setPreset('customers')">Customers &amp; KYC (PAN/Aadhaar/Mobile)</button>
       <button onclick="setPreset('nri')">NRI / Cross-Border (SSN &amp; FATCA)</button>
-      <button onclick="setPreset('loans')">Loans &amp; Financial Confidentiality</button>
+      <button onclick="setPreset('loans')">Loans &amp; Misnamed col_7 (PAN)</button>
       <button onclick="setPreset('lineage')">AST Alias/Slice/Concat Leak Test</button>
       <button class="danger" onclick="setPreset('probe')">WHERE Pan Probe (403)</button>
       <button class="danger" onclick="setPreset('mutation')">PRAGMA / Metadata Probe (403)</button>
     </div>
-    <textarea id="sql-input">SELECT ticket_id, customer_id, channel, ticket_text, notes FROM support_tickets;</textarea>
+    <textarea id="sql-input">SELECT ticket_id, customer_id, channel, ticket_text, notes FROM support_tickets LIMIT 5;</textarea>
     <div class="toolbar">
       <div class="twist-bar">
         <label style="font-size:12px;color:var(--muted);">Backend:</label>
@@ -164,8 +164,8 @@
       </div>
       <div class="twist-bar">
         <span style="font-size:12px;color:var(--muted);">2-Min Live Twist Drill:</span>
-        <button onclick="applyTwist('Support', 'card_ref', 'REDACT')">Twist: Redact Support card_ref</button>
-        <button onclick="applyTwist('Support', 'card_ref', 'PARTIAL')">Reset: Partial Support card_ref</button>
+        <button onclick="applyTwist('Support', 'card_no', 'REDACT')">Twist: Redact Support card_no</button>
+        <button onclick="applyTwist('Support', 'card_no', 'PARTIAL')">Reset: Partial Support card_no</button>
         <button onclick="reloadPolicies()">Hot-Reload Config</button>
       </div>
     </div>
@@ -198,13 +198,13 @@
 <script>
 const DEMO_KEYS = ['saffron_admin_key_2026', 'saffron_support_key_2026', 'saffron_analyst_key_2026'];
 const PRESETS = {
-  tickets: 'SELECT ticket_id, customer_id, channel, ticket_text, notes FROM support_tickets;',
-  cards: 'SELECT card_id, "CARD_REF", "CUSTOMER_ID", card_type, credit_limit FROM cards;',
-  customers: 'SELECT customer_id, full_name, pan_no, aadhaar_no, phone, email FROM customers;',
-  nri: 'SELECT intl_id, customer_id, ssn, us_addr, us_phone, fatca_flag, tax_form FROM international_customers;',
-  loans: 'SELECT loan_id, customer_id, declared_income_inr, sanctioned_amt_inr, outstanding_amt, remarks FROM loan_applications;',
-  lineage: "SELECT aadhaar_no AS x, substr(pan_no, 1, 10) AS p_slice, pan_no || '' AS p_concat FROM customers;",
-  probe: "SELECT customer_id, full_name FROM customers WHERE pan_no = 'ABCDE0000F';",
+  tickets: 'SELECT ticket_id, customer_id, channel, ticket_text, notes FROM support_tickets LIMIT 5;',
+  cards: 'SELECT "CARD_REF", "CARD_NO", "CUSTOMER_ID", "CARD_TYPE", "CREDIT_LIMIT" FROM cards LIMIT 5;',
+  customers: 'SELECT c.customer_id, c.cust_nm, k.pan_no, k.aadhaar_no, c.mob_no, c.emailid FROM customers c JOIN kyc_records k ON c.customer_id = k.customer_id LIMIT 5;',
+  nri: 'SELECT customer_id, ssn, us_addr, us_phone, fatca_flag, tax_form FROM international_customers LIMIT 5;',
+  loans: 'SELECT app_id, customer_id, declared_income_inr, sanctioned_amt_inr, col_7, remarks FROM loan_applications WHERE col_7 IS NOT NULL LIMIT 5;',
+  lineage: "SELECT aadhaar_no AS x, substr(pan_no, 1, 10) AS p_slice, pan_no || '' AS p_concat FROM kyc_records LIMIT 5;",
+  probe: "SELECT customer_id, pan_no FROM kyc_records WHERE pan_no = 'QWNPS0000H';",
   mutation: 'PRAGMA table_info(customers);'
 };
 

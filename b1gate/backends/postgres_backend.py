@@ -57,8 +57,8 @@ class PostgresBackend(DatabaseBackend):
                 for tbl in APPROVED_TABLES:
                     cur.execute(f'SELECT * FROM "{tbl}" ORDER BY 1;')
                     cols = [d[0] for d in cur.description]
-                    rows = [{c: normalize_cell(t[i]) for i, c in enumerate(cols)} for t in cur.fetchall()]
-                    snap[tbl] = {"row_count": len(rows), "sha256": self.hash_rows(rows)}
+                    count, digest = self.stream_hash_cursor(cur, cols)
+                    snap[tbl] = {"row_count": count, "sha256": digest}
                 return snap
         finally:
             conn.close()

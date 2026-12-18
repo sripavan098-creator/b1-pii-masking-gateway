@@ -51,8 +51,8 @@ class SQLiteBackend(DatabaseBackend):
             for tbl in APPROVED_TABLES:
                 cur = conn.execute(f'SELECT * FROM "{tbl}" ORDER BY 1;')
                 cols = [d[0] for d in cur.description]
-                rows = [{c: normalize_cell(r[i]) for i, c in enumerate(cols)} for r in cur.fetchall()]
-                snap[tbl] = {"row_count": len(rows), "sha256": self.hash_rows(rows)}
+                count, digest = self.stream_hash_cursor(cur, cols)
+                snap[tbl] = {"row_count": count, "sha256": digest}
             return snap
         finally:
             conn.close()

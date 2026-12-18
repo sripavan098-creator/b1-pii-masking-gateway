@@ -46,11 +46,11 @@ def test_all_9_tables_seeded_and_immutable(tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(
-    not os.environ.get("SAFFRON_PG_DSN"),
-    reason="Set SAFFRON_PG_DSN to run live PostgreSQL vs SQLite parity test.",
+    not os.environ.get("SAFFRON_PG_SCRATCH_DSN"),
+    reason="Set SAFFRON_PG_SCRATCH_DSN to run destructive scratch PostgreSQL seed parity test.",
 )
 def test_live_sqlite_vs_postgres_parity(tmp_path: Path) -> None:
-    pg_dsn = os.environ["SAFFRON_PG_DSN"]
+    pg_dsn = os.environ["SAFFRON_PG_SCRATCH_DSN"]
     seed_all(tmp_path, pg_dsn=pg_dsn)
     gw = ZeroTrustGateway(
         config_dir=BASE_DIR / "config",
