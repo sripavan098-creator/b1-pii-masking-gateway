@@ -36,7 +36,7 @@ from .security import SlidingWindowRateLimiter
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 BASE_DIR = PACKAGE_DIR.parent
-_DEFAULT_WRITABLE_DIR = Path("/tmp/b1gate") if os.environ.get("VERCEL") else BASE_DIR
+_DEFAULT_WRITABLE_DIR = Path("/tmp/b1gate") if os.environ.get("VERCEL") else BASE_DIR  # nosec B108 - serverless needs a writable dir
 DATA_DIR = Path(os.environ.get("B1_DATA_DIR", _DEFAULT_WRITABLE_DIR / "data"))
 DB_PATH = Path(os.environ.get("B1_DB_PATH", DATA_DIR / "saffron_bank.db"))
 CONFIG_DIR = Path(os.environ.get("B1_CONFIG_DIR", BASE_DIR / "config"))

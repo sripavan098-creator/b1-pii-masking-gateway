@@ -144,7 +144,8 @@ def run_selftest(gateway: B1Gateway, backend_name: str = "sqlite") -> dict[str, 
         ticket_id = ticket_with(pattern)
         if ticket_id is None:
             return "no ticket in the first 1000 rows contains this pattern", False
-        out = cell(support, f"SELECT ticket_text FROM support_tickets WHERE ticket_id = '{ticket_id}';", "ticket_text")
+        ticket_literal = str(ticket_id).replace("'", "''")
+        out = cell(support, f"SELECT ticket_text FROM support_tickets WHERE ticket_id = '{ticket_literal}';", "ticket_text")  # nosec B608
         leaked = bool(pattern.search(out))
         return f"{marker}={'present' if marker in out else 'missing'} raw_leaked={leaked}", marker in out and not leaked
 

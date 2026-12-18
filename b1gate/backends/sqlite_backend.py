@@ -46,7 +46,7 @@ class SQLiteBackend(DatabaseBackend):
         schema: dict[str, list[str]] = {}
         try:
             for tbl in APPROVED_TABLES:
-                cur = conn.execute(f'SELECT * FROM "{tbl}" LIMIT 0;')
+                cur = conn.execute(f'SELECT * FROM "{tbl}" LIMIT 0;')  # nosec B608
                 schema[tbl] = [d[0].lower() for d in cur.description] if cur.description else []
             return schema
         finally:
@@ -57,7 +57,7 @@ class SQLiteBackend(DatabaseBackend):
         snap: dict[str, dict[str, Any]] = {}
         try:
             for tbl in APPROVED_TABLES:
-                cur = conn.execute(f'SELECT * FROM "{tbl}" ORDER BY 1;')
+                cur = conn.execute(f'SELECT * FROM "{tbl}" ORDER BY 1;')  # nosec B608
                 cols = [d[0] for d in cur.description]
                 count, digest = self.stream_hash_cursor(cur, cols)
                 snap[tbl] = {"row_count": count, "sha256": digest}

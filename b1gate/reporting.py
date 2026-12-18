@@ -49,7 +49,7 @@ def _table(headers: list[str], rows: list[list[str]]) -> str:
 def read_junit(junit_path: Path) -> dict[str, Any]:
     if not junit_path.exists():
         return {"available": False}
-    root = ElementTree.parse(junit_path).getroot()
+    root = ElementTree.parse(junit_path).getroot()  # nosec B314 - our own pytest output
     suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
     totals = Counter()
     cases: list[dict[str, Any]] = []

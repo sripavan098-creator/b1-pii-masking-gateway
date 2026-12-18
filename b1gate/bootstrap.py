@@ -97,7 +97,7 @@ def ensure_postgres_db(dsn: str, sqlite_path: Path | None = None) -> None:
                     if src_branches > 1:
                         for tbl in tables:
                             cur.execute(f'TRUNCATE TABLE "{tbl}";')
-                            s_cur = src.execute(f'SELECT * FROM "{tbl}";')
+                            s_cur = src.execute(f'SELECT * FROM "{tbl}";')  # nosec B608
                             cols = [d[0] for d in s_cur.description]
                             quoted_cols = ", ".join(f'"{c}"' for c in cols)
                             buf = io.StringIO()
