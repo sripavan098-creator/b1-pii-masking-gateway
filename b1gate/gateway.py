@@ -324,12 +324,12 @@ class B1Gateway:
         backend_name: str = "sqlite",
     ) -> dict[str, Any]:
         backend = self.backends[backend_name]
-        before_snap = backend.table_integrity_snapshot()
+        before_snap = self._cached_snapshot(backend)
         results: dict[str, Any] = {}
         for caller in callers:
             res = self.execute_query(caller=caller, sql=sql, backend_name=backend_name)
             results[caller.role] = res.to_dict()
-        after_snap = backend.table_integrity_snapshot()
+        after_snap = self._cached_snapshot(backend)
         return {
             "backend": backend_name,
             "integrity_preserved": before_snap == after_snap,
@@ -337,3 +337,16 @@ class B1Gateway:
             "after_snapshot": after_snap,
             "results": results,
         }
+
+    def _cached_snapshot(self, backend: DatabaseBackend, ttl_seconds: float = 60.0) -> dict[str, dict[str, Any]]:
+        now = time.monotonic()
+        cache = getattr(self, "_snap_cache", None)
+        if cache is None:
+            cache = {}
+            self._snap_cache = cache
+        entry = cache.get(backend.name)
+        if entry and (now - entry[0]) < ttl_seconds:
+            return entry[1]
+        snap = backend.table_integrity_snapshot()
+        cache[backend.name] = (now, snap)
+        return snap
