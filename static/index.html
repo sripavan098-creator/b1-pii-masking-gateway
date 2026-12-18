@@ -291,7 +291,16 @@
 
         <div class="flex flex-col sm:flex-row gap-2">
           <textarea id="sql-input" rows="2" class="flex-1 rounded-xl border border-zinc-200 bg-zinc-50 p-3 font-mono text-xs text-zinc-900 focus:border-red-500 focus:outline-none">SELECT ticket_id, customer_id, channel, ticket_text, notes FROM support_tickets LIMIT 5;</textarea>
-          <button onclick="runCompare()" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-xs cursor-pointer whitespace-nowrap">Execute 4 Roles</button>
+          <div class="flex items-stretch gap-2">
+            <select id="exec-role-select" aria-label="Target role to execute" class="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-800 cursor-pointer">
+              <option value="ALL">All 4 Roles</option>
+              <option value="Admin">Admin Only</option>
+              <option value="Support">Support Only</option>
+              <option value="Analyst">Analyst Only</option>
+              <option value="Auditor">Auditor Only</option>
+            </select>
+            <button onclick="runSelectedQuery()" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-xs cursor-pointer whitespace-nowrap">Execute Query</button>
+          </div>
         </div>
         <div id="error-box" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold"></div>
 
@@ -401,7 +410,8 @@ const PRESETS = {
 
 function setPreset(key) {
   document.getElementById('sql-input').value = PRESETS[key];
-  runCompare();
+  const errBox = document.getElementById('error-box');
+  errBox.classList.add('hidden');
 }
 
 function escapeHtml(v) {
@@ -443,6 +453,44 @@ async function refreshDemoSessions() {
   ADMIN_TOKEN = sess.Admin;
   DEMO_TOKEN_MAP = sess;
   DEMO_TOKENS = [sess.Admin, sess.Support, sess.Analyst, sess.Auditor];
+}
+
+async function runSelectedQuery(retried = false) {
+  const targetRole = document.getElementById('exec-role-select').value;
+  if (targetRole === 'ALL') {
+    return runCompare(retried);
+  }
+  const errBox = document.getElementById('error-box');
+  errBox.classList.add('hidden');
+  const sql = document.getElementById('sql-input').value;
+  const backend = document.getElementById('backend-select').value;
+  const resp = await fetch('/api/query', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + DEMO_TOKEN_MAP[targetRole]
+    },
+    body: JSON.stringify({sql, backend})
+  });
+  const data = await resp.json();
+  if (resp.status === 401 && !retried) {
+    await refreshDemoSessions();
+    return runSelectedQuery(true);
+  }
+  if (!resp.ok) {
+    errBox.classList.remove('hidden');
+    errBox.innerText = `BLOCKED (${data.detail?.reason_code || 'ERROR'}): ${data.detail?.error || JSON.stringify(data)}`;
+    await refreshStatus();
+    return;
+  }
+  for (const role of ['Admin', 'Support', 'Analyst', 'Auditor']) {
+    if (role === targetRole) {
+      renderRoleTable(role, data);
+    } else {
+      document.getElementById('res-' + role).innerHTML = `<span class="text-zinc-400 italic">Skipped (${targetRole} Only selected)</span>`;
+    }
+  }
+  await refreshStatus();
 }
 
 async function runCompare(retried = false) {
@@ -555,16 +603,21 @@ function renderScanCatalog() {
   `).join('');
 }
 
-async function runCopilot() {
+async function runCopilot(retried = false) {
   const q = document.getElementById('copilot-q').value;
   const role = document.getElementById('copilot-role').value;
   const backend = document.getElementById('backend-select').value;
+  const copResp = await fetch('/api/ai/copilot', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + DEMO_TOKEN_MAP[role]},
+    body: JSON.stringify({question: q, backend, auto_heal: true})
+  });
+  if (copResp.status === 401 && !retried) {
+    await refreshDemoSessions();
+    return runCopilot(true);
+  }
   const [res, auditSum] = await Promise.all([
-    fetch('/api/ai/copilot', {
-      method: 'POST',
-      headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + DEMO_TOKEN_MAP[role]},
-      body: JSON.stringify({question: q, backend, auto_heal: true})
-    }).then(r => r.json()),
+    copResp.json(),
     fetch('/api/ai/audit-summary').then(r => r.json())
   ]);
   const traceHtml = (res.agent_trace || []).map(t => `<span class="inline-block px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[11px] font-semibold mr-1 mb-1">Step ${t.step}: ${escapeHtml(t.action)} (${escapeHtml(t.status || 'OK')})</span>`).join('');
@@ -588,7 +641,7 @@ async function runCopilot() {
   if (urlPreset && PRESETS[urlPreset]) {
     document.getElementById('sql-input').value = PRESETS[urlPreset];
   }
-  await Promise.all([runCompare(), loadScanCatalog()]);
+  await Promise.all([runCompare(), loadScanCatalog(), runCopilot()]);
 })();
 </script>
 </body>
