@@ -78,7 +78,7 @@ SHA-256 snapshots prove the raw data never changed.
   agent (OpenHands) under human review. All code was reviewed, tested and committed by
   the team. No application code was copied from another team or a previous hackathon.
 - Third-party libraries (permissive licences): FastAPI, Starlette, Uvicorn, sqlglot,
-  psycopg2-binary, PyMySQL, pytest, httpx. Versions are pinned in `requirements.lock`.
+  psycopg2-binary, PyMySQL, pytest, httpx. Versions are pinned in `requirements.txt`.
 
 ## Limitations and known issues
 

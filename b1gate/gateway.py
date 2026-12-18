@@ -14,6 +14,7 @@ from .auth import AuthenticatedCaller, AuthResolver
 from .backends.base import APPROVED_TABLES, DatabaseBackend
 from .crypto import CryptoMasker, ScopedTokenVault
 from .lineage import analyze_query
+from .sql_identifiers import canonicalize_identifiers
 from .scanner import PolicyScanner
 
 
@@ -197,7 +198,7 @@ class B1Gateway:
             )
             raise PolicyDeniedError(f"Query denied by zero-trust policy: {decision.reason}", decision.reason)
 
-        columns, raw_rows = backend.execute_select(sql)
+        columns, raw_rows = backend.execute_select(canonicalize_identifiers(sql, backend.dialect))
         burst_triggered, purpose_mismatch = self._check_burst_and_purpose(
             caller=caller, purpose=purpose, row_count=len(raw_rows)
         )
