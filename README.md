@@ -6,6 +6,28 @@
 
 ---
 
+## Submission package (`BFSI-01`)
+
+The organisers' zip is built from a fresh clone of this repository:
+
+```bash
+python scripts/package_submission.py --team-id <TeamID> --usecase-id BFSI01 --verify
+```
+
+```text
+<TeamID>_BFSI01.zip
+├── README.md          # this file
+├── .gitignore
+└── FULL_CODE/         # every tracked file: b1gate/, tests/, config/, data/, docs/, reports/
+```
+
+`FULL_CODE/` is self-contained: `pip install -r FULL_CODE/requirements.txt`, then
+`python FULL_CODE/cli.py selftest` and `uvicorn b1gate.app:app` from inside that folder.
+No credentials are shipped — `config/users.json` names the environment variables
+(`B1_KEY_ADMIN`, …) that hold them; copy `.env.example` to `.env` to set your own.
+
+---
+
 ## 1. Problem Statement & Core Guarantee
 
 Financial teams (`Admin`, `Support`, `Analyst`, `Auditor`) query the same interconnected customer database (`customers`, `kyc_records`, `international_customers`, `accounts`, `cards`, `transactions`, `support_tickets`, `loan_applications`, `branches`). Copying or mutating production tables is unsafe, and naive output-column masking fails when queries rename (`AS x`), slice (`substr()`), concatenate (`||`), nest, or `UNION` protected columns.

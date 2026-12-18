@@ -124,7 +124,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python scripts/package_submission.py
+      - run: python scripts/package_submission.py --team-id zenith26 --usecase-id BFSI01
       - uses: actions/upload-artifact@v4
         with:
           name: submission-zip
