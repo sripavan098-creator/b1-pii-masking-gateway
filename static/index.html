@@ -3,40 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Saffron Bank — Banking Beyond Limits · b1gate</title>
+  <title>b1gate — PII Masking Gateway</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-void: #070608;
-      --saffron: #F59E0B;
-      --ember: #EA580C;
-      --saffron-glow: rgba(245, 158, 11, 0.28);
+      --bg-void: #070709;
+      --crimson: #FF2E3B;
+      --crimson-border: rgba(255, 46, 59, 0.28);
+      --border-subtle: rgba(255, 255, 255, 0.08);
     }
     body {
       font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
       background:
-        radial-gradient(circle at 78% 10%, rgba(245, 158, 11, 0.16), transparent 40%),
-        radial-gradient(circle at 18% 85%, rgba(234, 88, 12, 0.10), transparent 42%),
+        radial-gradient(circle at 75% 12%, rgba(255, 46, 59, 0.14), transparent 38%),
+        radial-gradient(circle at 18% 85%, rgba(220, 38, 38, 0.08), transparent 42%),
         var(--bg-void);
-      color: #F5F5F7;
+      color: #F4F4F6;
     }
-    .font-serif-brand { font-family: "Cormorant Garamond", Georgia, serif; }
     code, pre, .font-mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
-
-    .lux-card {
-      background: linear-gradient(180deg, rgba(24, 20, 18, 0.92), rgba(11, 10, 12, 0.97));
-      border: 1px solid rgba(245, 158, 11, 0.18);
-      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+    .cyber-card {
+      background: linear-gradient(180deg, rgba(22, 23, 30, 0.92), rgba(13, 14, 18, 0.96));
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.48);
       transition: border-color 180ms ease, box-shadow 180ms ease;
     }
-    .lux-card:hover {
-      border-color: rgba(245, 158, 11, 0.36);
+    .cyber-card:hover {
+      border-color: rgba(255, 46, 59, 0.34);
     }
-    .lux-card-glow {
-      background: linear-gradient(145deg, rgba(36, 22, 12, 0.94), rgba(12, 10, 12, 0.98));
-      border: 1px solid rgba(245, 158, 11, 0.38);
-      box-shadow: 0 0 36px rgba(245, 158, 11, 0.14);
+    .cyber-card-glow {
+      background: linear-gradient(180deg, rgba(28, 16, 20, 0.92), rgba(13, 14, 18, 0.96));
+      border: 1px solid var(--crimson-border);
+      box-shadow: 0 0 28px rgba(255, 46, 59, 0.14);
     }
 
     /* Tactile Bulge-on-Hover & Press-In-and-Out UX */
@@ -47,105 +45,102 @@
     }
     .btn-tactile:hover {
       transform: translateY(-2px) scale(1.03);
-      box-shadow: 0 8px 22px rgba(245, 158, 11, 0.25);
+      box-shadow: 0 8px 24px rgba(255, 46, 59, 0.32);
     }
     .btn-tactile:active {
       transform: translateY(1px) scale(0.95);
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
     }
 
     .nav-item {
       cursor: pointer;
       transition: transform 140ms ease, background 180ms ease, color 150ms ease, box-shadow 180ms ease;
     }
-    .nav-item:hover {
-      transform: translateX(3px);
-    }
+    .nav-item:hover { transform: translateX(3px); }
     .nav-item.active {
-      background: linear-gradient(90deg, #F59E0B, #D97706);
-      color: #110B04;
+      background: linear-gradient(90deg, rgba(255, 46, 59, 0.28), rgba(255, 46, 59, 0.04));
+      border-left: 3px solid var(--crimson);
+      color: #FFFFFF;
       font-weight: 700;
-      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
+      box-shadow: 0 4px 18px rgba(255, 46, 59, 0.22);
     }
-    .nav-item.active svg { color: #110B04; }
+    .nav-item.active svg { color: #FF4D58; }
 
     @media (prefers-reduced-motion: reduce) {
-      .btn-tactile, .nav-item, .lux-card { transition: none !important; transform: none !important; }
+      .btn-tactile, .nav-item, .cyber-card { transition: none !important; transform: none !important; }
     }
   </style>
 </head>
 <body class="min-h-screen flex antialiased">
 
-  <!-- Persistent Left Sidebar with Scroll-Spy -->
-  <aside class="hidden lg:flex flex-col justify-between w-64 shrink-0 bg-[#0A090B]/95 border-r border-amber-500/15 p-4 sticky top-0 h-screen">
-    <div class="space-y-5 overflow-y-auto pr-1">
-      <!-- Saffron Bank Lotus Brand -->
+  <!-- Left Navigation Sidebar with Scroll-Spy -->
+  <aside class="hidden lg:flex flex-col justify-between w-64 shrink-0 bg-[#0A0B0F] border-r border-white/10 p-4 sticky top-0 h-screen">
+    <div class="space-y-6 overflow-y-auto pr-1">
+      <!-- Brand -->
       <div class="flex items-center gap-3 px-2 py-1">
-        <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 shadow-[0_0_20px_rgba(245,158,11,0.22)]">
-          <!-- Saffron Lotus SVG -->
-          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M12 3c1.8 2.8 2.8 5.4 2.8 7.8 0 1.8-.8 3.4-2.8 4.6-2-1.2-2.8-2.8-2.8-4.6C9.2 8.4 10.2 5.8 12 3zm-5.2 3.2c2.2 1.6 3.5 3.6 3.7 5.8.2 1.6-.4 3-1.8 4-2.2-.8-3.6-2.4-3.9-4.5-.2-1.8.5-3.6 2-5.3zm10.4 0c1.5 1.7 2.2 3.5 2 5.3-.3 2.1-1.7 3.7-3.9 4.5-1.4-1-2-2.4-1.8-4 .2-2.2 1.5-4.2 3.7-5.8zM4.5 13.5c2.2.2 4 1.1 5.2 2.7.9 1.2 1.1 2.5.7 3.8-2.3.1-4.3-.8-5.5-2.5-.8-1.2-.9-2.6-.4-4zm15 0c.5 1.4.4 2.8-.4 4-1.2 1.7-3.2 2.6-5.5 2.5-.4-1.3-.2-2.6.7-3.8 1.2-1.6 3-2.5 5.2-2.7z"/>
-          </svg>
+        <div class="w-9 h-9 rounded-xl bg-red-500/15 border border-red-500/40 flex items-center justify-center text-red-400 shadow-[0_0_20px_rgba(255,46,59,0.25)]">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><rect x="9" y="10" width="6" height="5" rx="1"/><path d="M10 10V8a2 2 0 1 1 4 0v2"/></svg>
         </div>
         <div>
-          <div class="font-serif-brand font-bold text-xl tracking-wide text-amber-300 leading-none">Saffron Bank</div>
-          <div class="text-[11px] text-zinc-400 mt-0.5">Banking Beyond Limits</div>
+          <div class="font-bold text-base tracking-tight text-white">b1gate</div>
+          <div class="text-[11px] text-zinc-400">PII Masking Gateway</div>
         </div>
       </div>
 
-      <!-- Scroll-Spy Navigation -->
-      <nav id="side-nav" class="space-y-1 text-xs font-medium" aria-label="Primary sections">
-        <a href="#dashboard" data-section="dashboard" class="nav-item active flex items-center justify-between px-3 py-2.5 rounded-xl">
-          <span class="flex items-center gap-2.5">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <!-- Scroll-Spy Links -->
+      <nav id="side-nav" class="space-y-1 text-xs font-medium" aria-label="Primary navigation">
+        <a href="#dashboard" data-section="dashboard" class="nav-item active flex items-center justify-between px-3 py-2.5 rounded-r-xl">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
             <span>Dashboard</span>
           </span>
           <span class="text-[10px] opacity-75">›</span>
         </a>
-        <a href="#query-lab" data-section="query-lab" class="nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
-          <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        <a href="#query-lab" data-section="query-lab" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
           <span>Query Lab</span>
         </a>
         <a href="#scanner-section" data-section="scanner-section" class="nav-item flex items-center justify-between px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
-          <span class="flex items-center gap-2.5">
-            <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <span>PII Scanner</span>
           </span>
-          <span id="nav-scan-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-amber-500/20 text-amber-300 font-bold">120</span>
+          <span id="nav-scan-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-white/10 text-zinc-200 font-semibold">120</span>
         </a>
-        <a href="#role-access" data-section="role-access" class="nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
-          <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        <a href="#role-access" data-section="role-access" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
           <span>Role Access</span>
         </a>
         <a href="#audit-section" data-section="audit-section" class="nav-item flex items-center justify-between px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
-          <span class="flex items-center gap-2.5">
-            <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
             <span>Audit Trail</span>
           </span>
-          <span id="nav-audit-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-amber-500/20 text-amber-300 font-bold">0</span>
+          <span id="nav-audit-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-red-500/20 text-red-300 font-semibold">0</span>
         </a>
-        <a href="#integrity-section" data-section="integrity-section" class="nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
-          <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          <span>Integrity Center</span>
+        <a href="#integrity-section" data-section="integrity-section" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/></svg>
+          <span>Integrity</span>
         </a>
-        <a href="#copilot-section" data-section="copilot-section" class="nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
-          <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L15 8l6 3-6 3-3 6-3-6-6-3 6-3z"/></svg>
+        <a href="#copilot-section" data-section="copilot-section" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L15 8l6 3-6 3-3 6-3-6-6-3 6-3z"/></svg>
           <span>AI Copilot</span>
         </a>
       </nav>
     </div>
 
-    <!-- Bottom Zero-Trust & Profile -->
+    <!-- Bottom Zero-Trust Card -->
     <div class="space-y-3 pt-3">
-      <div class="lux-card-glow rounded-2xl p-3.5 space-y-1.5">
-        <div class="text-xs font-bold text-amber-300">Zero Trust Data Security</div>
+      <div class="cyber-card-glow rounded-2xl p-4 space-y-1.5 relative overflow-hidden">
+        <div class="text-xs font-bold text-white">Zero Trust<br/>Data Security</div>
         <div class="text-[11px] text-zinc-400">Powered by b1gate</div>
+        <svg class="w-full h-7 text-red-500/60" viewBox="0 0 200 40" fill="none"><path d="M0 30 Q 40 5, 80 25 T 160 15 T 200 22" stroke="currentColor" stroke-width="2"/></svg>
       </div>
       <div class="flex items-center gap-2.5 px-2 py-1.5 rounded-xl bg-white/5 border border-white/10">
-        <span class="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-xs font-bold text-amber-300">SP</span>
+        <span class="w-8 h-8 rounded-full bg-red-500/20 border border-red-500/40 flex items-center justify-center text-xs font-bold text-red-300">SP</span>
         <div class="min-w-0">
           <div class="text-xs font-semibold text-white">Sripavan</div>
-          <div class="text-[10px] text-emerald-400">● Administrator · Online</div>
+          <div class="text-[10px] text-emerald-400">● Online</div>
         </div>
       </div>
     </div>
@@ -154,21 +149,22 @@
   <!-- Main Workspace -->
   <div class="flex-1 flex flex-col min-w-0">
     <!-- Top Header -->
-    <header class="sticky top-0 z-30 bg-[#09080B]/90 backdrop-blur border-b border-amber-500/15 px-4 sm:px-7 h-16 flex items-center justify-between gap-4">
+    <header class="sticky top-0 z-30 bg-[#0A0B0F]/90 backdrop-blur border-b border-white/10 px-4 sm:px-7 h-16 flex items-center justify-between gap-4">
       <div class="flex items-center gap-3 flex-1 max-w-lg">
         <div class="relative flex items-center w-full">
-          <svg class="w-4 h-4 text-amber-400 absolute left-3 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input id="scan-filter" type="search" oninput="renderScanCatalog()" placeholder="Search features, queries, or PII... (Ctrl + K)" class="w-full rounded-full border border-amber-500/25 bg-[#121015] pl-9 pr-4 py-1.5 text-xs sm:text-sm text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none" />
+          <svg class="w-4 h-4 text-red-400 absolute left-3 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="scan-filter" type="search" oninput="renderScanCatalog()" placeholder="Search features... (e.g. mask, audit, query)" class="w-full rounded-xl border border-white/10 bg-[#121319] pl-9 pr-14 py-1.5 text-xs sm:text-sm text-white placeholder:text-zinc-500 focus:border-red-500/60 focus:outline-none" />
+          <span class="hidden sm:inline absolute right-3 text-[11px] text-zinc-500 font-mono">⌘ + K</span>
         </div>
       </div>
 
-      <div class="flex items-center gap-2.5">
-        <select id="backend-select" onchange="loadScanCatalog(); runCompare();" class="btn-tactile rounded-lg border border-amber-500/25 bg-[#121015] px-2.5 py-1.5 text-xs font-semibold text-amber-200">
+      <div class="flex items-center gap-3">
+        <select id="backend-select" onchange="loadScanCatalog(); runSelectedQuery();" class="btn-tactile rounded-lg border border-white/10 bg-[#121319] px-2.5 py-1.5 text-xs font-semibold text-zinc-200">
           <option value="sqlite">SQLITE</option>
         </select>
         <span id="integrity-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span>All Systems Healthy</span>
+          <span>System Online</span>
         </span>
       </div>
     </header>
@@ -176,122 +172,120 @@
     <main id="dashboard" class="p-4 sm:p-7 max-w-7xl w-full mx-auto space-y-6">
 
       <!-- Hero Banner -->
-      <section class="lux-card-glow rounded-2xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-6 relative overflow-hidden">
-        <!-- Ambient Saffron Wave SVG -->
+      <section class="cyber-card-glow rounded-2xl p-5 sm:p-7 flex flex-wrap items-center justify-between gap-6 relative overflow-hidden">
         <svg class="absolute inset-0 w-full h-full opacity-25 pointer-events-none" viewBox="0 0 900 220" preserveAspectRatio="none">
-          <path d="M0 170 C 220 90, 420 210, 680 110 C 790 65, 860 120, 900 85" stroke="#F59E0B" stroke-width="2.5" fill="none"/>
-          <path d="M0 195 C 250 130, 470 225, 730 135 C 820 100, 870 140, 900 115" stroke="#EA580C" stroke-width="1.5" fill="none"/>
+          <path d="M0 170 C 220 90, 420 210, 680 110 C 790 65, 860 120, 900 85" stroke="#FF2E3B" stroke-width="2.5" fill="none"/>
+          <path d="M0 195 C 250 130, 470 225, 730 135 C 820 100, 870 140, 900 115" stroke="#B91C1C" stroke-width="1.5" fill="none"/>
         </svg>
-
         <div class="space-y-2 max-w-xl z-10">
-          <div class="text-xs text-amber-300 font-semibold">Welcome back, Sripavan!</div>
-          <p class="text-xs text-zinc-400">Your data. Our shield. Absolute privacy.</p>
-          <h1 class="font-serif-brand text-3xl sm:text-5xl font-bold tracking-tight text-amber-300">Saffron Bank</h1>
-          <div class="text-xs text-zinc-300 tracking-wide">Secure • Compliant • Future-Ready</div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/15 border border-red-500/35 text-red-300 text-xs font-semibold">
+            Enterprise Security · Saffron Bank BFSI-01
+          </span>
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+            Welcome back, <span class="text-red-400">Sripavan!</span>
+          </h1>
+          <p class="text-sm text-zinc-400">Your data. Our shield. Absolute privacy across SQLite, PostgreSQL &amp; MySQL.</p>
         </div>
 
         <div class="flex items-center gap-5 z-10">
-          <div class="hidden sm:flex w-24 h-24 rounded-2xl bg-amber-500/10 border border-amber-400/50 items-center justify-center text-amber-400 shadow-[0_0_40px_rgba(245,158,11,0.3)]">
-            <svg class="w-12 h-12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm0 4.5c1.3 2 2 3.8 2 5.4 0 1.3-.6 2.4-2 3.2-1.4-.8-2-1.9-2-3.2 0-1.6.7-3.4 2-5.4z"/></svg>
+          <div class="hidden sm:flex w-20 h-20 rounded-2xl bg-red-500/10 border border-red-500/40 items-center justify-center text-red-400 shadow-[0_0_35px_rgba(255,46,59,0.28)]">
+            <svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><rect x="9" y="10" width="6" height="5" rx="1"/><path d="M10 10V8a2 2 0 1 1 4 0v2"/></svg>
           </div>
-          <div class="lux-card rounded-xl px-4 py-3 border-emerald-500/30">
+          <div class="cyber-card rounded-xl px-4 py-3 border-emerald-500/30">
             <div class="text-[11px] text-zinc-400">Security Posture</div>
             <div class="text-base font-bold text-emerald-400">Excellent</div>
-            <div class="text-[11px] text-amber-300">99.9% Protected ↑</div>
+            <div class="text-[11px] text-zinc-400">99.9% Protection</div>
           </div>
         </div>
       </section>
 
       <!-- 4-Card KPI Strip -->
       <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div class="lux-card rounded-2xl p-4 flex items-center justify-between">
+        <div class="cyber-card rounded-2xl p-4 flex items-center justify-between">
           <div>
             <div class="text-xs text-zinc-400">Monitored Rows</div>
             <div id="kpi-rows" class="text-2xl font-bold text-white mt-1 tabular-nums">129.3K</div>
             <div class="text-xs text-emerald-400 mt-1">↑ 9 Tables Intact</div>
           </div>
-          <svg class="w-20 h-10 text-amber-400" viewBox="0 0 80 40" fill="none"><path d="M2 34 L18 26 L34 30 L52 14 L78 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+          <svg class="w-20 h-10 text-red-500" viewBox="0 0 80 40" fill="none"><path d="M2 34 L18 26 L34 30 L52 14 L78 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
         </div>
 
-        <div class="lux-card rounded-2xl p-4 flex items-center justify-between">
+        <div class="cyber-card rounded-2xl p-4 flex items-center justify-between">
           <div>
-            <div class="text-xs text-zinc-400">PII Columns</div>
+            <div class="text-xs text-zinc-400">Columns Auto-Tagged</div>
             <div id="kpi-scan" class="text-2xl font-bold text-white mt-1 tabular-nums">120</div>
             <div class="text-xs text-emerald-400 mt-1">↑ Schema + NER</div>
           </div>
-          <svg class="w-20 h-10 text-amber-400" viewBox="0 0 80 40" fill="none"><path d="M2 32 L20 28 L38 18 L56 22 L78 8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+          <svg class="w-20 h-10 text-red-500" viewBox="0 0 80 40" fill="none"><path d="M2 32 L20 28 L38 18 L56 22 L78 8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
         </div>
 
-        <div class="lux-card rounded-2xl p-4 flex items-center justify-between">
+        <div class="cyber-card rounded-2xl p-4 flex items-center justify-between">
           <div>
             <div class="text-xs text-zinc-400">Active Roles</div>
             <div class="text-2xl font-bold text-white mt-1 tabular-nums">4</div>
             <div class="text-xs text-emerald-400 mt-1">→ Admin · Sup · Ana · Aud</div>
           </div>
-          <svg class="w-20 h-10 text-amber-400" viewBox="0 0 80 40" fill="none"><path d="M2 24 L24 24 L42 18 L60 18 L78 12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+          <svg class="w-20 h-10 text-red-500" viewBox="0 0 80 40" fill="none"><path d="M2 24 L24 24 L42 18 L60 18 L78 12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
         </div>
 
-        <div class="lux-card rounded-2xl p-4 flex items-center justify-between">
+        <div class="cyber-card rounded-2xl p-4 flex items-center justify-between">
           <div>
             <div class="text-xs text-zinc-400">Audit Events</div>
             <div id="audit-pill" class="text-2xl font-bold text-white mt-1 tabular-nums">VALID</div>
             <div id="vault-pill" class="text-xs text-zinc-400 mt-1">RAM Vault: 0 active</div>
           </div>
-          <svg class="w-20 h-10 text-amber-400" viewBox="0 0 80 40" fill="none"><path d="M2 35 L20 22 L40 26 L60 12 L78 5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+          <svg class="w-20 h-10 text-red-500" viewBox="0 0 80 40" fill="none"><path d="M2 35 L20 22 L40 26 L60 12 L78 5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
         </div>
       </section>
 
-      <!-- Middle Row: Security Overview (with Dotted World Map behind!) + PII Categories + Quick Actions -->
+      <!-- Middle Row: Security Overview (with Dotted World Map) + PII Categories + Quick Actions -->
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="lg:col-span-5 lux-card rounded-2xl p-5 flex flex-col justify-between gap-4 relative overflow-hidden">
+        <div class="lg:col-span-5 cyber-card rounded-2xl p-5 flex flex-col justify-between gap-4 relative overflow-hidden">
           <!-- Dotted World Map Backdrop -->
-          <svg class="absolute inset-0 w-full h-full opacity-20 pointer-events-none" viewBox="0 0 420 220" fill="#F59E0B" aria-hidden="true">
+          <svg class="absolute inset-0 w-full h-full opacity-20 pointer-events-none" viewBox="0 0 420 220" fill="#FF2E3B" aria-hidden="true">
             <pattern id="world-dots" x="0" y="0" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2"/></pattern>
-            <!-- Stylized continents silhouette filled with dots -->
             <path fill="url(#world-dots)" d="M40,45 Q75,30 110,55 Q125,85 95,115 Q70,145 85,175 Q65,180 55,145 Q35,100 40,45 Z M165,38 Q225,25 265,50 Q290,75 260,105 Q215,115 190,145 Q175,165 160,130 Q150,80 165,38 Z M295,48 Q355,40 385,75 Q375,120 340,135 Q305,125 290,90 Z M325,148 Q365,145 375,172 Q355,190 325,178 Z"/>
           </svg>
-
           <div class="flex items-center justify-between z-10">
             <div>
               <h2 class="font-bold text-base text-white">Security Overview</h2>
               <p class="text-xs text-zinc-400">Real-time data protection across all channels</p>
             </div>
-            <span class="inline-flex items-center gap-1.5 text-xs text-emerald-400 font-semibold"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Live</span>
+            <span class="inline-flex items-center gap-1.5 text-xs text-red-400 font-semibold"><span class="w-2 h-2 rounded-full bg-red-500"></span>Live</span>
           </div>
           <div class="flex flex-wrap items-center gap-6 z-10">
             <div class="relative w-28 h-28 flex items-center justify-center">
               <svg class="w-28 h-28 -rotate-90" viewBox="0 0 100 100">
                 <circle cx="50" cy="50" r="40" stroke="rgba(255,255,255,0.08)" stroke-width="10" fill="none"/>
-                <circle cx="50" cy="50" r="40" stroke="#F59E0B" stroke-width="10" stroke-dasharray="248" stroke-dashoffset="2" stroke-linecap="round" fill="none"/>
+                <circle cx="50" cy="50" r="40" stroke="#FF2E3B" stroke-width="10" stroke-dasharray="248" stroke-dashoffset="2" stroke-linecap="round" fill="none"/>
               </svg>
               <div class="absolute text-center">
                 <div class="text-lg font-extrabold text-white">99.9%</div>
-                <div class="text-[10px] text-amber-300">Protection Rate</div>
+                <div class="text-[10px] text-zinc-400">Protection Rate</div>
               </div>
             </div>
             <div class="flex-1 space-y-2 text-xs">
-              <div class="flex items-center gap-2 text-zinc-200"><span class="text-amber-400">✔</span><span>PII Detection</span></div>
-              <div class="flex items-center gap-2 text-zinc-200"><span class="text-amber-400">✔</span><span>Masking Engine</span></div>
-              <div class="flex items-center gap-2 text-zinc-200"><span class="text-amber-400">✔</span><span>Access Control</span></div>
-              <div class="flex items-center gap-2 text-zinc-200"><span class="text-amber-400">✔</span><span>Audit Logging</span></div>
-              <div class="flex items-center gap-2 text-zinc-200"><span class="text-amber-400">✔</span><span>Data Integrity</span></div>
+              <div class="flex justify-between"><span class="text-zinc-300">PII Detection</span><span class="text-emerald-400 font-semibold">Active</span></div>
+              <div class="flex justify-between"><span class="text-zinc-300">Masking Engine</span><span class="text-emerald-400 font-semibold">Active</span></div>
+              <div class="flex justify-between"><span class="text-zinc-300">Access Control</span><span class="text-emerald-400 font-semibold">Active</span></div>
+              <div class="flex justify-between"><span class="text-zinc-300">Audit Logging</span><span class="text-emerald-400 font-semibold">Active</span></div>
             </div>
           </div>
         </div>
 
-        <div class="lg:col-span-4 lux-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+        <div class="lg:col-span-4 cyber-card rounded-2xl p-5 flex flex-col justify-between gap-4">
           <div class="flex items-center justify-between">
             <div>
               <h2 class="font-bold text-base text-white">PII Categories</h2>
               <p class="text-xs text-zinc-400">Detected across 9 Saffron Bank tables</p>
             </div>
-            <a href="#scanner-section" class="btn-tactile text-xs text-amber-400 font-semibold">View All →</a>
+            <a href="#scanner-section" class="btn-tactile text-xs text-red-400 font-semibold">View All →</a>
           </div>
           <div class="flex items-center gap-5">
             <div class="relative w-24 h-24 flex items-center justify-center shrink-0">
               <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
                 <circle cx="50" cy="50" r="38" stroke="rgba(255,255,255,0.08)" stroke-width="10" fill="none"/>
-                <circle cx="50" cy="50" r="38" stroke="#EA580C" stroke-width="10" stroke-dasharray="105 240" fill="none"/>
+                <circle cx="50" cy="50" r="38" stroke="#FF2E3B" stroke-width="10" stroke-dasharray="105 240" fill="none"/>
                 <circle cx="50" cy="50" r="38" stroke="#F59E0B" stroke-width="10" stroke-dasharray="60 240" stroke-dashoffset="-110" fill="none"/>
               </svg>
               <div class="absolute text-center">
@@ -300,7 +294,7 @@
               </div>
             </div>
             <div class="flex-1 space-y-1.5 text-xs">
-              <div class="flex justify-between"><span class="text-zinc-300">PII_HIGH</span><span class="font-mono text-orange-400 font-semibold" id="cnt-high">—</span></div>
+              <div class="flex justify-between"><span class="text-zinc-300">PII_HIGH</span><span class="font-mono text-red-400 font-semibold" id="cnt-high">—</span></div>
               <div class="flex justify-between"><span class="text-zinc-300">FINANCIAL</span><span class="font-mono text-amber-400 font-semibold" id="cnt-fin">—</span></div>
               <div class="flex justify-between"><span class="text-zinc-300">PII_MODERATE</span><span class="font-mono text-sky-400 font-semibold" id="cnt-mod">—</span></div>
               <div class="flex justify-between"><span class="text-zinc-300">FREE_TEXT</span><span class="font-mono text-emerald-400 font-semibold" id="cnt-free">—</span></div>
@@ -308,21 +302,22 @@
           </div>
         </div>
 
-        <div class="lg:col-span-3 lux-card rounded-2xl p-5 flex flex-col justify-between gap-3">
+        <div class="lg:col-span-3 cyber-card rounded-2xl p-5 flex flex-col justify-between gap-3">
           <div class="flex items-center justify-between">
-            <h2 class="font-bold text-base text-white">⚡ Quick Actions</h2>
+            <h2 class="font-bold text-base text-white">Quick Actions</h2>
+            <span class="text-red-400 text-sm">⚡</span>
           </div>
           <div class="space-y-2 text-xs font-semibold">
-            <button onclick="runSelectedQuery()" class="btn-tactile w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-zinc-950 font-bold">
+            <button onclick="runSelectedQuery()" class="btn-tactile w-full flex items-center justify-between px-3 py-2 rounded-xl bg-red-500/20 border border-red-500/40 text-white">
               <span>▶ Run a Query</span><span>→</span>
             </button>
-            <button onclick="loadScanCatalog(); document.getElementById('scanner-section').scrollIntoView({behavior:'smooth'});" class="btn-tactile w-full flex items-center justify-between px-3.5 py-2 rounded-xl bg-white/5 border border-amber-500/20 text-zinc-200">
+            <button onclick="loadScanCatalog(); document.getElementById('scanner-section').scrollIntoView({behavior:'smooth'});" class="btn-tactile w-full flex items-center justify-between px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-zinc-200">
               <span>Scan for PII</span><span>→</span>
             </button>
-            <button onclick="document.getElementById('audit-section').scrollIntoView({behavior:'smooth'});" class="btn-tactile w-full flex items-center justify-between px-3.5 py-2 rounded-xl bg-white/5 border border-amber-500/20 text-zinc-200">
+            <button onclick="document.getElementById('audit-section').scrollIntoView({behavior:'smooth'});" class="btn-tactile w-full flex items-center justify-between px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-zinc-200">
               <span>View Audit Logs</span><span>→</span>
             </button>
-            <button onclick="reloadPolicies()" class="btn-tactile w-full flex items-center justify-between px-3.5 py-2 rounded-xl bg-white/5 border border-amber-500/20 text-zinc-200">
+            <button onclick="reloadPolicies()" class="btn-tactile w-full flex items-center justify-between px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-zinc-200">
               <span>Hot-Reload Policy</span><span>→</span>
             </button>
           </div>
@@ -330,13 +325,13 @@
       </section>
 
       <!-- Query Lab & Role Access -->
-      <section id="query-lab" class="lux-card rounded-2xl p-5 space-y-4">
+      <section id="query-lab" class="cyber-card rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 class="font-bold text-lg text-amber-300">Query Lab &amp; Dynamic Role Access</h2>
+          <h2 class="font-bold text-lg text-white">Query Lab &amp; Live Role Comparison</h2>
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <span class="text-zinc-400">2-Min Twist:</span>
-            <button onclick="applyTwist('Support', 'card_no', 'REDACT')" class="btn-tactile px-2.5 py-1 rounded-lg bg-white/5 border border-amber-500/25">Twist: Redact card_no</button>
-            <button onclick="applyTwist('Support', 'card_no', 'PARTIAL')" class="btn-tactile px-2.5 py-1 rounded-lg bg-white/5 border border-emerald-500/30">Reset: Partial card_no</button>
+            <button onclick="applyTwist('Support', 'card_no', 'REDACT')" class="btn-tactile px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">Twist: Redact card_no</button>
+            <button onclick="applyTwist('Support', 'card_no', 'PARTIAL')" class="btn-tactile px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">Reset: Partial card_no</button>
           </div>
         </div>
 
@@ -352,53 +347,50 @@
         </div>
 
         <div class="flex flex-col sm:flex-row gap-2">
-          <textarea id="sql-input" rows="2" class="flex-1 rounded-xl border border-amber-500/25 bg-[#08070A] p-3 font-mono text-xs text-zinc-100 focus:border-amber-400 focus:outline-none">SELECT ticket_id, customer_id, channel, ticket_text, notes FROM support_tickets LIMIT 5;</textarea>
+          <textarea id="sql-input" rows="2" class="flex-1 rounded-xl border border-white/10 bg-[#08090C] p-3 font-mono text-xs text-zinc-100 focus:border-red-500/60 focus:outline-none">SELECT ticket_id, customer_id, channel, ticket_text, notes FROM support_tickets LIMIT 5;</textarea>
           <div class="flex items-stretch gap-2">
-            <select id="exec-role-select" aria-label="Target role to execute" class="btn-tactile rounded-xl border border-amber-500/25 bg-[#08070A] px-3 py-2 text-xs font-semibold text-amber-200">
+            <select id="exec-role-select" aria-label="Target role to execute" class="btn-tactile rounded-xl border border-white/10 bg-[#08090C] px-3 py-2 text-xs font-semibold text-zinc-200">
               <option value="ALL">All 4 Roles</option>
               <option value="Admin">Admin Only</option>
               <option value="Support">Support Only</option>
               <option value="Analyst">Analyst Only</option>
               <option value="Auditor">Auditor Only</option>
             </select>
-            <button onclick="runSelectedQuery()" class="btn-tactile px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-zinc-950 font-bold text-xs whitespace-nowrap">Execute Query</button>
+            <button onclick="runSelectedQuery()" class="btn-tactile px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-xs whitespace-nowrap">Execute Query</button>
           </div>
         </div>
         <div id="error-box" class="hidden p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-semibold"></div>
 
         <div id="role-access" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="rounded-xl border border-amber-500/15 bg-[#0A090C] p-3.5 overflow-x-auto">
+          <div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-3.5 overflow-x-auto">
             <div class="flex items-center justify-between mb-2"><span class="font-bold text-sm text-white">Admin</span><span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-semibold">ALLOW</span></div>
             <div id="res-Admin" class="text-xs text-zinc-400">Loading...</div>
           </div>
-          <div class="rounded-xl border border-amber-500/15 bg-[#0A090C] p-3.5 overflow-x-auto">
+          <div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-3.5 overflow-x-auto">
             <div class="flex items-center justify-between mb-2"><span class="font-bold text-sm text-white">Support</span><span class="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 text-[10px] font-semibold">PARTIAL / SCRUB</span></div>
             <div id="res-Support" class="text-xs text-zinc-400">Loading...</div>
           </div>
-          <div class="rounded-xl border border-amber-500/15 bg-[#0A090C] p-3.5 overflow-x-auto">
+          <div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-3.5 overflow-x-auto">
             <div class="flex items-center justify-between mb-2"><span class="font-bold text-sm text-white">Analyst</span><span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 text-[10px] font-semibold">HASH / BUCKET / TOKENIZE</span></div>
             <div id="res-Analyst" class="text-xs text-zinc-400">Loading...</div>
           </div>
-          <div class="rounded-xl border border-amber-500/15 bg-[#0A090C] p-3.5 overflow-x-auto">
+          <div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-3.5 overflow-x-auto">
             <div class="flex items-center justify-between mb-2"><span class="font-bold text-sm text-white">Auditor</span><span class="px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 text-[10px] font-semibold">COMPLIANCE / REDACT</span></div>
             <div id="res-Auditor" class="text-xs text-zinc-400">Loading...</div>
           </div>
         </div>
       </section>
 
-      <!-- Integrity Center + Audit Trail -->
+      <!-- Integrity Proof + Audit Trail -->
       <section class="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        <div id="integrity-section" class="xl:col-span-5 lux-card rounded-2xl p-5 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="font-bold text-base text-amber-300">Integrity Ledger (SHA-256 Verified)</h2>
-            <span class="text-xs text-emerald-400 font-semibold">9 Tables</span>
-          </div>
+        <div id="integrity-section" class="xl:col-span-5 cyber-card rounded-2xl p-5 space-y-3">
+          <h2 class="font-bold text-base text-white">DB Integrity Proof (9 Tables)</h2>
           <div id="integrity-table" class="overflow-x-auto text-xs text-zinc-400">Loading...</div>
         </div>
 
-        <div id="audit-section" class="xl:col-span-7 lux-card rounded-2xl p-5 space-y-3">
+        <div id="audit-section" class="xl:col-span-7 cyber-card rounded-2xl p-5 space-y-3">
           <div class="flex items-center justify-between">
-            <h2 class="font-bold text-base text-amber-300">Recent Activity · Tamper-Evident Audit</h2>
+            <h2 class="font-bold text-base text-white">Recent Activity · Tamper-Evident Audit</h2>
             <span class="text-xs text-emerald-400 font-semibold">Zero Raw PII</span>
           </div>
           <div class="max-h-72 overflow-y-auto overflow-x-auto">
@@ -413,9 +405,9 @@
       </section>
 
       <!-- Smart PII Scanner -->
-      <section id="scanner-section" class="lux-card rounded-2xl p-5 space-y-3">
+      <section id="scanner-section" class="cyber-card rounded-2xl p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="font-bold text-base text-amber-300">Smart PII Scanner (Schema + Samples + Local NER)</h2>
+          <h2 class="font-bold text-base text-white">Smart PII Scanner (Schema + Samples + Local NER)</h2>
           <span id="scan-stats" class="text-xs text-zinc-400">Scanning...</span>
         </div>
         <div class="max-h-64 overflow-y-auto overflow-x-auto">
@@ -429,22 +421,20 @@
       </section>
 
       <!-- Keyless Agentic Copilot -->
-      <section id="copilot-section" class="lux-card-glow rounded-2xl p-5 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="font-bold text-base text-amber-300">Keyless Agentic Copilot (Capped <code>agent</code> Role)</h2>
-            <p class="text-xs text-zinc-400">Saffron Bank · Advanced PII Protection for a More Secure Tomorrow</p>
-          </div>
+      <section id="copilot-section" class="cyber-card-glow rounded-2xl p-5 space-y-3">
+        <div>
+          <h2 class="font-bold text-base text-white">Keyless Agentic Copilot (Capped <code>agent</code> Role)</h2>
+          <p class="text-xs text-zinc-400">"Security is not an option, it's our foundation." — b1gate</p>
         </div>
         <div class="flex flex-col sm:flex-row gap-2">
-          <input id="copilot-q" type="text" value="Search where pan is ABCDE0000F" class="flex-1 rounded-xl border border-amber-500/25 bg-[#08070A] px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none" />
-          <select id="copilot-role" class="btn-tactile rounded-xl border border-amber-500/25 bg-[#08070A] px-3 py-2 text-xs text-amber-200">
+          <input id="copilot-q" type="text" value="Search where pan is ABCDE0000F" class="flex-1 rounded-xl border border-white/10 bg-[#08090C] px-3 py-2 text-xs text-white focus:border-red-500/60 focus:outline-none" />
+          <select id="copilot-role" class="btn-tactile rounded-xl border border-white/10 bg-[#08090C] px-3 py-2 text-xs text-zinc-200">
             <option value="Support">Ask as Support</option>
             <option value="Analyst">Ask as Analyst</option>
             <option value="Auditor">Ask as Auditor</option>
             <option value="Admin">Ask as Admin (UI raw, model capped)</option>
           </select>
-          <button onclick="runCopilot()" class="btn-tactile px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-zinc-950 font-bold text-xs whitespace-nowrap">Ask Copilot</button>
+          <button onclick="runCopilot()" class="btn-tactile px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-xs whitespace-nowrap">Ask Copilot</button>
         </div>
         <div id="copilot-out" class="text-xs text-zinc-300">Initializing Agentic Copilot...</div>
       </section>
@@ -468,22 +458,17 @@ const PRESETS = {
   mutation: 'PRAGMA table_info(customers);'
 };
 
-// Scroll-Spy for Left Sidebar Navigation
+// Scroll-Spy & Smooth Scroll for Left Sidebar
 function setActiveNav(secId) {
   document.querySelectorAll('#side-nav .nav-item').forEach(a => {
     const match = a.getAttribute('data-section') === secId;
     a.classList.toggle('active', match);
-    if (!match) {
-      a.classList.add('text-zinc-400');
-    } else {
-      a.classList.remove('text-zinc-400');
-    }
+    a.classList.toggle('text-zinc-400', !match);
   });
 }
 
 (function initScrollSpy() {
-  const navLinks = document.querySelectorAll('#side-nav .nav-item');
-  navLinks.forEach(link => {
+  document.querySelectorAll('#side-nav .nav-item').forEach(link => {
     link.addEventListener('click', (e) => {
       const id = link.getAttribute('data-section');
       const target = document.getElementById(id);
@@ -522,7 +507,7 @@ function escapeHtml(v) {
 function badgeClass(action) {
   if (action === 'ALLOW') return 'bg-emerald-500/15 text-emerald-400';
   if (action === 'REDACT' || action === 'BLOCK') return 'bg-red-500/15 text-red-400';
-  if (action === 'TOKENIZE' || action === 'BUCKET') return 'bg-amber-500/15 text-amber-300';
+  if (action === 'TOKENIZE' || action === 'BUCKET') return 'bg-amber-500/15 text-amber-400';
   return 'bg-sky-500/15 text-sky-400';
 }
 
@@ -694,7 +679,7 @@ function renderScanCatalog() {
   document.getElementById('scan-body').innerHTML = filtered.map(c => `
     <tr>
       <td class="px-2 py-1.5 font-mono text-zinc-200">${escapeHtml(c.table)}.${escapeHtml(c.column)}</td>
-      <td class="px-2 py-1.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${c.sensitivity_tag === 'PII_HIGH' ? 'bg-red-500/15 text-red-400' : (c.sensitivity_tag === 'FINANCIAL_CONFIDENTIAL' ? 'bg-amber-500/15 text-amber-300' : 'bg-sky-500/15 text-sky-400')}">${c.sensitivity_tag}</span></td>
+      <td class="px-2 py-1.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${c.sensitivity_tag === 'PII_HIGH' ? 'bg-red-500/15 text-red-400' : (c.sensitivity_tag === 'FINANCIAL_CONFIDENTIAL' ? 'bg-amber-500/15 text-amber-400' : 'bg-sky-500/15 text-sky-400')}">${c.sensitivity_tag}</span></td>
       <td class="px-2 py-1.5 text-zinc-400">${escapeHtml(c.column_hint || '—')}</td>
       <td class="px-2 py-1.5 font-mono text-zinc-300">${escapeHtml(c.pattern_id || '—')}</td>
       <td class="px-2 py-1.5 text-zinc-400">${escapeHtml(c.checksum_status)}</td>
@@ -720,7 +705,7 @@ async function runCopilot(retried = false) {
     copResp.json(),
     fetch('/api/ai/audit-summary').then(r => r.json())
   ]);
-  const traceHtml = (res.agent_trace || []).map(t => `<span class="inline-block px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 text-[11px] font-semibold mr-1 mb-1">Step ${t.step}: ${escapeHtml(t.action)} (${escapeHtml(t.status || 'OK')})</span>`).join('');
+  const traceHtml = (res.agent_trace || []).map(t => `<span class="inline-block px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 text-[11px] font-semibold mr-1 mb-1">Step ${t.step}: ${escapeHtml(t.action)} (${escapeHtml(t.status || 'OK')})</span>`).join('');
   document.getElementById('copilot-out').innerHTML = `
     <div class="mb-2"><strong>Agent Trace:</strong> ${traceHtml}</div>
     <div class="mb-1"><strong>Drafted SQL:</strong> <code class="font-mono bg-white/5 px-1.5 py-0.5 rounded text-zinc-100">${escapeHtml(res.drafted_sql)}</code></div>
