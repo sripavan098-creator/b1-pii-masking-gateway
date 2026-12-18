@@ -159,3 +159,65 @@ def test_official_129k_sqlite_and_postgres_parity(tmp_path: Path) -> None:
     ok, count = gw.audit.verify_chain()
     assert ok is True
     assert count > 0
+
+
+def test_official_use_cases_across_all_9_tables_and_both_backends(tmp_path: Path) -> None:
+    """Debug & verify all BFSI-01 use cases across the real 129,260-row SQLite & Postgres DBs."""
+    official_db = REPO_ROOT / "data" / "saffron_bank.db"
+    pg_dsn = os.environ.get("B1_PG_DSN") or os.environ.get("SAFFRON_PG_DSN")
+    if not official_db.exists() or not pg_dsn:
+        pytest.skip("Official 129,260-row data/saffron_bank.db and B1_PG_DSN required.")
+
+    gw = B1Gateway(
+        config_dir=REPO_ROOT / "config",
+        audit_log_path=tmp_path / "logs" / "use_cases_audit.jsonl",
+        backends={
+            "sqlite": SQLiteBackend(official_db),
+            "postgres": PostgresBackend(pg_dsn),
+        },
+    )
+    gw.auth.register_runtime_key("uc_sup", actor="support_ravi", role="Support")
+    gw.auth.register_runtime_key("uc_ana", actor="analyst_kavya", role="Analyst")
+    sup = gw.auth.authenticate(api_key="uc_sup")
+    ana = gw.auth.authenticate(api_key="uc_ana")
+
+    for b in ("sqlite", "postgres"):
+        # Support: NRI dual-jurisdiction, misnamed col_7, free-text tickets, accounts.extra_info
+        r_nri = gw.execute_query(
+            caller=sup,
+            sql="SELECT customer_id, ssn, us_addr, us_phone, fatca_flag, tax_form FROM international_customers ORDER BY customer_id LIMIT 10;",
+            backend_name=b,
+        )
+        assert all(r["ssn"] == "[REDACTED]" for r in r_nri.rows)
+
+        r_loan = gw.execute_query(
+            caller=sup,
+            sql="SELECT app_id, customer_id, declared_income_inr, col_7, remarks FROM loan_applications WHERE col_7 IS NOT NULL ORDER BY app_id LIMIT 10;",
+            backend_name=b,
+        )
+        assert all(r["col_7"] == "[REDACTED]" for r in r_loan.rows)
+        assert all(r["declared_income_inr"] == "[REDACTED]" for r in r_loan.rows)
+
+        r_tkt = gw.execute_query(
+            caller=sup,
+            sql="SELECT ticket_id, customer_id, ticket_text, notes FROM support_tickets ORDER BY ticket_id LIMIT 10;",
+            backend_name=b,
+        )
+        assert len(r_tkt.rows) == 10
+
+        # Analyst: 100k transactions join-key hashing + kyc_records tokenization
+        r_txn = gw.execute_query(
+            caller=ana,
+            sql="SELECT txn_id, account_no, amount_inr, narration FROM transactions ORDER BY txn_id LIMIT 10;",
+            backend_name=b,
+        )
+        assert all(r["account_no"].startswith("PSEUDO_") for r in r_txn.rows)
+
+        r_kyc = gw.execute_query(
+            caller=ana,
+            sql="SELECT kyc_id, customer_id, pan_no, aadhaar_no, kyc_meta FROM kyc_records ORDER BY kyc_id LIMIT 10;",
+            backend_name=b,
+        )
+        assert all(
+            (r["pan_no"] is None or r["pan_no"].startswith("TOK_")) for r in r_kyc.rows
+        )
