@@ -14,15 +14,16 @@ class NEREntity:
     end: int
 
 
-# Context-anchored patterns for names and street addresses in BFSI free-text/Hinglish notes
+# Context-anchored patterns for names and street addresses in BFSI free-text/Hinglish/Telugu notes
 _PERSON_PATTERNS = [
-    re.compile(r"\b(?:Mr\.?|Mrs\.?|Ms\.?|Shri|Smt\.?|Customer|Cust|Nominee|Father|Bhaiya|Sir)\s+([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)"),
-    re.compile(r"\b(?:name|father_name|nominee_nm)\s*[:=]\s*[\"']?([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)"),
+    re.compile(r"\b(?:Mr\.?|Mrs\.?|Ms\.?|Shri|Smt\.?|Customer|Cust|Nominee|Father|Bhaiya|Sir|Grahak)\s+([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)"),
+    re.compile(r"\b(?:name|father_name|nominee_nm|naam|peru)\s*[:=]\s*[\"']?([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)"),
     re.compile(r"\bMet\s+([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)\b"),
 ]
 
 _ADDRESS_PATTERNS = [
-    re.compile(r"\b\d{1,4}\s+[A-Z][A-Za-z0-9\s]{2,25}(?:Road|Rd|Street|St|Ter|Terrace|Nagar|Colony|Lane|Marg|Ave|Avenue)\b"),
+    re.compile(r"\b\d{1,4}\s+[A-Z][A-Za-z0-9\s]{2,25}(?:Road|Rd|Street|St|Ter|Terrace|Nagar|Colony|Lane|Marg|Ave|Avenue|Veethi)\b"),
+    re.compile(r"\b(?:pata|ilaka|address)\s*[:=]\s*([A-Z0-9][A-Za-z0-9\s,.-]{4,40})"),
     re.compile(r"\b(?:Bengaluru|Mumbai|Delhi|Chennai|Hyderabad|Pune|Kolkata|Kochi|San Jose|New York)\s+\d{5,6}\b"),
 ]
 

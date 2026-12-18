@@ -5,7 +5,9 @@ __pycache__/
 .env
 logs/
 data/*.db
+!data/saffron_bank.db
 data/backups/
 *.db
+!data/saffron_bank.db
 *.sql.gz
 .DS_Store
