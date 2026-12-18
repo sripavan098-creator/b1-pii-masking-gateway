@@ -8,6 +8,8 @@ import hmac
 import json
 import os
 import secrets
+import struct
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -28,6 +30,7 @@ class AuthenticatedCaller:
     role: str
     tenant_id: str
     auth_method: str
+    jti: str = ""
 
 
 class AuthResolver:
@@ -47,6 +50,11 @@ class AuthResolver:
         self._api_keys: dict[str, dict[str, str]] = {}
         self._runtime_keys: dict[str, dict[str, str]] = {}
         self._users_by_actor: dict[str, dict[str, str]] = {}
+        self._lock = threading.Lock()
+        self._revoked_jtis: dict[str, float] = {}
+        self._active_sessions: dict[str, dict[str, Any]] = {}
+        self._failed_logins: dict[str, list[float]] = {}
+        self._lockouts: dict[str, float] = {}
         self.reload()
 
     def reload(self) -> None:
@@ -83,17 +91,102 @@ class AuthResolver:
     def issue_signed_token(
         self, actor: str, role: str, tenant_id: str = "saffron_in", ttl_seconds: int = 3600
     ) -> str:
+        now = int(time.time())
+        jti = secrets.token_hex(12)
         payload = {
             "actor": actor,
             "role": role,
             "tenant_id": tenant_id,
-            "exp": int(time.time()) + ttl_seconds,
+            "jti": jti,
+            "iat": now,
+            "exp": now + ttl_seconds,
         }
         payload_b64 = base64.urlsafe_b64encode(
             json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
         ).decode("ascii")
         sig = hmac.new(self._secret, payload_b64.encode("ascii"), hashlib.sha256).hexdigest()
+        with self._lock:
+            self._active_sessions[jti] = {
+                "jti": jti,
+                "actor": actor,
+                "role": role,
+                "tenant_id": tenant_id,
+                "issued_at": now,
+                "expires_at": now + ttl_seconds,
+                "revoked": False,
+            }
         return f"b1.{payload_b64}.{sig}"
+
+    def revoke_token(self, token_or_jti: str) -> bool:
+        """Revoke a signed token (full token string or jti) until its expiry."""
+        jti = token_or_jti
+        if token_or_jti.startswith("b1."):
+            try:
+                payload = json.loads(base64.urlsafe_b64decode(token_or_jti.split(".")[1].encode("ascii")))
+                jti = str(payload.get("jti", ""))
+            except Exception:
+                return False
+        if not jti:
+            return False
+        with self._lock:
+            self._revoked_jtis[jti] = time.time() + 86400
+            if jti in self._active_sessions:
+                self._active_sessions[jti]["revoked"] = True
+        return True
+
+    def list_sessions(self) -> list[dict[str, Any]]:
+        now = int(time.time())
+        with self._lock:
+            return [
+                dict(s)
+                for s in self._active_sessions.values()
+                if s["expires_at"] >= now and not s["revoked"]
+            ]
+
+    def check_lockout(self, key: str) -> bool:
+        now = time.time()
+        with self._lock:
+            until = self._lockouts.get(key, 0.0)
+            if until > now:
+                return True
+            self._lockouts.pop(key, None)
+            return False
+
+    def record_failed_login(self, key: str, max_attempts: int = 5, window_sec: int = 300, lock_sec: int = 120) -> bool:
+        now = time.time()
+        with self._lock:
+            attempts = [t for t in self._failed_logins.get(key, []) if now - t <= window_sec]
+            attempts.append(now)
+            self._failed_logins[key] = attempts
+            if len(attempts) >= max_attempts:
+                self._lockouts[key] = now + lock_sec
+                return True
+            return False
+
+    def clear_failed_logins(self, key: str) -> None:
+        with self._lock:
+            self._failed_logins.pop(key, None)
+            self._lockouts.pop(key, None)
+
+    @staticmethod
+    def verify_totp_code(secret_b32: str, code: str, window: int = 1) -> bool:
+        """Verify 6-digit RFC 6238 TOTP code using Python stdlib only."""
+        if not code or not code.isdigit() or len(code) != 6:
+            return False
+        padded = secret_b32.strip().upper() + "=" * ((8 - len(secret_b32.strip()) % 8) % 8)
+        try:
+            key = base64.b32decode(padded, casefold=True)
+        except Exception:
+            return False
+        counter = int(time.time()) // 30
+        for offset in range(-window, window + 1):
+            msg = struct.pack(">Q", counter + offset)
+            digest = hmac.new(key, msg, hashlib.sha1).digest()
+            pos = digest[-1] & 0x0F
+            truncated = struct.unpack(">I", digest[pos : pos + 4])[0] & 0x7FFFFFFF
+            if f"{truncated % 1000000:06d}" == code:
+                return True
+        return False
 
     def verify_signed_token(self, token: str) -> AuthenticatedCaller:
         parts = token.split(".")
@@ -109,11 +202,16 @@ class AuthResolver:
             raise AuthenticationError("Corrupt token payload.", "AUTH_INVALID_TOKEN") from exc
         if int(payload.get("exp", 0)) < int(time.time()):
             raise AuthenticationError("Session token expired.", "AUTH_EXPIRED")
+        jti = str(payload.get("jti", ""))
+        with self._lock:
+            if jti and jti in self._revoked_jtis:
+                raise AuthenticationError("Session token has been revoked.", "AUTH_REVOKED")
         return AuthenticatedCaller(
             actor=str(payload["actor"]),
             role=str(payload["role"]),
             tenant_id=str(payload.get("tenant_id", "saffron_in")),
             auth_method="signed_token",
+            jti=jti,
         )
 
     def authenticate(

@@ -39,6 +39,10 @@ class GatewayResponse:
     column_metadata: dict[str, dict[str, Any]]
     security_flags: dict[str, Any]
     audit_records: list[dict[str, Any]]
+    duration_ms: float = 0.0
+    total_rows: int = 0
+    page: int = 1
+    page_size: int = 100
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -64,6 +68,7 @@ class B1Gateway:
         self.backends = backends
         self._lock = threading.Lock()
         self._burst_history: dict[tuple[str, str], deque[tuple[float, int]]] = defaultdict(deque)
+        self._query_history: deque[dict[str, Any]] = deque(maxlen=100)
 
     def reload_policies(self) -> dict[str, Any]:
         self.auth.reload()
@@ -95,6 +100,13 @@ class B1Gateway:
         )
         return burst_triggered, purpose_mismatch
 
+    def recent_query_history(self, *, actor: str | None = None, limit: int = 30) -> list[dict[str, Any]]:
+        with self._lock:
+            items = list(self._query_history)
+        if actor:
+            items = [i for i in items if i["actor"] == actor]
+        return items[:limit]
+
     def execute_query(
         self,
         *,
@@ -103,7 +115,10 @@ class B1Gateway:
         backend_name: str = "sqlite",
         purpose: str | None = None,
         session_id: str | None = None,
+        page: int = 1,
+        page_size: int = 100,
     ) -> GatewayResponse:
+        t_start = time.monotonic()
         if backend_name not in self.backends:
             raise ValueError(f"Unknown backend '{backend_name}'.")
         backend = self.backends[backend_name]
@@ -200,6 +215,27 @@ class B1Gateway:
             )
             audit_records.append(rec)
 
+        total_rows = len(masked_rows)
+        eff_page = max(1, page)
+        eff_size = max(1, min(500, page_size))
+        start_idx = (eff_page - 1) * eff_size
+        paged_rows = masked_rows[start_idx : start_idx + eff_size]
+        duration_ms = round((time.monotonic() - t_start) * 1000, 2)
+
+        with self._lock:
+            self._query_history.appendleft(
+                {
+                    "timestamp": audit_records[0]["timestamp"] if audit_records else "",
+                    "actor": caller.actor,
+                    "role": caller.role,
+                    "backend": backend_name,
+                    "query_digest": decision.query_digest,
+                    "row_count": total_rows,
+                    "duration_ms": duration_ms,
+                    "status": "OK",
+                }
+            )
+
         return GatewayResponse(
             backend=backend_name,
             actor=caller.actor,
@@ -207,9 +243,9 @@ class B1Gateway:
             tenant_id=caller.tenant_id,
             purpose=purpose,
             query_digest=decision.query_digest,
-            row_count=len(masked_rows),
+            row_count=len(paged_rows),
             columns=columns,
-            rows=masked_rows,
+            rows=paged_rows,
             column_metadata=col_meta,
             security_flags={
                 "burst_triggered": burst_triggered,
@@ -217,6 +253,10 @@ class B1Gateway:
                 "outbound_sweep_hits": sweep_hits,
             },
             audit_records=audit_records,
+            duration_ms=duration_ms,
+            total_rows=total_rows,
+            page=eff_page,
+            page_size=eff_size,
         )
 
     def compare_roles(
