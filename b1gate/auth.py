@@ -36,7 +36,14 @@ class AuthResolver:
     def __init__(self, users_path: Path | str, signing_secret: str | None = None) -> None:
         self.users_path = Path(users_path)
         env_secret = signing_secret or os.environ.get("B1_AUTH_SECRET")
-        self._secret = env_secret.encode("utf-8") if env_secret else secrets.token_bytes(32)
+        if env_secret:
+            self._secret = env_secret.encode("utf-8")
+        elif os.environ.get("VERCEL_DEPLOYMENT_ID") or os.environ.get("VERCEL"):
+            # Consistent across all serverless instances of the same Vercel deployment
+            dep_seed = f"{os.environ.get('VERCEL_DEPLOYMENT_ID', 'vercel')}:{os.environ.get('VERCEL_URL', 'b1gate')}"
+            self._secret = hashlib.sha256(dep_seed.encode("utf-8")).digest()
+        else:
+            self._secret = secrets.token_bytes(32)
         self._api_keys: dict[str, dict[str, str]] = {}
         self._runtime_keys: dict[str, dict[str, str]] = {}
         self._users_by_actor: dict[str, dict[str, str]] = {}

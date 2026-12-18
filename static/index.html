@@ -448,7 +448,14 @@ function renderRoleTable(role, data) {
   container.innerHTML = html;
 }
 
-async function runCompare() {
+async function refreshDemoSessions() {
+  const sess = await fetch('/api/demo/sessions').then(r => r.json());
+  ADMIN_TOKEN = sess.Admin;
+  DEMO_TOKEN_MAP = sess;
+  DEMO_TOKENS = [sess.Admin, sess.Support, sess.Analyst, sess.Auditor];
+}
+
+async function runCompare(retried = false) {
   const errBox = document.getElementById('error-box');
   errBox.style.display = 'none';
   const sql = document.getElementById('sql-input').value;
@@ -459,6 +466,10 @@ async function runCompare() {
     body: JSON.stringify({sql, backend, tokens: DEMO_TOKENS})
   });
   const data = await resp.json();
+  if (resp.status === 401 && !retried) {
+    await refreshDemoSessions();
+    return runCompare(true);
+  }
   if (!resp.ok) {
     errBox.style.display = 'block';
     errBox.innerText = `BLOCKED (${data.detail?.reason_code || 'ERROR'}): ${data.detail?.error || JSON.stringify(data)}`;
