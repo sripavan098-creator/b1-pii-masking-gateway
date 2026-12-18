@@ -124,7 +124,7 @@ allowed_origins = [
     o.strip()
     for o in os.environ.get(
         "B1_CORS_ORIGINS",
-        "http://127.0.0.1:8000,http://localhost:8000,http://127.0.0.1:8010",
+        "http://127.0.0.1:8000,http://localhost:8000,http://127.0.0.1:8010,https://b1-pii-masking-gateway.vercel.app,https://b1gate.onrender.com",
     ).split(",")
     if o.strip()
 ]
