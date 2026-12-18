@@ -1,9 +1,12 @@
 PY ?= python3
 
-.PHONY: setup data test selftest demo serve report zip all clean
+.PHONY: setup setup-dev data test selftest demo serve bench report zip all clean
 
-setup:            ## install runtime + test dependencies
+setup:            ## install runtime dependencies
 	$(PY) -m pip install -r requirements.txt
+
+setup-dev:        ## install runtime + test + coverage dependencies
+	$(PY) -m pip install -r requirements-dev.txt
 
 data:             ## regenerate data/sample/*.csv (deterministic, seed 42)
 	$(PY) scripts/generate_dataset.py
@@ -19,6 +22,9 @@ demo:             ## one query, four roles, side by side
 
 serve:            ## run the API + web UI on http://127.0.0.1:8000
 	$(PY) -m uvicorn b1gate.app:app --host 0.0.0.0 --port 8000
+
+bench:            ## measure masking latency on the 129k-row dump -> reports/PERFORMANCE.md
+	$(PY) scripts/benchmark.py --iterations 15
 
 report:           ## run pytest and regenerate reports/
 	./scripts/run_reports.sh

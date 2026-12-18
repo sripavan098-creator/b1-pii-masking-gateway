@@ -22,3 +22,4 @@ WhatsApp *.zip
 
 # Official pack is published as a GitHub Release asset, not tracked in git
 data/pack/*.zip
+.coverage

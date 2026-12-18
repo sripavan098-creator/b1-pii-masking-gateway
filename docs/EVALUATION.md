@@ -67,10 +67,46 @@ source tables before and after the masking.
 
 | Job | What it proves |
 |---|---|
-| `test` (Python 3.11, 3.12) | pytest + selftest against SQLite **and a real `postgres:16` service**; 79 passed, 0 skipped |
+| `test` (Python 3.11, 3.12) | pytest + selftest against SQLite **and a real `postgres:16` service**; 103 tests, 0 skipped in CI |
 | `ui` | Playwright drives the shipped UI: sign in as Support, run a query, assert the card number is masked |
 | `security` | `bandit -ll` (zero medium+ findings) and a gitleaks secret scan |
 | `package` | `scripts/package_submission.py` builds the submission zip |
+
+## Tamper evidence, proven by breaking it
+
+`tests/test_audit_tamper.py` edits the log the way an attacker would and asserts the
+verifier notices every time:
+
+| Attack | Result |
+|---|---|
+| Change a field in an entry | `verify_chain()` returns `False` at that index |
+| Delete a middle entry | `False` at the first orphaned link |
+| Reorder two entries | `False` at the first `prev_hash` mismatch |
+| Write a truncated JSON line | `False` at that line, not an exception |
+| Edit an entry and recompute its own hash | `False` at the **next** entry |
+
+The same file asserts that no raw card number or CIF ever reaches the log, and that
+`GET /api/audit/verify` reports `chain_valid: false` once a record is edited.
+
+`tests/test_postgres_bootstrap.py` repeats the chain check against PostgreSQL JSONB
+and confirms the bootstrap loads all 129,260 rows, table by table, matching the
+official SQLite dump count for count.
+
+## Performance
+
+`make bench` writes `reports/PERFORMANCE.md` from the real gateway on the official
+129,260-row dump. Two numbers matter:
+
+| Workload | p50 |
+|---|---|
+| Support lookup with `LIMIT 100` | 8 ms |
+| Analyst page, 500 masked rows | 26 ms |
+| Full transaction scan (129k rows fetched, 500 returned) | 374 ms |
+
+Masking used to run over the entire result set before the page was cut, and the token
+vault rescanned itself once per masked cell. Both are fixed: a 500-row Analyst page
+went from 1,049 ms to 26 ms. The remaining 374 ms is the row fetch that an exact
+`total_rows` requires; a query that carries its own `LIMIT` stays in single digits.
 
 ## Limits, stated plainly
 
@@ -87,3 +123,6 @@ source tables before and after the masking.
 - The 39 MB evaluation pack is a release asset
   ([`zenith26-pack`](https://github.com/sripavan098-creator/b1-pii-masking-gateway/releases/tag/zenith26-pack)),
   not part of the checkout.
+- Line coverage of `b1gate` is 84.5% locally and higher in CI, where the PostgreSQL
+  tests run. The uncovered remainder is mostly MySQL wire protocol, which needs a
+  live server, and defensive branches that the guard rejects before they execute.
