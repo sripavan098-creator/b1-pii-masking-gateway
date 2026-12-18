@@ -106,26 +106,37 @@ class HashChainedAuditLog:
             "query_digest": query_digest,
         }
         with self._lock:
-            entry_hash = self._compute_hash(payload, self._prev_hash)
-            record = {**payload, "prev_hash": self._prev_hash, "entry_hash": entry_hash}
-            with self.log_path.open("a", encoding="utf-8") as f:
-                f.write(json.dumps(record, ensure_ascii=False) + "\n")
             if self._pg_ready:
                 try:
                     import psycopg2
 
                     conn = psycopg2.connect(self.pg_dsn, connect_timeout=5)
-                    conn.autocommit = True
                     try:
-                        with conn.cursor() as cur:
-                            cur.execute(
-                                "INSERT INTO b1gate_audit_events (payload, prev_hash, entry_hash) VALUES (%s::jsonb, %s, %s);",
-                                (json.dumps(payload, ensure_ascii=False), self._prev_hash, entry_hash),
-                            )
+                        with conn:
+                            with conn.cursor() as cur:
+                                cur.execute("LOCK TABLE b1gate_audit_events IN EXCLUSIVE MODE;")
+                                cur.execute("SELECT entry_hash FROM b1gate_audit_events ORDER BY id DESC LIMIT 1;")
+                                row = cur.fetchone()
+                                prev_h = str(row[0]) if row and row[0] else "GENESIS_0000000000000000"
+                                entry_hash = self._compute_hash(payload, prev_h)
+                                cur.execute(
+                                    "INSERT INTO b1gate_audit_events (payload, prev_hash, entry_hash) VALUES (%s::jsonb, %s, %s);",
+                                    (json.dumps(payload, ensure_ascii=False), prev_h, entry_hash),
+                                )
+                        record = {**payload, "prev_hash": prev_h, "entry_hash": entry_hash}
+                        with self.log_path.open("a", encoding="utf-8") as f:
+                            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+                        self._prev_hash = entry_hash
+                        return record
                     finally:
                         conn.close()
                 except Exception:
                     pass
+
+            entry_hash = self._compute_hash(payload, self._prev_hash)
+            record = {**payload, "prev_hash": self._prev_hash, "entry_hash": entry_hash}
+            with self.log_path.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(record, ensure_ascii=False) + "\n")
             self._prev_hash = entry_hash
             return record
 
