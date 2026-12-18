@@ -196,7 +196,7 @@
 
   <section class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <h2 style="margin:0;">4. Auto-Tagging Catalog (Schema Metadata + Row Samples)</h2>
+      <h2 style="margin:0;">4. Auto-Tagging Catalog (Schema Metadata + Row Samples + NER)</h2>
       <button onclick="loadScanCatalog()">Refresh Auto-Scanner (/api/scan)</button>
     </div>
     <div style="max-height:260px;overflow-y:auto;">
@@ -206,10 +206,25 @@
       </table>
     </div>
   </section>
+
+  <section class="card">
+    <h2>5. AI Gateway Copilot (Capped <code>agent</code> Role · Zero Raw PII to Model)</h2>
+    <div class="twist-bar" style="margin-bottom:10px;">
+      <input id="copilot-q" type="text" value="Show recent Hinglish WhatsApp support tickets" style="flex:1;min-width:260px;background:#090e1a;color:#dbeafe;border:1px solid var(--border);padding:8px 10px;border-radius:8px;font-size:13px;" />
+      <select id="copilot-role">
+        <option value="Support">Ask as Support</option>
+        <option value="Analyst">Ask as Analyst</option>
+        <option value="Admin">Ask as Admin (UI raw, model capped)</option>
+      </select>
+      <button class="primary" onclick="runCopilot()">Ask Copilot</button>
+    </div>
+    <div id="copilot-out" style="font-size:12px;color:var(--muted);">Ask a plain-language question to test the capped agent role...</div>
+  </section>
 </main>
 
 <script>
 let DEMO_TOKENS = [];
+let DEMO_TOKEN_MAP = {};
 let ADMIN_TOKEN = '';
 const PRESETS = {
   tickets: 'SELECT ticket_id, customer_id, channel, ticket_text, notes FROM support_tickets LIMIT 5;',
@@ -340,12 +355,29 @@ async function loadScanCatalog() {
   `).join('');
 }
 
+async function runCopilot() {
+  const q = document.getElementById('copilot-q').value;
+  const role = document.getElementById('copilot-role').value;
+  const backend = document.getElementById('backend-select').value;
+  const res = await (await fetch('/api/ai/copilot', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + DEMO_TOKEN_MAP[role]},
+    body: JSON.stringify({question: q, backend})
+  })).json();
+  document.getElementById('copilot-out').innerHTML = `
+    <div style="margin-bottom:6px;"><strong>Drafted SQL:</strong> <code>${escapeHtml(res.drafted_sql)}</code></div>
+    <div style="margin-bottom:6px;"><strong>Explanation (${res.provider}):</strong> ${escapeHtml(res.explanation)}</div>
+  `;
+  await refreshStatus();
+}
+
 (async function init() {
   const [h, sess] = await Promise.all([
     fetch('/api/health').then(r => r.json()),
     fetch('/api/demo/sessions').then(r => r.json())
   ]);
   ADMIN_TOKEN = sess.Admin;
+  DEMO_TOKEN_MAP = sess;
   DEMO_TOKENS = [sess.Admin, sess.Support, sess.Analyst];
   const sel = document.getElementById('backend-select');
   sel.innerHTML = h.backends.map(b => `<option value="${b}">${b.toUpperCase()}</option>`).join('');

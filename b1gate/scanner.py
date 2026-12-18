@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Optional
 
+from .ner import LocalNER
+
 
 TAG_PRIORITY = {
     "PII_HIGH": 5,
@@ -56,9 +58,11 @@ class PolicyScanner:
         self,
         config_dir: Path | str,
         ner_scorer: Optional[Callable[[str], list[str]]] = None,
+        enable_ner: bool = True,
     ) -> None:
         self.config_dir = Path(config_dir)
-        self.ner_scorer = ner_scorer  # Optional extra; disabled by default, can only raise tags
+        self.ner = LocalNER() if enable_ner else None
+        self.ner_scorer = ner_scorer or (self.ner.detect_labels if self.ner else None)
         self.patterns_config: dict[str, Any] = {}
         self.policy_config: dict[str, Any] = {}
         self.compiled_patterns: list[CompiledPattern] = []

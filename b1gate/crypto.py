@@ -132,6 +132,8 @@ class CryptoMasker:
         scrubbed = text
         for pat in self.scanner.compiled_patterns:
             scrubbed = pat.regex.sub(f"[{pat.name}_REDACTED]", scrubbed)
+        if getattr(self.scanner, "ner", None) is not None:
+            scrubbed = self.scanner.ner.scrub_entities(scrubbed)
         return scrubbed
 
     def outbound_leak_sweep(

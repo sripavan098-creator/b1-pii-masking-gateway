@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from .ai.copilot import GatewayCopilot, PolicyTwistCopilot
 from .auth import AuthenticationError
 from .backends.mysql_backend import MySQLBackend
 from .backends.postgres_backend import PostgresBackend
@@ -52,6 +53,8 @@ gateway = B1Gateway(
     audit_log_path=AUDIT_LOG,
     backends=_build_backends(),
 )
+gateway_copilot = GatewayCopilot(gateway)
+twist_copilot = PolicyTwistCopilot(gateway)
 
 app = FastAPI(title="b1gate — Saffron Bank Zero-Trust PII Masking Gateway", debug=False)
 
@@ -92,6 +95,24 @@ class CompareRequest(BaseModel):
 class TwistRequest(BaseModel):
     column: str = Field(default="card_no", min_length=1, max_length=64)
     action: str = Field(default="REDACT", min_length=1, max_length=32)
+
+
+class CopilotRequest(BaseModel):
+    question: str = Field(..., min_length=1, max_length=500)
+    backend: str = Field(default="sqlite", max_length=32)
+
+
+class TwistProposeRequest(BaseModel):
+    instruction: str = Field(..., min_length=1, max_length=300)
+    backend: str = Field(default="sqlite", max_length=32)
+
+
+class TwistApplyAIRequest(BaseModel):
+    role: str = Field(..., min_length=1, max_length=32)
+    column: str = Field(..., min_length=1, max_length=64)
+    action: str = Field(..., min_length=1, max_length=32)
+    approved: bool = False
+    confirm_weaken: bool = False
 
 
 @app.get("/")
@@ -241,3 +262,55 @@ def apply_live_twist(
         json.dump(cfg, f, indent=2)
     info = gateway.reload_policies()
     return {"twist_applied": True, "column": req.column, "action": req.action, **info}
+
+
+@app.post("/api/ai/copilot")
+def run_copilot(
+    req: CopilotRequest,
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    try:
+        caller = gateway.auth.authenticate(authorization=authorization, api_key=x_api_key)
+    except AuthenticationError as exc:
+        raise HTTPException(status_code=401, detail={"error": str(exc), "reason_code": exc.reason_code})
+    return gateway_copilot.ask(invoker=caller, question=req.question, backend_name=req.backend)
+
+
+@app.post("/api/ai/twist/propose")
+def propose_twist(
+    req: TwistProposeRequest,
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    try:
+        caller = gateway.auth.authenticate(authorization=authorization, api_key=x_api_key)
+    except AuthenticationError as exc:
+        raise HTTPException(status_code=401, detail={"error": str(exc), "reason_code": exc.reason_code})
+    if caller.role != "Admin":
+        raise HTTPException(status_code=403, detail={"error": "Admin role required", "reason_code": "ROLE_REQUIRED"})
+    return twist_copilot.propose(req.instruction, backend_name=req.backend)
+
+
+@app.post("/api/ai/twist/apply")
+def apply_twist_ai(
+    req: TwistApplyAIRequest,
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    try:
+        caller = gateway.auth.authenticate(authorization=authorization, api_key=x_api_key)
+    except AuthenticationError as exc:
+        raise HTTPException(status_code=401, detail={"error": str(exc), "reason_code": exc.reason_code})
+    if caller.role != "Admin":
+        raise HTTPException(status_code=403, detail={"error": "Admin role required", "reason_code": "ROLE_REQUIRED"})
+    try:
+        return twist_copilot.apply(
+            role=req.role,
+            column=req.column,
+            action=req.action,
+            approved=req.approved,
+            confirm_weaken=req.confirm_weaken,
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail={"error": str(exc), "reason_code": "TWIST_CONFIRMATION_REQUIRED"})
