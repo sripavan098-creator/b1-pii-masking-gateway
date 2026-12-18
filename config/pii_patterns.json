@@ -5,7 +5,7 @@
     {
       "name": "AADHAAR",
       "sensitivity_tag": "PII_HIGH",
-      "regex": "(?<!\\d)(?:\\d{4}[\\s-]?\\d{4}[\\s-]?\\d{4})(?!\\d)",
+      "regex": "(?<![\\d-])(?:\\d{4}[\\s-]?\\d{4}[\\s-]?\\d{4})(?![\\d-])",
       "validate_checksum": false
     },
     {

@@ -1,0 +1,106 @@
+ticket_id,customer_id,created_ts,channel,category,priority,ticket_text,notes,status,resolved_ts,assigned_to
+TKT000001,CUST00003,2026-06-08T06:18:00,CALL,UPI,LOW,"Statement chahiye email ishaan.patel13@saffronbank.example par, account 937377088167",Verified last-4,OPEN,,support_neha
+TKT000002,CUST00003,2026-07-03T05:33:00,APP,CARD,HIGH,"KYC rejected dikha raha hai, PAN IZZOJ6872G, dob mismatch",Aadhaar 6309 8050 0978 shared,PENDING,,support_ravi
+TKT000003,CUST00007,2026-07-08T01:21:00,CALL,NETBANKING,HIGH,"ATM se cash nahi nikla, card 5500-8941-2989-1472, branch IFSC SAFF0000011",Verified last-4,OPEN,,support_arun
+TKT000004,CUST00009,2026-08-12T08:19:00,BRANCH,KYC,HIGH,"Loan EMI auto-debit fail, call +91-6724005045 after 6pm",Callback +91-6724005045,RESOLVED,,support_divya
+TKT000005,CUST00009,2026-08-07T14:59:00,WHATSAPP,ACCOUNT,HIGH,"Cheque bounce ho gaya, beneficiary account 960754368373, contact +91-6724005045",Escalated to branch,RESOLVED,,support_divya
+TKT000006,CUST00017,2026-06-15T21:41:00,BRANCH,LOAN,LOW,"KYC rejected dikha raha hai, PAN PDVYE0826U, dob mismatch",Verified last-4,OPEN,,support_neha
+TKT000007,CUST00018,2026-08-17T18:28:00,BRANCH,LOAN,HIGH,"KYC rejected dikha raha hai, PAN XUNLM7661V, dob mismatch",Escalated to branch,PENDING,,support_neha
+TKT000008,CUST00022,2026-07-04T22:20:00,APP,LOAN,HIGH,"Net banking locked, reset link aadhya.bose26@mailbox.example pe nahi aaya",Verified last-4,OPEN,,support_arun
+TKT000009,CUST00024,2026-06-25T00:20:00,CALL,UPI,MED,"UPI kabir48@saffronupi se payment fail ho raha hai, alternate number +91-8849825449 hai",Verified last-4,OPEN,,support_divya
+TKT000010,CUST00024,2026-07-26T14:47:00,EMAIL,LOAN,LOW,"UPI kabir62@saffronupi se payment fail ho raha hai, alternate number +91-8849825449 hai",Aadhaar 6577 5901 7518 shared,OPEN,,support_neha
+TKT000011,CUST00026,2026-07-30T09:24:00,CALL,LOAN,MED,"Statement chahiye email ritu.reddy67@mailbox.example par, account 951438888667",Aadhaar 3380 0030 7562 shared,OPEN,,support_divya
+TKT000012,CUST00027,2026-08-29T14:34:00,BRANCH,KYC,HIGH,"Cheque bounce ho gaya, beneficiary account 961161512446, contact +91-8374741124",Verified last-4,OPEN,,support_divya
+TKT000013,CUST00034,2026-09-02T06:14:00,CALL,ACCOUNT,LOW,"KYC rejected dikha raha hai, PAN EWXXN1493G, dob mismatch",Callback +91-6660880199,RESOLVED,,support_neha
+TKT000014,CUST00035,2026-06-14T05:08:00,CALL,NETBANKING,HIGH,"ATM se cash nahi nikla, card 6011-5937-2417-5612, branch IFSC SAFF0000012",Escalated to branch,PENDING,,support_divya
+TKT000015,CUST00037,2026-07-22T14:25:00,WHATSAPP,UPI,MED,"Net banking locked, reset link pooja.chatterjee85@saffronbank.example pe nahi aaya",Verified last-4,OPEN,,support_arun
+TKT000016,CUST00039,2026-08-23T12:44:00,APP,NETBANKING,HIGH,"Cheque bounce ho gaya, beneficiary account 962469205576, contact +91-7137213865",Verified last-4,OPEN,,support_arun
+TKT000017,CUST00040,2026-09-12T08:54:00,WHATSAPP,LOAN,HIGH,"Aadhaar 2759 5794 7284 update karna hai, document divya.chatterjee61@webmail.example pe bheja hai",Aadhaar 2759 5794 7284 shared,PENDING,,support_arun
+TKT000018,CUST00041,2026-08-20T10:31:00,CALL,KYC,MED,"ATM se cash nahi nikla, card 4111-5973-1172-1001, branch IFSC SAFF0000009",Verified last-4,RESOLVED,,support_arun
+TKT000019,CUST00043,2026-06-13T21:39:00,WHATSAPP,UPI,LOW,"Cheque bounce ho gaya, beneficiary account 988670335754, contact +91-9925132719",Escalated to branch,RESOLVED,,support_ravi
+TKT000020,CUST00045,2026-06-04T08:16:00,CALL,ACCOUNT,MED,"KYC rejected dikha raha hai, PAN GVLEY1103T, dob mismatch",Aadhaar 4405 1477 0538 shared,RESOLVED,,support_divya
+TKT000021,CUST00048,2026-07-02T04:18:00,WHATSAPP,KYC,LOW,"KYC rejected dikha raha hai, PAN STMFT1450I, dob mismatch",Escalated to branch,OPEN,,support_ravi
+TKT000022,CUST00049,2026-07-28T15:14:00,CALL,NETBANKING,LOW,"ATM se cash nahi nikla, card 5500-6640-2462-1133, branch IFSC SAFF0000007",Escalated to branch,OPEN,,support_arun
+TKT000023,CUST00051,2026-06-28T02:21:00,WHATSAPP,CARD,LOW,"Loan EMI auto-debit fail, call +91-7927524372 after 6pm",Aadhaar 6765 8018 5694 shared,PENDING,,support_divya
+TKT000024,CUST00052,2026-08-15T18:30:00,APP,ACCOUNT,HIGH,"Statement chahiye email ritu.bose52@saffronbank.example par, account 992344557360",Verified last-4,OPEN,,support_ravi
+TKT000025,CUST00053,2026-06-18T20:09:00,APP,LOAN,HIGH,"UPI aadhya17@saffronupi se payment fail ho raha hai, alternate number +91-6456083318 hai",Callback +91-6456083318,RESOLVED,,support_neha
+TKT000026,CUST00054,2026-07-24T08:52:00,APP,ACCOUNT,LOW,"Aadhaar 2552 8183 2538 update karna hai, document krishna.sharma24@webmail.example pe bheja hai",Aadhaar 2552 8183 2538 shared,RESOLVED,,support_neha
+TKT000027,CUST00055,2026-08-08T09:46:00,WHATSAPP,CARD,MED,"ATM se cash nahi nikla, card 5500-3865-8571-3243, branch IFSC SAFF0000009",Verified last-4,PENDING,,support_arun
+TKT000028,CUST00056,2026-06-30T16:17:00,WHATSAPP,UPI,HIGH,"Nominee change karna hai, name Harish Verma, aadhaar 2429 0257 2520",Aadhaar 2429 0257 2520 shared,PENDING,,support_divya
+TKT000029,CUST00056,2026-06-14T21:47:00,WHATSAPP,UPI,HIGH,"Cheque bounce ho gaya, beneficiary account 919307777888, contact +91-8787300244",Callback +91-8787300244,OPEN,,support_arun
+TKT000030,CUST00058,2026-06-14T17:04:00,BRANCH,UPI,MED,"ATM se cash nahi nikla, card 4111-5871-7586-4700, branch IFSC SAFF0000005",Aadhaar 7880 0616 7567 shared,OPEN,,support_arun
+TKT000031,CUST00059,2026-07-13T22:49:00,APP,UPI,HIGH,"UPI kavya53@saffronupi se payment fail ho raha hai, alternate number +91-9635148468 hai",Callback +91-9635148468,OPEN,,support_divya
+TKT000032,CUST00061,2026-07-19T00:22:00,BRANCH,KYC,MED,"Aadhaar 5436 2620 4439 update karna hai, document rahul.rao83@mailbox.example pe bheja hai",Verified last-4,OPEN,,support_ravi
+TKT000033,CUST00064,2026-06-19T13:04:00,BRANCH,CARD,LOW,"UPI krishna21@saffronupi se payment fail ho raha hai, alternate number +91-9601227770 hai",Callback +91-9601227770,PENDING,,support_divya
+TKT000034,CUST00064,2026-06-19T01:49:00,EMAIL,ACCOUNT,MED,"KYC rejected dikha raha hai, PAN ANSKR1467D, dob mismatch",Aadhaar 9957 6024 3757 shared,OPEN,,support_divya
+TKT000035,CUST00066,2026-06-10T15:00:00,BRANCH,NETBANKING,HIGH,"Cheque bounce ho gaya, beneficiary account 996054307581, contact +91-9497677622",Aadhaar 7454 4702 2960 shared,RESOLVED,,support_neha
+TKT000036,CUST00067,2026-07-01T11:18:00,WHATSAPP,CARD,MED,"ATM se cash nahi nikla, card 6011-5110-7228-6757, branch IFSC SAFF0000008",Verified last-4,RESOLVED,,support_ravi
+TKT000037,CUST00068,2026-06-05T05:00:00,BRANCH,NETBANKING,MED,"Nominee change karna hai, name Diya Subramanian, aadhaar 8811 8071 5695",Escalated to branch,PENDING,,support_arun
+TKT000038,CUST00069,2026-09-12T01:18:00,CALL,NETBANKING,MED,"Loan EMI auto-debit fail, call +91-9580304687 after 6pm",Escalated to branch,OPEN,,support_ravi
+TKT000039,CUST00070,2026-08-30T01:46:00,APP,KYC,LOW,"Loan EMI auto-debit fail, call +91-7375636205 after 6pm",Escalated to branch,OPEN,,support_divya
+TKT000040,CUST00072,2026-07-27T11:46:00,BRANCH,UPI,LOW,"Cheque bounce ho gaya, beneficiary account 956059602873, contact +91-7663778052",Aadhaar 4182 0970 2316 shared,PENDING,,support_neha
+TKT000041,CUST00075,2026-06-06T03:27:00,EMAIL,KYC,LOW,"Cheque bounce ho gaya, beneficiary account 970840592753, contact +91-9391025743",Verified last-4,OPEN,,support_ravi
+TKT000042,CUST00076,2026-06-05T16:11:00,BRANCH,CARD,LOW,"ATM se cash nahi nikla, card 6011-5072-7036-8404, branch IFSC SAFF0000007",Escalated to branch,PENDING,,support_neha
+TKT000043,CUST00076,2026-06-01T13:40:00,CALL,CARD,LOW,"KYC rejected dikha raha hai, PAN FLFWE3728D, dob mismatch",Escalated to branch,PENDING,,support_ravi
+TKT000044,CUST00077,2026-08-27T01:38:00,EMAIL,LOAN,MED,"Loan EMI auto-debit fail, call +91-6649328980 after 6pm",Verified last-4,OPEN,,support_neha
+TKT000045,CUST00078,2026-09-06T20:25:00,EMAIL,LOAN,LOW,"Sir card 5500-9788-9684-9004 block ho gaya, PAN EOWPJ2333X verify kar dijiye please",Aadhaar 2591 2662 0157 shared,OPEN,,support_ravi
+TKT000046,CUST00084,2026-08-28T01:47:00,WHATSAPP,CARD,MED,"UPI ira51@saffronupi se payment fail ho raha hai, alternate number +91-6260650191 hai",Verified last-4,RESOLVED,,support_divya
+TKT000047,CUST00087,2026-06-06T17:24:00,WHATSAPP,KYC,MED,"Cheque bounce ho gaya, beneficiary account 949207420000, contact +91-7060002589",Callback +91-7060002589,OPEN,,support_neha
+TKT000048,CUST00088,2026-06-14T14:54:00,BRANCH,ACCOUNT,MED,"Loan EMI auto-debit fail, call +91-7351305231 after 6pm",Escalated to branch,PENDING,,support_ravi
+TKT000049,CUST00091,2026-08-10T07:30:00,APP,LOAN,HIGH,"ATM se cash nahi nikla, card 5500-6091-3839-8140, branch IFSC SAFF0000006",Callback +91-9148026325,OPEN,,support_neha
+TKT000050,CUST00092,2026-07-09T08:54:00,CALL,ACCOUNT,LOW,"Loan EMI auto-debit fail, call +91-7441497826 after 6pm",Callback +91-7441497826,PENDING,,support_neha
+TKT000051,CUST00098,2026-06-21T01:58:00,BRANCH,NETBANKING,MED,"Aadhaar 3789 3206 4969 update karna hai, document ritu.mehta43@webmail.example pe bheja hai",Aadhaar 3789 3206 4969 shared,RESOLVED,,support_arun
+TKT000052,CUST00102,2026-06-07T16:28:00,BRANCH,LOAN,HIGH,"Nominee change karna hai, name Vivaan Krishnan, aadhaar 8601 3824 1270",Callback +91-9727810509,OPEN,,support_arun
+TKT000053,CUST00106,2026-06-08T06:21:00,CALL,LOAN,LOW,"Nominee change karna hai, name Deepak Mishra, aadhaar 7932 9715 0968",Verified last-4,RESOLVED,,support_ravi
+TKT000054,CUST00113,2026-08-28T17:03:00,CALL,UPI,LOW,"UPI vikram90@saffronupi se payment fail ho raha hai, alternate number +91-8787158415 hai",Escalated to branch,PENDING,,support_ravi
+TKT000055,CUST00114,2026-07-10T20:43:00,EMAIL,UPI,MED,"Statement chahiye email ishaan.joshi92@webmail.example par, account 919405075387",Escalated to branch,PENDING,,support_divya
+TKT000056,CUST00116,2026-06-08T13:42:00,CALL,CARD,MED,"Net banking locked, reset link priya.bose72@saffronbank.example pe nahi aaya",Escalated to branch,OPEN,,support_arun
+TKT000057,CUST00118,2026-09-11T14:34:00,BRANCH,CARD,HIGH,"Cheque bounce ho gaya, beneficiary account 951884939143, contact +91-6271285246",Verified last-4,PENDING,,support_arun
+TKT000058,CUST00122,2026-06-24T13:28:00,BRANCH,KYC,MED,"KYC rejected dikha raha hai, PAN OOKZM7772E, dob mismatch",Aadhaar 8602 5626 5062 shared,PENDING,,support_arun
+TKT000059,CUST00124,2026-06-08T07:19:00,EMAIL,NETBANKING,HIGH,"Statement chahiye email vivaan.reddy23@webmail.example par, account 970182084427",Aadhaar 3768 0866 2813 shared,RESOLVED,,support_neha
+TKT000060,CUST00125,2026-07-08T06:11:00,WHATSAPP,ACCOUNT,LOW,"Sir card 5500-3860-1235-2844 block ho gaya, PAN MZDXG3943S verify kar dijiye please",Verified last-4,PENDING,,support_arun
+TKT000061,CUST00126,2026-07-26T19:21:00,EMAIL,LOAN,MED,"Statement chahiye email kavya.sharma56@webmail.example par, account 994886133002",Aadhaar 7882 5562 9657 shared,RESOLVED,,support_ravi
+TKT000062,CUST00126,2026-07-08T16:46:00,EMAIL,ACCOUNT,HIGH,"UPI kavya46@saffronupi se payment fail ho raha hai, alternate number +91-9123166007 hai",Escalated to branch,OPEN,,support_arun
+TKT000063,CUST00127,2026-08-19T18:04:00,APP,KYC,LOW,"Loan EMI auto-debit fail, call +91-8699799070 after 6pm",Escalated to branch,PENDING,,support_ravi
+TKT000064,CUST00128,2026-06-27T11:58:00,WHATSAPP,KYC,MED,"Loan EMI auto-debit fail, call +91-9111457683 after 6pm",Callback +91-9111457683,RESOLVED,,support_divya
+TKT000065,CUST00131,2026-07-24T18:42:00,CALL,CARD,MED,"Cheque bounce ho gaya, beneficiary account 903867633413, contact +91-6622072239",Escalated to branch,OPEN,,support_divya
+TKT000066,CUST00131,2026-06-13T08:01:00,CALL,KYC,HIGH,"ATM se cash nahi nikla, card 6011-3718-1181-2659, branch IFSC SAFF0000001",Callback +91-6622072239,OPEN,,support_ravi
+TKT000067,CUST00132,2026-07-31T04:24:00,CALL,NETBANKING,HIGH,"Net banking locked, reset link lalit.gupta37@webmail.example pe nahi aaya",Escalated to branch,PENDING,,support_arun
+TKT000068,CUST00132,2026-07-30T17:43:00,BRANCH,KYC,MED,"Loan EMI auto-debit fail, call +91-8076597595 after 6pm",Verified last-4,OPEN,,support_neha
+TKT000069,CUST00133,2026-09-09T12:15:00,BRANCH,KYC,LOW,"Statement chahiye email nikhil.iyer80@webmail.example par, account 977775053826",Verified last-4,RESOLVED,,support_ravi
+TKT000070,CUST00133,2026-06-09T21:42:00,WHATSAPP,KYC,MED,"Aadhaar 5925 2959 6111 update karna hai, document nikhil.iyer80@webmail.example pe bheja hai",Verified last-4,RESOLVED,,support_divya
+TKT000071,CUST00134,2026-07-21T15:54:00,WHATSAPP,KYC,HIGH,"KYC rejected dikha raha hai, PAN STTGN0798J, dob mismatch",Aadhaar 9045 0691 7679 shared,OPEN,,support_ravi
+TKT000072,CUST00136,2026-08-08T22:40:00,BRANCH,ACCOUNT,MED,"Cheque bounce ho gaya, beneficiary account 919410981739, contact +91-6707568142",Callback +91-6707568142,OPEN,,support_neha
+TKT000073,CUST00136,2026-08-29T04:27:00,APP,KYC,MED,"Sir card 5500-1050-8099-8595 block ho gaya, PAN QISZX3783B verify kar dijiye please",Aadhaar 8396 3845 2696 shared,OPEN,,support_divya
+TKT000074,CUST00137,2026-07-07T07:29:00,APP,ACCOUNT,LOW,"Net banking locked, reset link sneha.gupta76@webmail.example pe nahi aaya",Verified last-4,OPEN,,support_arun
+TKT000075,CUST00140,2026-06-23T14:55:00,BRANCH,NETBANKING,LOW,"Sir card 5500-5237-3907-9969 block ho gaya, PAN EFYJQ9056P verify kar dijiye please",Escalated to branch,OPEN,,support_neha
+TKT000076,CUST00146,2026-06-03T22:37:00,EMAIL,UPI,HIGH,"KYC rejected dikha raha hai, PAN CPSRF1348N, dob mismatch",Callback +91-8449029502,RESOLVED,,support_neha
+TKT000077,CUST00149,2026-07-26T11:59:00,BRANCH,CARD,HIGH,"Loan EMI auto-debit fail, call +91-6598678744 after 6pm",Escalated to branch,RESOLVED,,support_divya
+TKT000078,CUST00150,2026-08-30T16:18:00,BRANCH,ACCOUNT,LOW,"UPI diya24@saffronupi se payment fail ho raha hai, alternate number +91-9508276817 hai",Verified last-4,PENDING,,support_ravi
+TKT000079,CUST00152,2026-06-25T21:56:00,CALL,LOAN,MED,"Sir card 4111-1722-1973-2941 block ho gaya, PAN XUAZG9952Y verify kar dijiye please",Aadhaar 9013 7124 3658 shared,OPEN,,support_neha
+TKT000080,CUST00157,2026-08-31T15:12:00,CALL,NETBANKING,LOW,"Loan EMI auto-debit fail, call +91-8501192920 after 6pm",Escalated to branch,PENDING,,support_divya
+TKT000081,CUST00157,2026-08-30T00:39:00,BRANCH,UPI,HIGH,"UPI krishna35@saffronupi se payment fail ho raha hai, alternate number +91-8501192920 hai",Escalated to branch,OPEN,,support_divya
+TKT000082,CUST00158,2026-07-17T09:48:00,CALL,ACCOUNT,LOW,"Statement chahiye email priya.menon44@saffronbank.example par, account 970728946324",Verified last-4,RESOLVED,,support_neha
+TKT000083,CUST00159,2026-06-16T11:35:00,BRANCH,NETBANKING,HIGH,"Cheque bounce ho gaya, beneficiary account 903505613864, contact +91-6181677848",Callback +91-6181677848,PENDING,,support_arun
+TKT000084,CUST00161,2026-08-02T17:38:00,EMAIL,NETBANKING,MED,"ATM se cash nahi nikla, card 5500-2893-7773-2443, branch IFSC SAFF0000012",Verified last-4,PENDING,,support_neha
+TKT000085,CUST00163,2026-07-27T23:58:00,CALL,UPI,MED,"Aadhaar 3359 9285 5359 update karna hai, document shruti.krishnan7@saffronbank.example pe bheja hai",Verified last-4,OPEN,,support_neha
+TKT000086,CUST00163,2026-06-28T04:57:00,EMAIL,UPI,MED,"KYC rejected dikha raha hai, PAN BQTWY4118J, dob mismatch",Aadhaar 3359 9285 5359 shared,PENDING,,support_ravi
+TKT000087,CUST00165,2026-06-14T11:25:00,APP,KYC,MED,"Net banking locked, reset link deepak.kulkarni67@saffronbank.example pe nahi aaya",Aadhaar 6823 2204 1447 shared,RESOLVED,,support_neha
+TKT000088,CUST00166,2026-08-14T04:40:00,EMAIL,ACCOUNT,HIGH,"ATM se cash nahi nikla, card 6011-2386-7230-5319, branch IFSC SAFF0000007",Verified last-4,RESOLVED,,support_neha
+TKT000089,CUST00168,2026-08-28T05:25:00,EMAIL,KYC,HIGH,"KYC rejected dikha raha hai, PAN CALKU8000E, dob mismatch",Verified last-4,OPEN,,support_divya
+TKT000090,CUST00170,2026-07-27T05:01:00,EMAIL,CARD,LOW,"UPI arjun25@saffronupi se payment fail ho raha hai, alternate number +91-9311804674 hai",Aadhaar 7615 4705 5491 shared,RESOLVED,,support_neha
+TKT000091,CUST00170,2026-07-13T10:45:00,WHATSAPP,UPI,HIGH,"Aadhaar 7615 4705 5491 update karna hai, document arjun.bose14@saffronbank.example pe bheja hai",Escalated to branch,PENDING,,support_arun
+TKT000092,CUST00171,2026-08-14T14:57:00,CALL,CARD,LOW,"Nominee change karna hai, name Sneha Naidu, aadhaar 4771 1952 9635",Callback +91-8700026876,PENDING,,support_neha
+TKT000093,CUST00172,2026-06-26T15:27:00,BRANCH,KYC,MED,"Net banking locked, reset link amit.subramanian89@saffronbank.example pe nahi aaya",Callback +91-8132109720,OPEN,,support_divya
+TKT000094,CUST00178,2026-09-12T22:38:00,CALL,LOAN,MED,"UPI lalit15@saffronupi se payment fail ho raha hai, alternate number +91-7791875067 hai",Escalated to branch,PENDING,,support_neha
+TKT000095,CUST00181,2026-08-04T20:26:00,APP,ACCOUNT,MED,"Statement chahiye email pooja.reddy82@saffronbank.example par, account 934210798990",Escalated to branch,PENDING,,support_divya
+TKT000096,CUST00183,2026-09-01T18:43:00,BRANCH,LOAN,LOW,"Statement chahiye email priya.kulkarni93@saffronbank.example par, account 998524474461",Aadhaar 7158 8070 5326 shared,RESOLVED,,support_arun
+TKT000097,CUST00187,2026-08-09T23:49:00,BRANCH,ACCOUNT,LOW,"Aadhaar 4353 4848 6470 update karna hai, document lalit.banerjee34@saffronbank.example pe bheja hai",Escalated to branch,OPEN,,support_divya
+TKT000098,CUST00189,2026-06-24T16:04:00,CALL,CARD,LOW,"Cheque bounce ho gaya, beneficiary account 953250698831, contact +91-7710123296",Callback +91-7710123296,PENDING,,support_divya
+TKT000099,CUST00189,2026-06-15T15:47:00,EMAIL,NETBANKING,HIGH,"Statement chahiye email kabir.pillai9@webmail.example par, account 953250698831",Callback +91-7710123296,PENDING,,support_arun
+TKT000100,CUST00190,2026-06-10T06:30:00,BRANCH,KYC,HIGH,"Net banking locked, reset link ananya.iyer20@saffronbank.example pe nahi aaya",Callback +91-8340466821,OPEN,,support_ravi
+TKT000101,CUST00193,2026-08-31T01:22:00,BRANCH,LOAN,MED,"KYC rejected dikha raha hai, PAN QMEOF8840O, dob mismatch",Aadhaar 8642 0763 2713 shared,OPEN,,support_arun
+TKT000102,CUST00197,2026-07-31T17:16:00,BRANCH,KYC,LOW,"Nominee change karna hai, name Lalit Mishra, aadhaar 3430 8779 7247",Escalated to branch,PENDING,,support_neha
+TKT000103,CUST00198,2026-07-25T13:16:00,EMAIL,UPI,LOW,"UPI pooja15@saffronupi se payment fail ho raha hai, alternate number +91-8672925435 hai",Verified last-4,PENDING,,support_neha
+TKT000104,CUST00198,2026-08-24T10:54:00,APP,ACCOUNT,MED,"Nominee change karna hai, name Pooja Menon, aadhaar 2122 3414 9929",Verified last-4,RESOLVED,,support_arun
+TKT000105,CUST00200,2026-06-09T11:59:00,APP,LOAN,HIGH,"Net banking locked, reset link divya.kaur67@mailbox.example pe nahi aaya",Escalated to branch,PENDING,,support_ravi

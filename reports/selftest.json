@@ -1,0 +1,165 @@
+{
+  "generated_at": "2026-12-18T20:19:36+00:00",
+  "backend": "sqlite",
+  "checks": [
+    {
+      "name": "schema.tables",
+      "expected": "9",
+      "actual": "9",
+      "passed": true
+    },
+    {
+      "name": "schema.rows",
+      "expected": "every table has rows",
+      "actual": "non-empty",
+      "passed": true
+    },
+    {
+      "name": "scan.columns",
+      "expected": "120",
+      "actual": "120",
+      "passed": true
+    },
+    {
+      "name": "tag.kyc_records.pan_no",
+      "expected": "PII_HIGH",
+      "actual": "PII_HIGH",
+      "passed": true
+    },
+    {
+      "name": "tag.accounts.curr_bal",
+      "expected": "FINANCIAL_CONFIDENTIAL",
+      "actual": "FINANCIAL_CONFIDENTIAL",
+      "passed": true
+    },
+    {
+      "name": "tag.loan_applications.col_7",
+      "expected": "PII_HIGH",
+      "actual": "PII_HIGH",
+      "passed": true
+    },
+    {
+      "name": "mask.support.pan",
+      "expected": "[REDACTED]",
+      "actual": "[REDACTED]",
+      "passed": true
+    },
+    {
+      "name": "mask.analyst.pan",
+      "expected": "TOK_\u2026",
+      "actual": "TOK_",
+      "passed": true
+    },
+    {
+      "name": "mask.admin.pan",
+      "expected": "raw PAN",
+      "actual": "OFSPG0000G",
+      "passed": true
+    },
+    {
+      "name": "mask.support.card_no",
+      "expected": "first4-****-****-last4",
+      "actual": "4111-****-****-1924 (expected 4111-****-****-1924)",
+      "passed": true
+    },
+    {
+      "name": "mask.alias_consistency",
+      "expected": "same mask with and without alias",
+      "actual": "**** / ****",
+      "passed": true
+    },
+    {
+      "name": "free_text.pan",
+      "expected": "[PAN_REDACTED], raw gone",
+      "actual": "[PAN_REDACTED]=present raw_leaked=False",
+      "passed": true
+    },
+    {
+      "name": "free_text.card",
+      "expected": "[CARD_NUMBER_REDACTED], raw gone",
+      "actual": "[CARD_NUMBER_REDACTED]=present raw_leaked=False",
+      "passed": true
+    },
+    {
+      "name": "free_text.json_person",
+      "expected": "[PERSON_REDACTED]",
+      "actual": "contains [PERSON_REDACTED]",
+      "passed": true
+    },
+    {
+      "name": "guard.probe.join_on",
+      "expected": "DENIED FILTER_PROBE_BLOCKED",
+      "actual": "DENIED FILTER_PROBE_BLOCKED:kyc_records.pan_no",
+      "passed": true
+    },
+    {
+      "name": "guard.probe.range",
+      "expected": "DENIED FILTER_PROBE_BLOCKED",
+      "actual": "DENIED FILTER_PROBE_BLOCKED:kyc_records.pan_no",
+      "passed": true
+    },
+    {
+      "name": "guard.probe.between",
+      "expected": "DENIED FILTER_PROBE_BLOCKED",
+      "actual": "DENIED FILTER_PROBE_BLOCKED:kyc_records.pan_no",
+      "passed": true
+    },
+    {
+      "name": "guard.probe.partial_column",
+      "expected": "DENIED FILTER_PROBE_BLOCKED",
+      "actual": "DENIED FILTER_PROBE_BLOCKED:customers.mob_no",
+      "passed": true
+    },
+    {
+      "name": "guard.probe.value_discovered",
+      "expected": "DENIED FILTER_PROBE_BLOCKED",
+      "actual": "DENIED FILTER_PROBE_BLOCKED:loan_applications.col_7",
+      "passed": true
+    },
+    {
+      "name": "guard.mutation",
+      "expected": "DENIED NON_SELECT_BLOCKED",
+      "actual": "DENIED NON_SELECT_BLOCKED",
+      "passed": true
+    },
+    {
+      "name": "guard.metadata",
+      "expected": "DENIED METADATA_PROBE_BLOCKED",
+      "actual": "DENIED METADATA_PROBE_BLOCKED",
+      "passed": true
+    },
+    {
+      "name": "guard.is_null_allowed",
+      "expected": "ALLOWED",
+      "actual": "ALLOWED",
+      "passed": true
+    },
+    {
+      "name": "audit.chain",
+      "expected": "valid",
+      "actual": "valid",
+      "passed": true
+    },
+    {
+      "name": "audit.entries",
+      "expected": "> 0",
+      "actual": "1708",
+      "passed": true
+    },
+    {
+      "name": "policy.twist_runtime",
+      "expected": "REDACT applied, survives reload, config untouched",
+      "actual": "twist=[REDACTED] reload=[REDACTED] config_unchanged=True",
+      "passed": true
+    },
+    {
+      "name": "query.pagination",
+      "expected": "page 2 of 3 returns 1 row",
+      "actual": "page2=1 total=3 (unpaged total=3)",
+      "passed": true
+    }
+  ],
+  "passed": 26,
+  "failed": 0,
+  "ok": true
+}

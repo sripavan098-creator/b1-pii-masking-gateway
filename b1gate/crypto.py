@@ -99,6 +99,7 @@ class CryptoMasker:
         value: Any,
         *,
         column_name: str,
+        source_column: str | None = None,
         action: str,
         session_id: str = "default",
         tenant_id: str = "saffron_in",
@@ -123,7 +124,7 @@ class CryptoMasker:
         if action == "BUCKET":
             return self._bucket_financial(text)
         if action == "PARTIAL":
-            return self._partial_mask(text, column_name)
+            return self._partial_mask(text, source_column or column_name)
         if action == "FREE_TEXT_SCRUB":
             return self.scrub_free_text(text)
         if action.startswith("CUSTOM_MASK"):

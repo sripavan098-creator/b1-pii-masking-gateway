@@ -233,27 +233,41 @@ def analyze_query(
         if tname not in referenced_tables:
             referenced_tables.append(tname)
 
-    # Check WHERE / HAVING filters across all SELECT scopes for direct probing on blocked_probe_sources
+    # Every predicate (WHERE / HAVING / JOIN ON) across all SELECT scopes is checked for direct
+    # probing of masked columns. A predicate that compares a masked column with a literal is an
+    # extraction oracle (equality, binary search, prefix match, blind boolean), so it is denied.
+    # Literal-free predicates ("col IS NOT NULL", joins on a hashed key) reveal no values.
     if blocked_probe_sources:
         for sel in parsed.find_all(exp.Select):
             _, alias_to_source, local_tables, cte_lineage = _collect_scope_sources(
                 sel, {}, schema_map, dialect
             )
-            for filter_node in list(sel.find_all(exp.Where)) + list(sel.find_all(exp.Having)):
-                for pred in filter_node.find_all((exp.EQ, exp.In, exp.Like, exp.ILike)):
-                    for col in pred.find_all(exp.Column):
-                        ancestors = _resolve_column_source(
-                            col, alias_to_source, local_tables, cte_lineage, schema_map
+            predicates: list[exp.Expression] = []
+            for key in ("where", "having"):
+                node = sel.args.get(key)
+                if isinstance(node, exp.Expression):
+                    predicates.append(node)
+            for join in sel.args.get("joins") or []:
+                on_clause = join.args.get("on")
+                if isinstance(on_clause, exp.Expression):
+                    predicates.append(on_clause)
+            for predicate in predicates:
+                if predicate.find(exp.Literal) is None:
+                    continue
+                for col in predicate.find_all(exp.Column):
+                    ancestors = _resolve_column_source(
+                        col, alias_to_source, local_tables, cte_lineage, schema_map
+                    )
+                    hits = sorted(ancestors & blocked_probe_sources)
+                    if hits:
+                        src = hits[0]
+                        return LineageDecision(
+                            False,
+                            f"FILTER_PROBE_BLOCKED:{src[0]}.{src[1]}",
+                            "",
+                            tuple(referenced_tables),
+                            {},
                         )
-                        for src in ancestors:
-                            if src in blocked_probe_sources:
-                                return LineageDecision(
-                                    False,
-                                    f"FILTER_PROBE_BLOCKED:{src[0]}.{src[1]}",
-                                    "",
-                                    tuple(referenced_tables),
-                                    {},
-                                )
 
     projected_sources = _resolve_node_lineage(parsed, {}, schema_map, dialect)
     query_digest = hashlib.sha256(parsed.sql(dialect=dialect).encode("utf-8")).hexdigest()[:16]
