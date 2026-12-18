@@ -16,8 +16,8 @@ class NEREntity:
 
 # Context-anchored patterns for names and street addresses in BFSI free-text/Hinglish/Telugu notes
 _PERSON_PATTERNS = [
-    re.compile(r"\b(?:Mr\.?|Mrs\.?|Ms\.?|Shri|Smt\.?|Customer|Cust|Nominee|Father|Bhaiya|Sir|Grahak)\s+([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)"),
-    re.compile(r"\b(?:name|father_name|nominee_nm|naam|peru)\s*[:=]\s*[\"']?([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)"),
+    re.compile(r"\b(?:Mr\.?|Mrs\.?|Ms\.?|Shri|Smt\.?|Customer|Cust|Nominee|Father|Bhaiya|Sir|Grahak)\s*[:=]?\s+(?!(?:Care|Support|Service|Relationship|Grievance|Complaint|Details|Name|Address|Team|Desk)\b)([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)"),
+    re.compile(r"\b(?:name|father_name|nominee_nm|naam|peru)['\"]?\s*[:=]\s*[\"']?([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)"),
     re.compile(r"\bMet\s+([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)\b"),
 ]
 
