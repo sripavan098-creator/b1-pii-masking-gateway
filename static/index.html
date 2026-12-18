@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Saffron Bank (BFSI-01) — Zero-Trust PII Masking Gateway</title>
+  <title>PII Security Gateway — Saffron Bank</title>
   <style>
     :root {
-      --bg: #0b1020;
-      --panel: #131a2e;
-      --border: #253052;
-      --text: #e6ebf5;
-      --muted: #93a1c2;
-      --saffron: #ff8c24;
-      --green: #22c55e;
-      --amber: #f59e0b;
-      --red: #ef4444;
-      --blue: #38bdf8;
-      --purple: #a78bfa;
+      --bg: #0b1420;
+      --panel: #132434;
+      --border: #2c4659;
+      --text: #eef5f6;
+      --muted: #9bb0bd;
+      --saffron: #55d6be;
+      --green: #55d6be;
+      --amber: #55d6be;
+      --red: #55d6be;
+      --blue: #55d6be;
+      --purple: #55d6be;
     }
     * { box-sizing: border-box; }
     body {
@@ -124,6 +124,69 @@
     .alert-err { background: rgba(239,68,68,0.15); border: 1px solid var(--red); color: #fecaca; padding: 10px 12px; border-radius: 8px; font-size: 13px; display: none; }
     .twist-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     select { background: #090e1a; color: var(--text); border: 1px solid var(--border); padding: 6px 8px; border-radius: 6px; font-size: 13px; }
+
+    body { background: var(--bg); color: var(--text); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.55; }
+    header { position: sticky; top: 0; z-index: 5; padding: 14px clamp(18px, 4vw, 56px); background: rgba(11,20,32,.96); border-bottom-color: var(--border); backdrop-filter: blur(14px); }
+    .brand { gap: 14px; }
+    .brand-badge { background: var(--saffron); color: #0b1420; border-radius: 6px; padding: 8px 10px; letter-spacing: .08em; font-size: 10px; }
+    .brand > div > div:first-child { font-size: 14px !important; letter-spacing: -.02em; }
+    .brand > div > div:last-child { color: var(--muted) !important; margin-top: 2px; }
+    .status-pills { justify-content: flex-end; gap: 7px; }
+    .pill { background: #132434; border-color: var(--border); color: var(--muted); padding: 5px 10px; border-radius: 5px; font-size: 11px; }
+    .pill.ok { color: var(--saffron); border-color: rgba(85,214,190,.4); }
+    main { max-width: 1500px; padding: 30px clamp(18px, 4vw, 56px) 64px; gap: 16px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: clamp(16px, 2vw, 24px); box-shadow: 0 10px 30px rgba(0,0,0,.12); }
+    .card h2 { color: var(--text); text-transform: none; letter-spacing: -.02em; font-size: 16px; margin-bottom: 15px; }
+    .presets { gap: 7px; margin-bottom: 14px; }
+    button { background: #182d3e; border-color: var(--border); border-radius: 6px; padding: 8px 11px; transition: background .16s ease, border-color .16s ease, transform .16s ease; }
+    button:hover { border-color: var(--saffron); background: #1b3949; }
+    button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
+    button.primary { background: var(--saffron); color: #0b1420; border-color: var(--saffron); }
+    button.danger { border-color: rgba(155,176,189,.35); color: var(--muted); }
+    textarea, select, #copilot-q { background: #0b1825 !important; color: var(--text) !important; border: 1px solid var(--border) !important; border-radius: 6px !important; }
+    textarea { min-height: 108px; padding: 14px; line-height: 1.65; }
+    .toolbar { margin-top: 14px; }
+    .role-grid { gap: 12px; }
+    .role-col { background: #0f1e2b; border-color: var(--border); border-radius: 9px; padding: 15px; }
+    .role-header { gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .role-name { font-size: 15px; letter-spacing: -.01em; }
+    table { min-width: 540px; font-size: 12px; }
+    th, td { border-bottom-color: rgba(155,176,189,.14); padding: 9px 10px; }
+    th { color: var(--muted); background: #172b3b; font-weight: 600; }
+    .badge { border-radius: 4px; padding: 2px 7px; letter-spacing: .02em; }
+    .act-ALLOW, .act-PARTIAL, .act-HASH, .act-TOKENIZE, .act-BUCKET, .act-REDACT, .act-BLOCK, .act-FREE_TEXT_SCRUB { color: var(--saffron); background: rgba(85,214,190,.12); }
+    .cell-masked, .cell-redacted { color: var(--saffron); }
+    .bottom-grid { gap: 12px; }
+    .role-col, .bottom-grid > .card, main > .card { min-width: 0; }
+    .role-col > div:last-child, .bottom-grid > .card > div:last-child, main > .card > div:last-child { overflow-x: auto; }
+    .alert-err { background: rgba(85,214,190,.1); border-color: var(--saffron); color: var(--text); border-radius: 6px; }
+    @media (max-width: 760px) {
+      header { align-items: flex-start; flex-direction: column; gap: 12px; }
+      .status-pills { justify-content: flex-start; }
+      main { padding-top: 20px; }
+      .toolbar { align-items: stretch; }
+      .toolbar > div { width: 100%; }
+      .twist-bar { align-items: stretch; }
+      .twist-bar button, .twist-bar select { min-height: 40px; }
+      .role-grid, .bottom-grid { grid-template-columns: 1fr; }
+    }
+    .intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 24px 2px 16px; }
+    .intro-copy { max-width: 760px; }
+    .eyebrow { margin: 0 0 12px; color: var(--saffron); font-size: 11px; font-weight: 700; letter-spacing: .13em; }
+    .intro h1 { margin: 0; font-size: clamp(30px, 4.4vw, 52px); line-height: 1.1; letter-spacing: -.055em; text-wrap: balance; }
+    .intro h1 span { color: var(--muted); }
+    .intro-note { max-width: 570px; margin: 14px 0 0; color: var(--muted); font-size: 14px; }
+    .intro-meta { display: flex; align-items: center; gap: 11px; flex: 0 0 auto; border: 1px solid var(--border); background: rgba(19,36,52,.72); border-radius: 7px; padding: 12px 15px; }
+    .live-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--saffron); box-shadow: 0 0 0 4px rgba(85,214,190,.12); }
+    .intro-meta strong, .intro-meta small { display: block; }
+    .intro-meta strong { font-size: 12px; }
+    .intro-meta small { margin-top: 2px; color: var(--muted); font-size: 11px; }
+    .section-note { margin: -7px 0 16px; color: var(--muted); font-size: 13px; }
+    @media (max-width: 760px) {
+      .intro { align-items: flex-start; flex-direction: column; padding-top: 12px; }
+      .intro-meta { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
   </style>
 </head>
 <body>
@@ -131,8 +194,8 @@
   <div class="brand">
     <span class="brand-badge">SAFFRON BANK · BFSI-01</span>
     <div>
-      <div style="font-weight:700;font-size:15px;">Zero-Trust PII Masking Gateway</div>
-      <div style="font-size:12px;color:var(--muted);">ZENITH ’26 · Side-by-Side Role Switcher &amp; Integrity Proof</div>
+      <div style="font-weight:700;font-size:15px;">PII Security Gateway</div>
+      <div style="font-size:12px;color:var(--muted);">SAFFRON BANK · POLICY &amp; DATA PROTECTION</div>
     </div>
   </div>
   <div class="status-pills">
@@ -143,8 +206,17 @@
 </header>
 
 <main>
+  <section class="intro">
+    <div class="intro-copy">
+      <p class="eyebrow">SECURITY OPERATIONS / OVERVIEW</p>
+      <h1>Protect sensitive data.<br /><span>Keep every query useful.</span></h1>
+      <p class="intro-note">Inspect role-based masking, verify database integrity, and follow every access decision from one control surface.</p>
+    </div>
+    <div class="intro-meta"><span class="live-dot" aria-hidden="true"></span><div><strong>Gateway online</strong><small>Read-only protection active</small></div></div>
+  </section>
   <section class="card">
-    <h2>1. Query &amp; Side-by-Side Role Comparison (Admin vs Support vs Analyst)</h2>
+    <h2>Query policy simulator</h2>
+    <p class="section-note">Run the same request through each access role to compare what sensitive fields reveal.</p>
     <div class="presets">
       <button onclick="setPreset('tickets')">Support Tickets (Hinglish &amp; Emojis)</button>
       <button onclick="setPreset('cards')">Cards (Quoted "CARD_NO" &amp; "CUSTOMER_ID")</button>
