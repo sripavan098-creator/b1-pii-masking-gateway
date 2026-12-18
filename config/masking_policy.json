@@ -1,5 +1,10 @@
 {
   "token_ttl_seconds": 60,
+  "blast_radius": {
+    "max_queries_per_session": 20,
+    "max_rows_per_query_non_admin": 50,
+    "purpose_restricted_columns": ["pan_no", "aadhaar_no", "ssn", "declared_income_inr", "sanctioned_amt_inr"]
+  },
   "roles": {
     "Admin": {
       "default_action": "raw",

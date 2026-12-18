@@ -110,6 +110,18 @@ class TestB1MaskingGateway(unittest.TestCase):
         # Valid Verhoeff 12-digit test number passes
         self.assertTrue(verhoeff_validate("234567890124"))
 
+    def test_blast_radius_and_purpose_drift_guard(self) -> None:
+        # Support querying KYC pan_no/aadhaar_no with purpose='general' (no active ticket) downgrades to Analyst
+        res = self.gw.execute_query(
+            self.db,
+            "support_neha",
+            "SELECT pan_no, aadhaar_no FROM kyc_records LIMIT 2",
+            purpose="general",
+        )
+        self.assertEqual(res["role"], "Analyst")
+        self.assertIn("PURPOSE_DRIFT_NO_TICKET_CONTEXT", res["policy_reasons"])
+        self.assertEqual(res["rows"][0]["aadhaar_no"], "[REDACTED]")
+
     def test_readonly_sql_blocks_writes(self) -> None:
         with self.assertRaises(ValueError):
             validate_readonly_sql("DROP TABLE customers")

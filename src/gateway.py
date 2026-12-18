@@ -159,14 +159,24 @@ class MaskingGateway:
         username_or_role: str,
         sql: str,
         params: tuple[Any, ...] = (),
+        purpose: str = "ticket_support",
     ) -> dict[str, Any]:
         role = self.resolve_role(username_or_role)
-        self.logger.info(f"Gateway query requested by user={username_or_role} role={role}")
         cols, rows = db.query(sql, params)
-        masked_rows = [self.mask_row(r, role) for r in rows]
+        eff_role, drift_reasons = self.policy_engine.check_blast_radius_and_drift(
+            username_or_role, role, purpose, cols, len(rows)
+        )
+        if drift_reasons:
+            self.logger.warning(
+                f"Policy downgrade user={username_or_role} {role}->{eff_role} reasons={drift_reasons}"
+            )
+        else:
+            self.logger.info(f"Gateway query requested by user={username_or_role} role={eff_role}")
+        masked_rows = [self.mask_row(r, eff_role, purpose=purpose) for r in rows]
         return {
             "user": username_or_role,
-            "role": role,
+            "role": eff_role,
+            "policy_reasons": drift_reasons,
             "columns": cols,
             "row_count": len(masked_rows),
             "rows": masked_rows,
