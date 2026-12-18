@@ -69,9 +69,32 @@
     @media (prefers-reduced-motion: reduce) {
       .btn-tactile, .nav-item, .cyber-card { transition: none !important; transform: none !important; }
     }
+
+    /* ===== Additive UX layer (existing black/red design untouched) ===== */
+    #scroll-progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:60;background:linear-gradient(90deg,#B91C1C,#FF2E3B,#FF4D58);box-shadow:0 0 10px rgba(255,46,59,.6);transition:width .1s linear;pointer-events:none}
+    #back-to-top{position:fixed;right:20px;bottom:20px;z-index:40;width:44px;height:44px;border-radius:50%;border:1px solid var(--crimson-border);background:linear-gradient(180deg,#1c1d24,#0d0e12);color:#FF4D58;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s,box-shadow .2s;box-shadow:0 6px 18px rgba(0,0,0,.6)}
+    #back-to-top.show{opacity:1;transform:none;pointer-events:auto}
+    #back-to-top:hover{box-shadow:0 8px 24px rgba(255,46,59,.35);transform:translateY(-2px)}
+    #back-to-top:active{transform:translateY(1px) scale(.95)}
+    :focus-visible{outline:2px solid #FF4D58;outline-offset:2px;border-radius:.5rem}
+    tbody tr{transition:background-color .15s ease}
+    tbody tr:hover{background:rgba(255,46,59,.06)}
+    input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(255,46,59,.18)}
+    ::selection{background:rgba(255,46,59,.35);color:#fff}
+    @keyframes b1-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+    main>section{animation:b1-rise .45s ease both}
+    main>section:nth-child(2){animation-delay:.05s}
+    main>section:nth-child(3){animation-delay:.1s}
+    main>section:nth-child(4){animation-delay:.15s}
+    #kbd-hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;font:500 11px "JetBrains Mono",monospace;color:#a1a1aa;background:rgba(13,14,18,.9);border:1px solid var(--border-subtle);border-radius:999px;padding:5px 12px;opacity:.85}
+    @media (max-width:1023px){#kbd-hint{display:none}}
+    @media (prefers-reduced-motion:reduce){main>section{animation:none}#scroll-progress,#back-to-top{transition:none}}
   </style>
 </head>
 <body class="min-h-screen flex antialiased">
+  <div id="scroll-progress" aria-hidden="true"></div>
+  <button id="back-to-top" type="button" aria-label="Back to top" title="Back to top"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg></button>
+  <div id="kbd-hint" aria-hidden="true">Ctrl/⌘ + K search · Esc clear · T top</div>
 
   <!-- 4-Role Authentication Gate -->
   <div id="auth-gate" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#070709]/95 backdrop-blur-xl overflow-y-auto">
@@ -1142,6 +1165,24 @@ function logout() {
   if (urlPreset && PRESETS[urlPreset]) {
     document.getElementById('sql-input').value = PRESETS[urlPreset];
   }
+})();
+
+// ---- Additive UX: scroll progress, back-to-top, keyboard shortcuts ----
+(function () {
+  var bar = document.getElementById('scroll-progress'), btt = document.getElementById('back-to-top');
+  function onScroll() {
+    var h = document.documentElement, max = h.scrollHeight - h.clientHeight;
+    if (bar) bar.style.width = (max > 0 ? Math.min(100, (h.scrollTop / max) * 100) : 0) + '%';
+    if (btt) btt.classList.toggle('show', h.scrollTop > 500);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  if (btt) btt.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  document.addEventListener('keydown', function (e) {
+    var el = document.getElementById('scan-filter'), t = e.target, typing = t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { if (el) { e.preventDefault(); el.focus(); el.select(); } return; }
+    if (e.key === 'Escape' && t === el) { el.value = ''; el.dispatchEvent(new Event('input')); el.blur(); return; }
+    if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 't') window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
 })();
 </script>
 </body>
