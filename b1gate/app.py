@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 from .ai.audit_analyst import AuditAnalyst
 from .ai.copilot import GatewayCopilot, PolicyTwistCopilot
 from .audit import HashChainedAuditLog
-from .auth import AuthenticationError
+from .auth import AuthenticationError, AuthenticatedCaller
 from .backends.dialect_adapter import SQLiteDialectAdapter
 from .backends.mysql_backend import MySQLBackend
 from .backends.postgres_backend import PostgresBackend
@@ -405,7 +405,10 @@ def get_audit(
     offset: int = Query(default=0, ge=0),
     role: Optional[str] = None,
     action: Optional[str] = None,
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
 ) -> dict[str, Any]:
+    _require_auth(authorization, x_api_key, {"Admin", "Auditor"})
     ok, count = gateway.audit.verify_chain()
     entries = gateway.audit.read_recent(limit=200)
     if role:
@@ -416,7 +419,10 @@ def get_audit(
 
 
 @app.get("/api/audit/verify")
-def verify_audit() -> dict[str, Any]:
+def verify_audit(
+    authorization: Optional[str] = Header(default=None), x_api_key: Optional[str] = Header(default=None)
+) -> dict[str, Any]:
+    _require_auth(authorization, x_api_key, {"Admin", "Auditor"})
     ok, count = gateway.audit.verify_chain()
     seal = gateway.audit.seal_status()
     return {
@@ -428,7 +434,10 @@ def verify_audit() -> dict[str, Any]:
 
 
 @app.get("/api/vault/stats")
-def vault_stats() -> dict[str, int]:
+def vault_stats(
+    authorization: Optional[str] = Header(default=None), x_api_key: Optional[str] = Header(default=None)
+) -> dict[str, int]:
+    _require_auth(authorization, x_api_key, {"Admin", "Auditor"})
     return gateway.vault.stats()
 
 
@@ -749,10 +758,19 @@ def simulate_threat(
             }
 
     try:
-        caller = gateway.auth.authenticate(authorization=authorization, api_key=x_api_key)
+        requester = gateway.auth.authenticate(authorization=authorization, api_key=x_api_key)
     except AuthenticationError:
-        tok = gateway.auth.issue_signed_token("analyst_kavya", "Analyst", ttl_seconds=120)
-        caller = gateway.auth.authenticate(authorization=f"Bearer {tok}")
+        requester = None
+
+    # The attack runs as the least-privileged role on purpose. Executing it as the
+    # requesting Admin would bypass the filter-probe guard (Admin is exempt) and report
+    # an unblocked attack that is in fact blocked for every other role.
+    caller = AuthenticatedCaller(
+        actor="simulated_attacker",
+        role="Support",
+        tenant_id=requester.tenant_id if requester else "saffron_in",
+        auth_method="simulated",
+    )
 
     if scenario == "alias_bypass":
         sql = "SELECT pan_no AS innocent_col, substr(aadhaar_no, 1, 8) AS sliced_id, card_no || '' AS concat_card FROM kyc_records k JOIN cards c ON k.customer_id = c.customer_id LIMIT 2;"

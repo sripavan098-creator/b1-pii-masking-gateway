@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 from pathlib import Path
 
 import pytest
@@ -24,6 +25,12 @@ def gw(tmp_path: Path) -> B1Gateway:
 
 def _log(gw: B1Gateway) -> HashChainedAuditLog:
     return gw.audit
+
+
+def _auditor_headers(client: Any) -> dict[str, str]:
+    """Audit endpoints are role-gated; tokens come from the patched gateway."""
+    token = client.get("/api/demo/sessions").json()["Auditor"]
+    return {"Authorization": f"Bearer {token}"}
 
 
 def _records(gw: B1Gateway) -> list[dict]:
@@ -119,7 +126,8 @@ def test_verify_endpoint_reports_a_broken_chain(gw: B1Gateway, monkeypatch: pyte
     _rewrite(gw, records)
 
     monkeypatch.setattr("b1gate.app.gateway", gw)
-    body = TestClient(app).get("/api/audit/verify").json()
+    client = TestClient(app)
+    body = client.get("/api/audit/verify", headers=_auditor_headers(client)).json()
     assert body["chain_valid"] is False
 
 
@@ -185,12 +193,13 @@ def test_verify_endpoint_reports_truncation_protection(gw: B1Gateway, monkeypatc
     _records(gw)
     monkeypatch.setattr("b1gate.app.gateway", gw)
     client = TestClient(app)
-    body = client.get("/api/audit/verify").json()
+    headers = _auditor_headers(client)
+    body = client.get("/api/audit/verify", headers=headers).json()
     assert body["chain_valid"] is True
     assert body["truncation_protected"] is True
 
     log = _log(gw)
     lines = Path(log.log_path).read_text(encoding="utf-8").splitlines(True)
     Path(log.log_path).write_text("".join(lines[:-1]), encoding="utf-8")
-    body = client.get("/api/audit/verify").json()
+    body = client.get("/api/audit/verify", headers=headers).json()
     assert body["chain_valid"] is False

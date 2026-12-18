@@ -1239,8 +1239,17 @@ function renderIntegrity(snap) {
   document.getElementById('kpi-rows').innerText = totalRows >= 1000 ? `${(totalRows / 1000).toFixed(1)}K` : totalRows;
 }
 
-async function refreshStatus() {
-  const [auditRes, vaultRes] = await Promise.all([fetch('/api/audit?limit=18'), fetch('/api/vault/stats')]);
+async function refreshStatus(retried = false) {
+  const token = (CURRENT_SESSION && CURRENT_SESSION.token) || ADMIN_TOKEN || '';
+  const hdrs = { 'Authorization': 'Bearer ' + token };
+  const [auditRes, vaultRes] = await Promise.all([
+    fetch('/api/audit?limit=18', { headers: hdrs }),
+    fetch('/api/vault/stats', { headers: hdrs }),
+  ]);
+  if (auditRes.status === 401 && !retried) {
+    await refreshDemoSessions();
+    return refreshStatus(true);
+  }
   const audit = await auditRes.json();
   const vault = await vaultRes.json();
   document.getElementById('audit-pill').innerText = `${audit.total_entries}`;
