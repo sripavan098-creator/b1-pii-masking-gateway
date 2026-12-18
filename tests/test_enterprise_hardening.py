@@ -96,7 +96,14 @@ def test_pagination_history_and_permission_gated_export() -> None:
     q = client.post(
         "/api/query",
         headers={"Authorization": f"Bearer {analyst['token']}"},
-        json={"sql": "SELECT customer_id, cust_nm FROM customers LIMIT 5;", "backend": "sqlite", "page": 2, "page_size": 2},
+        # A literal UNION keeps the expected total independent of how many rows the
+        # configured database holds.
+        json={
+            "sql": "SELECT 1 AS n UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5;",
+            "backend": "sqlite",
+            "page": 2,
+            "page_size": 2,
+        },
     )
     assert q.status_code == 200
     body = q.json()

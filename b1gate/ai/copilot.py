@@ -200,12 +200,6 @@ class PolicyTwistCopilot:
                 f"Diff weakens protection for {role}.{column} ({current_action} -> {action}); confirm_weaken=True required."
             )
 
-        policy_path = Path(self.gateway.config_dir) / "masking_policy.json"
-        with policy_path.open("r", encoding="utf-8") as f:
-            cfg = json.load(f)
-        cfg["roles"][role].setdefault("column_overrides", {})[column.lower()] = action.upper()
-        with policy_path.open("w", encoding="utf-8") as f:
-            json.dump(cfg, f, indent=2)
-
+        self.gateway.apply_column_override(role=role, column=column, action=action.upper())
         info = self.gateway.reload_policies()
         return {"applied": True, "role": role, "column": column.lower(), "action": action.upper(), **info}
