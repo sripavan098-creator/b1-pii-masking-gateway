@@ -1,0 +1,9 @@
+# Extend the default rule set; only add narrow allowlists for confirmed false positives.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "README architecture tree: prose about HMAC-SHA256 looks like a key to the entropy rule"
+paths = ['''README\.md$''']
+regexTarget = "line"
+regexes = ['''Keyed HMAC-SHA256''']
