@@ -251,6 +251,18 @@
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
           <span>Policy Studio (Admin)</span>
         </a>
+        <a href="#session-manager-section" data-section="session-manager-section" class="admin-only hidden nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+          <span>Session Manager</span>
+        </a>
+        <a href="#compliance-dr-section" data-section="compliance-dr-section" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+          <span>Compliance &amp; DR</span>
+        </a>
+        <a href="#diagnostics-section" data-section="diagnostics-section" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span>Diagnostics</span>
+        </a>
       </nav>
     </div>
 
@@ -512,8 +524,10 @@
               <option value="Auditor">Auditor Only</option>
             </select>
             <button onclick="runSelectedQuery()" class="btn-tactile px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-xs whitespace-nowrap">Execute SQL &amp; Analyze</button>
+            <button onclick="exportMaskedCsv()" class="btn-tactile px-3 py-2.5 rounded-xl bg-white/5 hover:bg-red-500/15 border border-white/10 text-zinc-200 font-semibold text-xs whitespace-nowrap">Export Masked CSV</button>
           </div>
         </div>
+        <div id="query-history-bar" class="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400"></div>
         <div id="error-box" class="hidden p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-semibold"></div>
 
         <!-- Single-Role Output Panel (for Support / Analyst / Auditor) -->
@@ -734,6 +748,64 @@
           <div id="ps-history" class="lg:col-span-5 space-y-2 text-xs"></div>
         </div>
       </section>
+
+      <!-- Session Manager & Privileged Monitoring (Admin) -->
+      <section id="session-manager-section" class="admin-only hidden cyber-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-base text-white">Session Manager &amp; Privileged Monitoring</h2>
+            <p class="text-xs text-zinc-400">Inspect active HMAC sessions, revoke tokens instantly, and review privileged Admin actions</p>
+          </div>
+          <button onclick="loadSessionManager()" class="btn-tactile px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-200 font-semibold">Refresh Sessions</button>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div id="active-sessions-list" class="space-y-2 text-xs"></div>
+          <div id="privileged-actions-list" class="space-y-2 text-xs max-h-56 overflow-y-auto"></div>
+        </div>
+      </section>
+
+      <!-- Compliance Evidence & Disaster Recovery Center -->
+      <section id="compliance-dr-section" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="cyber-card rounded-2xl p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-base text-white">Compliance Evidence Center</h2>
+              <p class="text-[11px] text-zinc-400">ISO 27001, SOC 2 &amp; PCI DSS technical evidence (not formal certification)</p>
+            </div>
+            <button onclick="loadComplianceEvidence()" class="btn-tactile px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-200 font-semibold">Refresh</button>
+          </div>
+          <div id="compliance-controls-list" class="space-y-2 text-xs text-zinc-300">Sign in as Admin or Auditor to view control evidence.</div>
+        </div>
+
+        <div class="cyber-card rounded-2xl p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-base text-white">Disaster Recovery Center</h2>
+              <p class="text-[11px] text-zinc-400">Online SQLite backup, SHA-256 checksum &amp; isolated restore verification</p>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="createDrBackup()" class="admin-only hidden btn-tactile px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold">Backup Now</button>
+              <button onclick="verifyDrRestore()" class="btn-tactile px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">Verify Restore</button>
+            </div>
+          </div>
+          <div id="dr-status-box" class="space-y-2 text-xs text-zinc-300">Sign in as Admin or Auditor to inspect DR readiness.</div>
+        </div>
+      </section>
+
+      <!-- System Diagnostics -->
+      <section id="diagnostics-section" class="cyber-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-base text-white">System Diagnostics &amp; Backend Health</h2>
+            <p class="text-xs text-zinc-400">Live backend latency, native vs. adapter mode, audit chain, and rate-limiter telemetry</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="captureBaseline()" class="admin-only hidden btn-tactile px-3 py-1.5 rounded-xl bg-white/5 hover:bg-red-500/15 border border-white/10 text-xs text-zinc-200 font-semibold">Capture Baseline</button>
+            <button onclick="loadDiagnostics()" class="btn-tactile px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-200 font-semibold">Run Diagnostics</button>
+          </div>
+        </div>
+        <div id="diagnostics-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs"></div>
+      </section>
     </main>
   </div>
 
@@ -777,7 +849,7 @@ function setActiveNav(secId) {
     });
   });
 
-  const sections = ['dashboard', 'query-lab', 'scanner-section', 'role-access', 'audit-section', 'integrity-section', 'copilot-section', 'journey-section', 'lineage-section', 'threat-section', 'notifications-section', 'access-section', 'policy-studio-section']
+  const sections = ['dashboard', 'query-lab', 'scanner-section', 'role-access', 'audit-section', 'integrity-section', 'copilot-section', 'journey-section', 'lineage-section', 'threat-section', 'notifications-section', 'access-section', 'policy-studio-section', 'session-manager-section', 'compliance-dr-section', 'diagnostics-section']
     .map(id => document.getElementById(id))
     .filter(Boolean);
   const observer = new IntersectionObserver((entries) => {
@@ -1408,7 +1480,162 @@ async function rollbackPolicy(versionId) {
   await Promise.all([loadPolicyStudio(), runSelectedQuery(), refreshStatus()]);
 }
 
-  await Promise.all([loadAnalyticsBridge(), runSelectedQuery(), loadScanCatalog(), runCopilot(), runJourney(), runLineage(), loadIntelligence(), reverifyIntegrity(), loadNotifications(), loadAccessRequests(), loadPolicyStudio()]);
+async function exportMaskedCsv() {
+  if (!CURRENT_SESSION) return;
+  const errBox = document.getElementById('error-box');
+  errBox.classList.add('hidden');
+  const sql = document.getElementById('sql-input').value;
+  const backend = document.getElementById('backend-select').value;
+  const resp = await fetch('/api/export', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${CURRENT_SESSION.token}` },
+    body: JSON.stringify({ sql, backend, format: 'csv' })
+  });
+  if (!resp.ok) {
+    const err = await resp.json();
+    errBox.classList.remove('hidden');
+    errBox.innerText = `EXPORT DENIED (${err.detail?.reason_code || resp.status}): ${err.detail?.error || 'Forbidden'}`;
+    await refreshStatus();
+    return;
+  }
+  const csvText = await resp.text();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csvText], { type: 'text/csv;charset=utf-8;' }));
+  a.download = `b1gate_${CURRENT_SESSION.role.toLowerCase()}_export.csv`;
+  a.click();
+  if (window.b1Toast) b1Toast('Masked CSV exported');
+}
+
+async function loadQueryHistory() {
+  if (!CURRENT_SESSION) return;
+  const d = await fetch('/api/query/history?limit=8', {
+    headers: { 'Authorization': `Bearer ${CURRENT_SESSION.token}` }
+  }).then(r => r.json());
+  const bar = document.getElementById('query-history-bar');
+  if (!bar) return;
+  const items = d.history || [];
+  bar.innerHTML = items.length
+    ? `<span class="text-zinc-500">Recent:</span>` + items.slice(0, 5).map(h => `<span class="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 font-mono">${escapeHtml(h.role)} · ${escapeHtml(h.backend)} · ${h.row_count} rows (${h.duration_ms}ms)</span>`).join('')
+    : '';
+}
+
+async function loadSessionManager() {
+  if (!CURRENT_SESSION || !CURRENT_SESSION.is_admin) return;
+  const hdrs = { 'Authorization': `Bearer ${CURRENT_SESSION.token}` };
+  const d = await fetch('/api/admin/privileged-sessions', { headers: hdrs }).then(r => r.json());
+  document.getElementById('active-sessions-list').innerHTML = `<div class="font-semibold text-zinc-300">Active Sessions</div>` +
+    (d.active_sessions || []).slice(0, 6).map(s => `
+      <div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-2.5 flex items-center justify-between gap-2">
+        <div>
+          <span class="font-semibold text-white">${escapeHtml(s.actor)}</span> <span class="text-zinc-400">(${escapeHtml(s.role)})</span>
+          <div class="text-[10px] font-mono text-zinc-500">jti: ${escapeHtml(s.jti)}</div>
+        </div>
+        <button onclick="revokeSession('${escapeHtml(s.jti)}')" class="btn-tactile px-2 py-1 rounded-lg bg-red-500/15 border border-red-500/30 text-red-300 text-[10px] font-semibold">Revoke</button>
+      </div>
+    `).join('');
+  document.getElementById('privileged-actions-list').innerHTML = `<div class="font-semibold text-zinc-300">Recent Admin Actions</div>` +
+    (d.recent_admin_actions || []).slice(0, 6).map(a => `
+      <div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-2 flex justify-between gap-2">
+        <span class="font-mono text-zinc-200">${escapeHtml(a.column)} · ${escapeHtml(a.reason_code)}</span>
+        <span class="text-zinc-500 font-mono">${escapeHtml((a.timestamp || '').slice(11, 19))}</span>
+      </div>
+    `).join('');
+}
+
+async function revokeSession(jti) {
+  if (!CURRENT_SESSION) return;
+  await fetch('/api/auth/revoke', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${CURRENT_SESSION.token}` },
+    body: JSON.stringify({ jti })
+  });
+  if (window.b1Toast) b1Toast('Session revoked');
+  await loadSessionManager();
+}
+
+async function loadComplianceEvidence() {
+  if (!CURRENT_SESSION || (CURRENT_SESSION.role !== 'Admin' && CURRENT_SESSION.role !== 'Auditor')) return;
+  const backend = document.getElementById('backend-select').value;
+  const d = await fetch(`/api/compliance/evidence?backend=${encodeURIComponent(backend)}`, {
+    headers: { 'Authorization': `Bearer ${CURRENT_SESSION.token}` }
+  }).then(r => r.json());
+  document.getElementById('compliance-controls-list').innerHTML = (d.controls || []).map(c => `
+    <div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-3 space-y-1">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-white">${escapeHtml(c.framework)} · ${escapeHtml(c.control_id)}</span>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${c.status === 'PASS' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}">${escapeHtml(c.status)}</span>
+      </div>
+      <div class="text-zinc-300 font-medium">${escapeHtml(c.title)}</div>
+      <div class="text-[11px] text-zinc-400">${escapeHtml(c.evidence)}</div>
+    </div>
+  `).join('');
+}
+
+async function loadDrStatus() {
+  if (!CURRENT_SESSION || (CURRENT_SESSION.role !== 'Admin' && CURRENT_SESSION.role !== 'Auditor')) return;
+  const d = await fetch('/api/dr/status', {
+    headers: { 'Authorization': `Bearer ${CURRENT_SESSION.token}` }
+  }).then(r => r.json());
+  const latest = d.latest_backup;
+  document.getElementById('dr-status-box').innerHTML = `
+    <div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-3 flex justify-between">
+      <span class="text-zinc-400">DR Readiness</span>
+      <span class="font-bold ${d.readiness === 'READY' ? 'text-emerald-400' : 'text-amber-400'}">${escapeHtml(d.readiness)} (${d.backup_count} backups)</span>
+    </div>
+    ${latest ? `<div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-3 space-y-1 text-[11px]">
+      <div class="font-mono text-white">${escapeHtml(latest.backup_id)} · ${latest.size_bytes.toLocaleString()} bytes</div>
+      <div class="text-zinc-400">Restore Status: <strong class="text-emerald-400">${escapeHtml(latest.restore_status)}</strong></div>
+    </div>` : '<div class="text-zinc-500">No backups created yet. Click Backup Now (Admin) to create one.</div>'}
+  `;
+}
+
+async function createDrBackup() {
+  if (!CURRENT_SESSION) return;
+  await fetch('/api/dr/backup', { method: 'POST', headers: { 'Authorization': `Bearer ${CURRENT_SESSION.token}` } });
+  if (window.b1Toast) b1Toast('Backup created');
+  await loadDrStatus();
+}
+
+async function verifyDrRestore() {
+  if (!CURRENT_SESSION) return;
+  const resp = await fetch('/api/dr/verify', { method: 'POST', headers: { 'Authorization': `Bearer ${CURRENT_SESSION.token}` } });
+  const d = await resp.json();
+  if (!resp.ok) {
+    if (window.b1Toast) b1Toast(d.detail?.error || 'Verify failed', 'err');
+    return;
+  }
+  if (window.b1Toast) b1Toast(`Restore verified (${d.sqlite_integrity_check})`);
+  await loadDrStatus();
+}
+
+async function loadDiagnostics() {
+  if (!CURRENT_SESSION) return;
+  const d = await fetch('/api/diagnostics', {
+    headers: { 'Authorization': `Bearer ${CURRENT_SESSION.token}` }
+  }).then(r => r.json());
+  document.getElementById('diagnostics-grid').innerHTML = Object.entries(d.backends || {}).map(([name, info]) => `
+    <div class="rounded-xl border border-white/10 bg-[#0A0B0F] p-3 space-y-1">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-white uppercase">${escapeHtml(name)}</span>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${info.connected ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}">${info.connected ? 'CONNECTED' : 'DOWN'}</span>
+      </div>
+      <div class="text-[11px] text-zinc-400 font-mono">mode: ${escapeHtml(info.mode || 'native')} · ${info.latency_ms ?? '—'} ms</div>
+    </div>
+  `).join('');
+}
+
+async function captureBaseline() {
+  if (!CURRENT_SESSION) return;
+  const backend = document.getElementById('backend-select').value;
+  await fetch(`/api/integrity/baseline?backend=${encodeURIComponent(backend)}`, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${CURRENT_SESSION.token}` }
+  });
+  if (window.b1Toast) b1Toast('Integrity baseline captured');
+  await reverifyIntegrity();
+}
+
+  await Promise.all([loadAnalyticsBridge(), runSelectedQuery(), loadScanCatalog(), runCopilot(), runJourney(), runLineage(), loadIntelligence(), reverifyIntegrity(), loadNotifications(), loadAccessRequests(), loadPolicyStudio(), loadQueryHistory(), loadSessionManager(), loadComplianceEvidence(), loadDrStatus(), loadDiagnostics()]);
 }
 
 async function logout() {
