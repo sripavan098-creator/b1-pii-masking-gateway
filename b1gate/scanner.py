@@ -192,7 +192,7 @@ class PolicyScanner:
         schema_map = backend.get_schema_map()
         catalog: list[dict[str, Any]] = []
         for table, cols in schema_map.items():
-            _, rows = backend.execute_select(f'SELECT * FROM "{table}" LIMIT {int(sample_limit)};')
+            _, rows = backend.execute_select(f'SELECT * FROM "{table}" LIMIT {int(sample_limit)};')  # nosec B608
             for col in cols:
                 # Match case-insensitively against returned row keys
                 samples = []

@@ -80,6 +80,9 @@ SHA-256 snapshots prove the raw data never changed.
 - Third-party libraries (permissive licences): FastAPI, Starlette, Uvicorn, sqlglot,
   psycopg2-binary, PyMySQL, pytest, httpx. Versions are pinned in `requirements.txt`.
 
+A criterion-by-criterion walkthrough with the exact commands is in
+[`docs/EVALUATION.md`](docs/EVALUATION.md).
+
 ## Limitations and known issues
 
 1. The hosted demo runs on SQLite. PostgreSQL and MySQL backends are implemented and

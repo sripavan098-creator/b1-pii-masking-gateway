@@ -1,0 +1,89 @@
+# Evaluation guide
+
+Everything here runs from a terminal. No account, no dataset download, no network
+access required.
+
+```bash
+python -m pip install -r requirements.txt   # Python 3.11+
+python cli.py selftest                      # 26 end-to-end checks
+python -m pytest -q                         # 77 passed, 3 skipped (skips need PostgreSQL)
+./scripts/run_reports.sh                    # regenerates reports/
+```
+
+To look at the UI instead: `python -m uvicorn b1gate.app:app --port 8000` and open
+<http://127.0.0.1:8000>, then pick a role on the sign-in screen.
+
+## Criterion map
+
+| Criterion | Where it lives | Proof |
+|---|---|---|
+| Easy to build, working code | `requirements.txt`, `cli.py`, `b1gate/` | `python cli.py selftest` → `26 passed, 0 failed` |
+| Runs from the terminal | `cli.py` subcommands | `python cli.py demo`, `query`, `scan`, `audit`, `integrity` |
+| Sample data included | `data/saffron_bank.db` (129,260 rows), `data/sample/` (3,048 rows, 9 CSVs) | `python cli.py integrity` |
+| Test cases | `tests/` — 80 tests across masking, roles, guard, audit, backends, UI | `python -m pytest -q` |
+| Test reports | `reports/TEST_REPORT.md`, `SECURITY_VERIFICATION.md`, `DATA_PROFILE.md`, `selftest.json`, `pytest-junit.xml` | `./scripts/run_reports.sh` |
+| Auto-tagging `PII_HIGH` / `FINANCIAL_CONFIDENTIAL` | `b1gate/tagging.py`, tags in `config/masking_policy.json` | `python cli.py scan --backend sqlite` |
+| Role-based dynamic masking | `b1gate/masking.py` + role policies | `python cli.py demo` |
+| Deny-by-default policies | `b1gate/guard.py` (allow-list per role, probe blocking) | selftest checks `guard.*` |
+| Tamper-evident audit | `b1gate/audit.py` (SHA-256 hash chain) | `python cli.py audit`, `python cli.py integrity` |
+
+## The four roles, on the same row
+
+`python cli.py demo` prints the same `cards` rows for every role:
+
+| Role | `CARD_NO` | `CUSTOMER_ID` | `CREDIT_LIMIT` |
+|---|---|---|---|
+| Admin | `5105105114116791` | `CIF-NF3WDDNM` | `110000` |
+| Support | `5105-****-****-6791` | `CIF-NF3WDDNM` | `[REDACTED]` |
+| Analyst | `TOK_cUWl9TIJXz9daid_` | `PSEUDO_30B10DA52C2E46654C3C` | `100K - 500K` |
+| Auditor | `[REDACTED]` | `PSEUDO_30B10DA52C2E46654C3C` | `[REDACTED]` |
+
+Six actions in one screen: `ALLOW`, `PARTIAL`, `TOKENIZE`, `HASH`, `BUCKET`, `REDACT`.
+The run ends with `integrity_preserved=True`, which is a live comparison of the
+source tables before and after the masking.
+
+## What the checks actually assert
+
+`python cli.py selftest` runs 26 checks. The interesting ones:
+
+- **Schema** — all 9 tables exist with the expected column counts.
+- **Tagging** — `cards.card_no` is `PII_HIGH`, `accounts.balance` is `FINANCIAL_CONFIDENTIAL`.
+- **Masking per role** — the table above, asserted cell by cell.
+- **Free text** — a support ticket containing a PAN and a card number comes back
+  with `[PAN_REDACTED]` / `[CARD_REDACTED]`, and JSON-style keys
+  (`{"father_name": "…"}`) are scrubbed too.
+- **Guard** — `WHERE pan_no = …`, `UNION SELECT pan_no`, `SELECT * FROM users`,
+  `DROP TABLE`, and `PRAGMA` are all denied with a reason code.
+- **Audit** — the hash chain verifies, and every denied query is recorded.
+- **Integrity** — a per-table row count and streaming SHA-256 over all rows, so the
+  "masking never mutates the source data" claim is measurable.
+- **Runtime twist** — a policy change applies live, survives a reload, and leaves
+  the packaged `config/` untouched.
+- **Pagination** — page 2 of 3 returns exactly one row and a stable total.
+
+## CI
+
+`.github/workflows/ci.yml` runs four jobs on every push and PR:
+
+| Job | What it proves |
+|---|---|
+| `test` (Python 3.11, 3.12) | pytest + selftest against SQLite **and a real `postgres:16` service**; 79 passed, 0 skipped |
+| `ui` | Playwright drives the shipped UI: sign in as Support, run a query, assert the card number is masked |
+| `security` | `bandit -ll` (zero medium+ findings) and a gitleaks secret scan |
+| `package` | `scripts/package_submission.py` builds the submission zip |
+
+## Limits, stated plainly
+
+- Tokens, sessions and the audit chain live in process memory or a local file. There
+  is no KMS/HSM integration; that is the next production step.
+- The demo sign-in screen is a demo: passwords come from `B1_PASSCODE_<ROLE>` when
+  set, otherwise the role button signs in directly. Real deployments use the
+  `X-API-Key` path with keys issued out of band.
+- PostgreSQL and MySQL are wired and tested, but only SQLite is auto-seeded on
+  startup. Use `b1gate.bootstrap.ensure_postgres_db` (see the CI workflow) for
+  PostgreSQL; MySQL expects an already-populated schema.
+- The AI copilot falls back to a deterministic stub when `B1_AI_ENDPOINT` is not
+  configured. It never sees unmasked data either way.
+- The 39 MB evaluation pack is a release asset
+  ([`zenith26-pack`](https://github.com/sripavan098-creator/b1-pii-masking-gateway/releases/tag/zenith26-pack)),
+  not part of the checkout.

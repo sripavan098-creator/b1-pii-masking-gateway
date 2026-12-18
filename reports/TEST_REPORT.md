@@ -1,6 +1,6 @@
 # Test report
 
-Generated: 2026-12-18T20:32:51+00:00
+Generated: 2026-12-18T20:47:22+00:00
 
 ## Environment
 
@@ -15,7 +15,7 @@ Generated: 2026-12-18T20:32:51+00:00
 
 | Total | Passed | Failed | Errors | Skipped | Duration (s) |
 |---|---|---|---|---|---|
-| 79 | 76 | 0 | 0 | 3 | 25.224 |
+| 80 | 77 | 0 | 0 | 3 | 39.035 |
 
 ## Per test file
 
@@ -33,6 +33,7 @@ Generated: 2026-12-18T20:32:51+00:00
 | tests.test_sql_identifiers | 9 | 0 | 1 |
 | tests.test_synthetic_pii | 3 | 0 | 0 |
 | tests.test_tracks_abcd | 3 | 0 | 0 |
+| tests.test_ui_smoke | 1 | 0 | 0 |
 
 ## Skipped tests and why
 

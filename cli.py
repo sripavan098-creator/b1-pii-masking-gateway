@@ -43,7 +43,7 @@ ROLES = ("Admin", "Support", "Analyst", "Auditor")
 
 DEMO_SQL = (
     'SELECT "CARD_REF", "CARD_NO", "CUSTOMER_ID", "CREDIT_LIMIT" FROM cards '
-    'ORDER BY "CARD_REF" LIMIT 3;'
+    'WHERE "CREDIT_LIMIT" IS NOT NULL ORDER BY "CARD_REF" LIMIT 3;'
 )
 
 
