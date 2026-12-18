@@ -1,6 +1,6 @@
 # Test report
 
-Generated: 2026-12-18T20:19:36+00:00
+Generated: 2026-12-18T20:32:51+00:00
 
 ## Environment
 
@@ -15,7 +15,7 @@ Generated: 2026-12-18T20:19:36+00:00
 
 | Total | Passed | Failed | Errors | Skipped | Duration (s) |
 |---|---|---|---|---|---|
-| 69 | 67 | 0 | 0 | 2 | 25.216 |
+| 79 | 76 | 0 | 0 | 3 | 25.224 |
 
 ## Per test file
 
@@ -30,6 +30,7 @@ Generated: 2026-12-18T20:19:36+00:00
 | tests.test_security_controls | 4 | 0 | 0 |
 | tests.test_signature_features | 6 | 0 | 0 |
 | tests.test_sql_guard | 14 | 0 | 0 |
+| tests.test_sql_identifiers | 9 | 0 | 1 |
 | tests.test_synthetic_pii | 3 | 0 | 0 |
 | tests.test_tracks_abcd | 3 | 0 | 0 |
 
@@ -37,3 +38,4 @@ Generated: 2026-12-18T20:19:36+00:00
 
 - `tests.test_b1gate_security::test_official_129k_sqlite_and_postgres_parity` — requires an external Postgres/MySQL DSN (see README).
 - `tests.test_b1gate_security::test_official_use_cases_across_all_9_tables_and_both_backends` — requires an external Postgres/MySQL DSN (see README).
+- `tests.test_sql_identifiers::test_lowercase_sql_matches_on_official_postgres` — requires an external Postgres/MySQL DSN (see README).

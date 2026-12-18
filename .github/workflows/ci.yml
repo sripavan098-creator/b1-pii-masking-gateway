@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "submission/**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: pytest + self-test (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: b1gate
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      B1_PG_DSN: postgresql://postgres:postgres@localhost:5432/b1gate
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+
+      - name: Self-test on the official 129,260-row SQLite database
+        run: python cli.py selftest
+
+      - name: Seed PostgreSQL from the official SQLite database
+        run: |
+          python - <<'PY'
+          import os
+          from b1gate.bootstrap import ensure_postgres_db
+
+          ensure_postgres_db(os.environ["B1_PG_DSN"], "data/saffron_bank.db")
+          print("postgres seeded")
+          PY
+
+      - name: Self-test on PostgreSQL
+        run: python cli.py selftest --backend postgres
+
+      - name: Natural SQL must work on PostgreSQL (case-sensitive identifiers)
+        run: |
+          python cli.py query --backend postgres --role Support \
+            --sql 'SELECT customer_id, card_no FROM cards LIMIT 1;'
+
+      - name: Pytest (includes the PostgreSQL parity tests)
+        run: python -m pytest -q
+
+      - name: Regenerate the report pack
+        run: ./scripts/run_reports.sh
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-py${{ matrix.python-version }}
+          path: reports/
+          retention-days: 14
+
+  package:
+    name: submission zip
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/package_submission.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: submission-zip
+          path: dist/*.zip
+          retention-days: 14
