@@ -1,3 +1,9 @@
+"""Ephemeral in-memory short-TTL token vault (never persisted to disk)."""
+
+from __future__ import annotations
+
+import secrets
+import threading
 """Ephemeral in-memory RAM token vault with TTL auto-expiration."""
 
 from __future__ import annotations
