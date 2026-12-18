@@ -4,135 +4,291 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Saffron Bank (BFSI-01) — Zero-Trust PII Masking Gateway</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0b1020;
-      --panel: #131a2e;
-      --border: #253052;
-      --text: #e6ebf5;
-      --muted: #93a1c2;
-      --saffron: #ff8c24;
-      --green: #22c55e;
-      --amber: #f59e0b;
-      --red: #ef4444;
-      --blue: #38bdf8;
-      --purple: #a78bfa;
+      --bg: #FFF5F5;
+      --surface: #FFFFFF;
+      --surface-soft: #FFFBFB;
+      --primary: #E8B4B8;
+      --secondary: #A8D5BA;
+      --cta: #D4AF37;
+      --cta-hover: #C29D2B;
+      --text: #2D3436;
+      --muted: #525C60;
+      --border: rgba(45, 52, 54, 0.11);
+      --shadow-soft: 0 10px 30px rgba(45, 52, 54, 0.06);
+      --shadow-hover: 0 14px 36px rgba(45, 52, 54, 0.10);
+      --danger-bg: #FDECEC;
+      --danger-text: #8B1E24;
+      --ok-bg: #E6F4EC;
+      --ok-text: #1B5E3A;
+      --warn-bg: #FDF4DC;
+      --warn-text: #6E4E0A;
     }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.45;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
     }
+
+    h1, h2, h3, .serif {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      letter-spacing: 0.01em;
+    }
+
+    *:focus-visible {
+      outline: 2px solid var(--cta);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 14px 24px;
-      background: #0f1629;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 18px 28px;
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
+      box-shadow: 0 4px 20px rgba(45, 52, 54, 0.04);
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
+
+    .brand { display: flex; align-items: center; gap: 14px; }
     .brand-badge {
-      background: linear-gradient(135deg, #ff8c24, #e65100);
-      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(135deg, var(--primary), #F3D1D4);
+      color: var(--text);
       font-weight: 700;
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 13px;
-    }
-    .status-pills { display: flex; gap: 10px; flex-wrap: wrap; }
-    .pill {
+      padding: 7px 13px;
+      border-radius: 999px;
       font-size: 12px;
-      padding: 4px 10px;
+      letter-spacing: 0.04em;
+    }
+
+    .status-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: var(--panel);
+      background: var(--surface-soft);
       color: var(--muted);
     }
-    .pill.ok { border-color: rgba(34,197,94,0.4); color: var(--green); }
-    main { max-width: 1440px; margin: 0 auto; padding: 20px 24px; display: grid; gap: 18px; }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
+    .pill.ok {
+      background: var(--ok-bg);
+      border-color: rgba(27, 94, 58, 0.25);
+      color: var(--ok-text);
     }
-    .card h2 { margin: 0 0 10px 0; font-size: 15px; color: var(--saffron); text-transform: uppercase; letter-spacing: 0.04em; }
-    .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+
+    main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow-soft);
+      transition: box-shadow 0.2s ease, transform 0.2s ease;
+    }
+    .card:hover { box-shadow: var(--shadow-hover); }
+    .card h2 {
+      margin: 0 0 12px 0;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+
     button {
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       border: 1px solid var(--border);
-      background: #1a2340;
+      background: var(--surface-soft);
       color: var(--text);
-      padding: 7px 12px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 500;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
     }
-    button:hover { border-color: var(--saffron); }
-    button.primary { background: var(--saffron); color: #0b1020; border-color: var(--saffron); font-weight: 700; }
-    button.danger { border-color: rgba(239,68,68,0.5); color: #fca5a5; }
-    textarea {
-      width: 100%;
-      min-height: 76px;
-      background: #090e1a;
-      color: #dbeafe;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 13px;
-      resize: vertical;
+    button:hover {
+      border-color: var(--primary);
+      background: #FDF0F1;
+      transform: translateY(-1px);
     }
-    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 12px; flex-wrap: wrap; }
-    .role-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-    @media (max-width: 1100px) { .role-grid { grid-template-columns: 1fr; } }
-    .role-col {
-      background: #0e1426;
+    button.primary {
+      background: var(--cta);
+      color: #1F2426;
+      border-color: var(--cta);
+      font-weight: 700;
+    }
+    button.primary:hover {
+      background: var(--cta-hover);
+      border-color: var(--cta-hover);
+    }
+    button.danger {
+      background: var(--danger-bg);
+      border-color: rgba(139, 30, 36, 0.25);
+      color: var(--danger-text);
+    }
+    button.danger:hover {
+      background: #FAD8D8;
+      border-color: var(--danger-text);
+    }
+
+    textarea, input[type="text"], select {
+      font-family: inherit;
+      background: var(--surface-soft);
+      color: var(--text);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 78px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      resize: vertical;
+    }
+    select { cursor: pointer; }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .twist-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    .role-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1024px) { .role-grid { grid-template-columns: 1fr; } }
+
+    .role-col {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--shadow-soft);
       overflow-x: auto;
     }
-    .role-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .role-name { font-weight: 700; font-size: 15px; }
+    .role-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .role-name {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-weight: 700;
+      font-size: 20px;
+      color: var(--text);
+    }
+
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { border-bottom: 1px solid #1e2946; padding: 6px 8px; text-align: left; vertical-align: top; }
-    th { color: var(--muted); font-weight: 600; background: #111930; }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: var(--surface-soft);
+    }
+
     .badge {
       display: inline-block;
       font-size: 10px;
-      padding: 1px 6px;
-      border-radius: 4px;
-      margin-top: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-top: 4px;
       font-weight: 600;
+      white-space: nowrap;
     }
-    .act-ALLOW { background: rgba(34,197,94,0.15); color: var(--green); }
-    .act-PARTIAL { background: rgba(56,189,248,0.15); color: var(--blue); }
-    .act-HASH { background: rgba(167,139,250,0.15); color: var(--purple); }
-    .act-TOKENIZE { background: rgba(245,158,11,0.15); color: var(--amber); }
-    .act-BUCKET { background: rgba(245,158,11,0.15); color: var(--amber); }
-    .act-REDACT, .act-BLOCK { background: rgba(239,68,68,0.18); color: #fca5a5; }
-    .act-FREE_TEXT_SCRUB { background: rgba(255,140,36,0.18); color: var(--saffron); }
-    .cell-masked { color: #fcd34d; font-family: ui-monospace, monospace; }
-    .cell-redacted { color: #fca5a5; font-family: ui-monospace, monospace; }
-    .bottom-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 16px; }
-    @media (max-width: 1000px) { .bottom-grid { grid-template-columns: 1fr; } }
-    .alert-err { background: rgba(239,68,68,0.15); border: 1px solid var(--red); color: #fecaca; padding: 10px 12px; border-radius: 8px; font-size: 13px; display: none; }
-    .twist-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    select { background: #090e1a; color: var(--text); border: 1px solid var(--border); padding: 6px 8px; border-radius: 6px; font-size: 13px; }
+    .act-ALLOW { background: var(--ok-bg); color: var(--ok-text); }
+    .act-PARTIAL { background: #E3F1FA; color: #144D73; }
+    .act-HASH { background: #EFEAFB; color: #4A318C; }
+    .act-TOKENIZE, .act-BUCKET { background: var(--warn-bg); color: var(--warn-text); }
+    .act-REDACT, .act-BLOCK { background: var(--danger-bg); color: var(--danger-text); }
+    .act-FREE_TEXT_SCRUB { background: #FBE9EB; color: #7C2D36; }
+
+    .cell-masked { color: #5B3E07; font-family: ui-monospace, monospace; font-weight: 500; }
+    .cell-redacted { color: var(--danger-text); font-family: ui-monospace, monospace; font-weight: 600; }
+
+    .bottom-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 18px; }
+    @media (max-width: 1024px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+    .alert-err {
+      background: var(--danger-bg);
+      border: 1px solid rgba(139, 30, 36, 0.35);
+      color: var(--danger-text);
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+    }
+
+    @media (max-width: 480px) {
+      main { padding: 14px; }
+      header { padding: 14px 16px; }
+    }
   </style>
 </head>
 <body>
 <header>
   <div class="brand">
-    <span class="brand-badge">SAFFRON BANK · BFSI-01</span>
+    <span class="brand-badge">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      SAFFRON BANK · BFSI-01
+    </span>
     <div>
-      <div style="font-weight:700;font-size:15px;">Zero-Trust PII Masking Gateway</div>
-      <div style="font-size:12px;color:var(--muted);">ZENITH ’26 · Side-by-Side Role Switcher &amp; Integrity Proof</div>
+      <div class="serif" style="font-weight:700;font-size:22px;line-height:1.15;">Zero-Trust PII Masking Gateway</div>
+      <div style="font-size:12px;color:var(--muted);">AST Column Lineage · Role-Aware Dynamic Masking · Tamper-Evident Audit</div>
     </div>
   </div>
   <div class="status-pills">
@@ -144,9 +300,12 @@
 
 <main>
   <section class="card">
-    <h2>1. Query &amp; Side-by-Side Role Comparison (Admin vs Support vs Analyst)</h2>
+    <h2>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      1. Query &amp; Live 4-Role Comparison
+    </h2>
     <div class="presets">
-      <button onclick="setPreset('tickets')">Support Tickets (Hinglish &amp; Emojis)</button>
+      <button onclick="setPreset('tickets')">Support Tickets (Hinglish &amp; Free-Text)</button>
       <button onclick="setPreset('cards')">Cards (Quoted "CARD_NO" &amp; "CUSTOMER_ID")</button>
       <button onclick="setPreset('customers')">Customers &amp; KYC (PAN/Aadhaar/Mobile)</button>
       <button onclick="setPreset('nri')">NRI / Cross-Border (SSN &amp; FATCA)</button>
@@ -155,25 +314,25 @@
       <button class="danger" onclick="setPreset('probe')">WHERE Pan Probe (403)</button>
       <button class="danger" onclick="setPreset('mutation')">PRAGMA / Metadata Probe (403)</button>
     </div>
-    <textarea id="sql-input">SELECT ticket_id, customer_id, channel, ticket_text, notes FROM support_tickets LIMIT 5;</textarea>
+    <textarea id="sql-input" aria-label="SQL Query Input">SELECT ticket_id, customer_id, channel, ticket_text, notes FROM support_tickets LIMIT 5;</textarea>
     <div class="toolbar">
       <div class="twist-bar">
-        <label style="font-size:12px;color:var(--muted);">Backend:</label>
+        <label for="backend-select" style="font-size:12px;font-weight:600;color:var(--muted);">Backend:</label>
         <select id="backend-select"><option value="sqlite">SQLite (RO URI)</option></select>
-        <button class="primary" onclick="runCompare()">Run Across All 3 Roles</button>
+        <button class="primary" onclick="runCompare()">Run Across All 4 Roles</button>
       </div>
       <div class="twist-bar">
-        <span style="font-size:12px;color:var(--muted);">2-Min Live Twist Drill:</span>
+        <span style="font-size:12px;font-weight:600;color:var(--muted);">2-Min Live Twist Drill:</span>
         <button onclick="applyTwist('Support', 'card_no', 'REDACT')">Twist: Redact Support card_no</button>
         <button onclick="applyTwist('Support', 'card_no', 'PARTIAL')">Reset: Partial Support card_no</button>
         <button onclick="reloadPolicies()">Hot-Reload Config</button>
       </div>
     </div>
-    <div id="error-box" class="alert-err" style="margin-top:10px;"></div>
+    <div id="error-box" class="alert-err" style="margin-top:12px;" role="alert"></div>
   </section>
 
   <section class="role-grid" id="role-grid">
-    <div class="role-col"><div class="role-header"><span class="role-name">Admin</span><span class="pill">ALLOW</span></div><div id="res-Admin">Run a query to compare...</div></div>
+    <div class="role-col"><div class="role-header"><span class="role-name">Admin</span><span class="pill ok">ALLOW</span></div><div id="res-Admin">Run a query to compare...</div></div>
     <div class="role-col"><div class="role-header"><span class="role-name">Support</span><span class="pill">PARTIAL / SCRUB</span></div><div id="res-Support">Run a query to compare...</div></div>
     <div class="role-col"><div class="role-header"><span class="role-name">Analyst</span><span class="pill">HASH / BUCKET / TOKENIZE</span></div><div id="res-Analyst">Run a query to compare...</div></div>
     <div class="role-col"><div class="role-header"><span class="role-name">Auditor</span><span class="pill">COMPLIANCE / HASH / REDACT</span></div><div id="res-Auditor">Run a query to compare...</div></div>
@@ -181,11 +340,17 @@
 
   <section class="bottom-grid">
     <div class="card">
-      <h2>2. Before / After DB Integrity Proof (9 Tables)</h2>
+      <h2>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+        2. Before / After DB Integrity Proof
+      </h2>
       <div id="integrity-table" style="font-size:12px;color:var(--muted);">Loading snapshot...</div>
     </div>
     <div class="card">
-      <h2>3. Live Tamper-Evident Audit Trail (Zero Raw PII)</h2>
+      <h2>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        3. Live Tamper-Evident Audit Trail (Zero Raw PII)
+      </h2>
       <div style="max-height:260px;overflow-y:auto;">
         <table>
           <thead><tr><th>Role</th><th>Column (Lineage)</th><th>Tag</th><th>Action</th><th>Why (Reason)</th><th>Query Digest</th></tr></thead>
@@ -196,11 +361,14 @@
   </section>
 
   <section class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap;">
-      <h2 style="margin:0;">4. Auto-Tagging Catalog (Schema Metadata + Row Samples + NER)</h2>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;flex-wrap:wrap;">
+      <h2 style="margin:0;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        4. Smart PII Auto-Scanner (Schema + Samples + Local NER)
+      </h2>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <span id="scan-stats" class="pill">Scanning...</span>
-        <input id="scan-filter" type="text" placeholder="Filter table/column/tag..." oninput="renderScanCatalog()" style="background:#090e1a;color:#dbeafe;border:1px solid var(--border);padding:5px 8px;border-radius:6px;font-size:12px;" />
+        <input id="scan-filter" type="text" placeholder="Filter table, column, or tag..." oninput="renderScanCatalog()" aria-label="Filter scanned columns" />
         <button onclick="loadScanCatalog()">Rescan (/api/scan)</button>
       </div>
     </div>
@@ -213,17 +381,21 @@
   </section>
 
   <section class="card">
-    <h2>5. AI Gateway Copilot (Capped <code>agent</code> Role · Zero Raw PII to Model)</h2>
+    <h2>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/></svg>
+      5. Keyless Agentic Gateway Copilot (Capped <code>agent</code> Role)
+    </h2>
     <div class="twist-bar" style="margin-bottom:10px;">
-      <input id="copilot-q" type="text" value="Show recent Hinglish WhatsApp support tickets" style="flex:1;min-width:260px;background:#090e1a;color:#dbeafe;border:1px solid var(--border);padding:8px 10px;border-radius:8px;font-size:13px;" />
-      <select id="copilot-role">
+      <input id="copilot-q" type="text" value="Show recent Hinglish WhatsApp support tickets" aria-label="Copilot question" style="flex:1;min-width:240px;" />
+      <select id="copilot-role" aria-label="Copilot invoker role">
         <option value="Support">Ask as Support</option>
         <option value="Analyst">Ask as Analyst</option>
+        <option value="Auditor">Ask as Auditor</option>
         <option value="Admin">Ask as Admin (UI raw, model capped)</option>
       </select>
       <button class="primary" onclick="runCopilot()">Ask Copilot</button>
     </div>
-    <div id="copilot-out" style="font-size:12px;color:var(--muted);">Ask a plain-language question to test the capped agent role...</div>
+    <div id="copilot-out" style="font-size:12px;color:var(--muted);">Ask a plain-language question to test the capped agent role and self-healing SQL flow.</div>
   </section>
 </main>
 
@@ -231,6 +403,8 @@
 let DEMO_TOKENS = [];
 let DEMO_TOKEN_MAP = {};
 let ADMIN_TOKEN = '';
+let SCAN_CATALOG = [];
+
 const PRESETS = {
   tickets: 'SELECT ticket_id, customer_id, channel, ticket_text, notes FROM support_tickets LIMIT 5;',
   cards: 'SELECT "CARD_REF", "CARD_NO", "CUSTOMER_ID", "CARD_TYPE", "CREDIT_LIMIT" FROM cards LIMIT 5;',
@@ -248,7 +422,7 @@ function setPreset(key) {
 }
 
 function escapeHtml(v) {
-  if (v === null || v === undefined) return '<span style="color:#64748b">NULL</span>';
+  if (v === null || v === undefined) return '<span style="color:#6E787C">NULL</span>';
   return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br/>');
 }
 
@@ -295,7 +469,7 @@ async function runCompare() {
     renderRoleTable(role, data.results[role]);
   }
   const pill = document.getElementById('integrity-pill');
-  pill.innerText = data.integrity_preserved ? 'DB Integrity: VERIFIED (Zero Mutation)' : 'DB Integrity: MISMATCH!';
+  pill.innerText = data.integrity_preserved ? 'DB Integrity: VERIFIED (Zero Mutation)' : 'DB Integrity: MISMATCH';
   renderIntegrity(data.after_snapshot);
   await refreshStatus();
 }
@@ -303,7 +477,7 @@ async function runCompare() {
 function renderIntegrity(snap) {
   let html = '<table><thead><tr><th>Table</th><th>Rows</th><th>SHA-256 Checksum</th></tr></thead><tbody>';
   for (const [tbl, info] of Object.entries(snap)) {
-    html += `<tr><td>${tbl}</td><td>${info.row_count}</td><td style="font-family:monospace;color:var(--green)">${info.sha256}</td></tr>`;
+    html += `<tr><td>${tbl}</td><td>${info.row_count}</td><td style="font-family:monospace;color:var(--ok-text);font-weight:600;">${info.sha256}</td></tr>`;
   }
   html += '</tbody></table>';
   document.getElementById('integrity-table').innerHTML = html;
@@ -345,7 +519,6 @@ async function reloadPolicies() {
   await runCompare();
 }
 
-let SCAN_CATALOG = [];
 async function loadScanCatalog() {
   const backend = document.getElementById('backend-select').value;
   const res = await (await fetch('/api/scan?backend=' + encodeURIComponent(backend))).json();
@@ -388,7 +561,7 @@ async function runCopilot() {
     <div style="margin-bottom:6px;"><strong>Agent Trace:</strong> ${traceHtml}</div>
     <div style="margin-bottom:6px;"><strong>Drafted SQL:</strong> <code>${escapeHtml(res.drafted_sql)}</code></div>
     <div style="margin-bottom:6px;"><strong>Explanation (${res.provider}):</strong> ${escapeHtml(res.explanation)}</div>
-    <div style="color:var(--green);"><strong>Audit Analyst:</strong> ${escapeHtml(auditSum.summary)}</div>
+    <div style="color:var(--ok-text);font-weight:600;"><strong>Audit Analyst:</strong> ${escapeHtml(auditSum.summary)}</div>
   `;
   await refreshStatus();
 }
