@@ -122,10 +122,20 @@ class IntegrityMonitor:
         self._record_history("BASELINE_CREATED", backend.name, "BASELINE_LOCKED", rec["tables_monitored"], rec["records_checked"], 0)
         return rec
 
-    def verify(self, backend: DatabaseBackend) -> dict[str, Any]:
+    def verify(self, backend: DatabaseBackend, *, use_cache_seconds: float = 0.0) -> dict[str, Any]:
         baseline = self._baselines.get(backend.name)
         if baseline is None:
             baseline = self.create_baseline(backend)
+
+        import time as _t
+        cache = getattr(self, "_verify_cache", None)
+        if cache is None:
+            cache = {}
+            self._verify_cache = cache
+        if use_cache_seconds > 0:
+            cached = cache.get(backend.name)
+            if cached and (_t.monotonic() - cached[0]) < use_cache_seconds:
+                return cached[1]
 
         current = backend.table_integrity_snapshot()
         base_snap = baseline["snapshot"]
@@ -147,7 +157,7 @@ class IntegrityMonitor:
         status = "INTEGRITY VERIFIED" if not changed_tables else "INTEGRITY VIOLATION DETECTED"
         records_checked = sum(v["row_count"] for v in current.values())
         self._record_history("INTEGRITY_VERIFY", backend.name, status, len(base_snap), records_checked, len(changed_tables))
-        return {
+        res = {
             "status": status,
             "backend": backend.name,
             "baseline_created_at": baseline["created_at"],
@@ -158,6 +168,8 @@ class IntegrityMonitor:
             "snapshot": current,
             "history": self.history(),
         }
+        cache[backend.name] = (_t.monotonic(), res)
+        return res
 
     def simulate_tamper_check(self, backend: DatabaseBackend, target_table: str = "customers") -> dict[str, Any]:
         """Non-destructive synthetic drift simulation: proves SHA-256 catches a 1-byte mutation without touching the DB."""

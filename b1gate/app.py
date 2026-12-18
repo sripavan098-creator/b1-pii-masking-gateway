@@ -789,7 +789,7 @@ def security_intelligence(backend: str = "sqlite") -> dict[str, Any]:
     vault = gateway.vault.stats()
     ok, total_audit = gateway.audit.verify_chain()
     be = gateway.backends.get(backend)
-    integrity_state = integrity_monitor.verify(be) if be else None
+    integrity_state = integrity_monitor.verify(be, use_cache_seconds=60.0) if be else None
     return {
         "backend": backend,
         "audit_summary": summary,
@@ -1034,7 +1034,7 @@ def analytics_overview(
         t = item.get("sensitivity_tag", "PUBLIC")
         tag_counts[t] = tag_counts.get(t, 0) + 1
 
-    snap = be.table_integrity_snapshot()
+    snap = gateway._cached_snapshot(be)
     tables = [{"table": k, "row_count": v["row_count"], "sha256": v["sha256"]} for k, v in snap.items()]
     entries = gateway.audit.read_recent(limit=200)
     action_counts: dict[str, int] = {}
@@ -1324,7 +1324,7 @@ def compliance_evidence(
     if backend not in gateway.backends:
         raise HTTPException(status_code=404, detail=f"Backend '{backend}' not found")
     chain_ok, audit_count = gateway.audit.verify_chain()
-    integ = integrity_monitor.verify(gateway.backends[backend])
+    integ = integrity_monitor.verify(gateway.backends[backend], use_cache_seconds=60.0)
     cols = len(gateway.scanner.scan_backend(gateway.backends[backend], sample_limit=10))
     return build_compliance_evidence(
         chain_valid=chain_ok,
