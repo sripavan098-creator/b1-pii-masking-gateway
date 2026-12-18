@@ -19,6 +19,7 @@ from .auth import AuthenticationError
 from .backends.mysql_backend import MySQLBackend
 from .backends.postgres_backend import PostgresBackend
 from .backends.sqlite_backend import SQLiteBackend
+from .bootstrap import ensure_sqlite_db
 from .gateway import B1Gateway, PolicyDeniedError
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -32,8 +33,8 @@ STATIC_DIR = BASE_DIR / "static"
 
 def _build_backends() -> dict[str, Any]:
     backends: dict[str, Any] = {}
-    if DB_PATH.exists():
-        backends["sqlite"] = SQLiteBackend(DB_PATH)
+    ensure_sqlite_db(DB_PATH)
+    backends["sqlite"] = SQLiteBackend(DB_PATH)
     pg_dsn = os.environ.get("B1_PG_DSN") or os.environ.get("SAFFRON_PG_DSN")
     if pg_dsn:
         try:
