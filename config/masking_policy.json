@@ -10,11 +10,12 @@
       "Admin": 10000
     },
     "anti_inference_min_cohort_size": 3,
-    "allowed_purposes": {
-      "Admin": ["audit", "compliance", "incident_response", "admin_ops"],
-      "Support": ["ticket_resolution", "customer_verification", "kyc_support"],
-      "Analyst": ["risk_modeling", "cohort_analytics", "fraud_detection", "portfolio_reporting"]
-    }
+      "allowed_purposes": {
+        "Admin": ["audit", "compliance", "incident_response", "admin_ops"],
+        "Support": ["ticket_resolution", "customer_verification", "kyc_support"],
+        "Analyst": ["risk_modeling", "cohort_analytics", "fraud_detection", "portfolio_reporting"],
+        "Auditor": ["compliance_audit", "access_review", "integrity_verification"]
+      }
   },
   "roles": {
     "Admin": {
@@ -113,6 +114,23 @@
         "account_no": "TOKENIZE",
         "linked_acct": "TOKENIZE",
         "card_ref": "TOKENIZE"
+      }
+    },
+    "Auditor": {
+      "default_action": "ALLOW",
+      "tag_actions": {
+        "PII_HIGH": "REDACT",
+        "PII_MODERATE": "REDACT",
+        "JOIN_KEY": "HASH",
+        "FINANCIAL_CONFIDENTIAL": "REDACT",
+        "FREE_TEXT": "FREE_TEXT_SCRUB",
+        "PUBLIC": "ALLOW"
+      },
+      "column_overrides": {
+        "kyc_status": "ALLOW",
+        "kyc_mode": "ALLOW",
+        "fatca_flag": "ALLOW",
+        "tax_form": "ALLOW"
       }
     }
   }
