@@ -228,6 +228,10 @@ class B1Gateway:
             action, reason = self.scanner.resolve_action(
                 caller.role, ancestors, col, evidence.sensitivity_tag
             )
+            # An ancestor that is not a real table means lineage never resolved (a CTE or
+            # derived table the parser did not follow). Unknown provenance must fail closed.
+            if action != "BLOCK" and any(t not in schema_map for t, _ in ancestors):
+                action, reason = "REDACT", "UNRESOLVED_LINEAGE"
             # Partial masks are selected from the source column, so a SELECT alias cannot
             # change how much of the value is revealed.
             ancestor_columns = {c for _, c in ancestors}

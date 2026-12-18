@@ -42,6 +42,17 @@ class LineageDecision:
     projected_sources: dict[str, set[tuple[str, str]]]  # output_col -> {(table, col), ...}
 
 
+def _with_clause(node: exp.Expression) -> exp.With | None:
+    """Return the WITH clause regardless of the sqlglot version's arg spelling.
+
+    sqlglot 30 stores it under "with_"; older versions used "with". Reading only one of
+    the two silently drops every CTE, which resolves columns to a phantom table and, with
+    no tag to match, used to let raw values through.
+    """
+    clause = node.args.get("with") or node.args.get("with_")
+    return clause if isinstance(clause, exp.With) else None
+
+
 def _resolve_column_source(
     col_node: exp.Column,
     alias_to_source: dict[str, str],
@@ -85,8 +96,8 @@ def _collect_scope_sources(
 ) -> tuple[dict[str, set[tuple[str, str]]], dict[str, str], list[str], dict[str, dict[str, set[tuple[str, str]]]]]:
     """Resolve CTEs, FROM/JOIN subqueries, and projected output column lineage for a SELECT."""
     cte_lineage = dict(outer_ctes)
-    with_clause = select_node.args.get("with")
-    if isinstance(with_clause, exp.With):
+    with_clause = _with_clause(select_node)
+    if with_clause is not None:
         for cte in with_clause.expressions:
             cte_name = cte.alias_or_name.lower()
             cte_lineage[cte_name] = _resolve_node_lineage(cte.this, cte_lineage, schema_map, dialect)
@@ -160,12 +171,13 @@ def _resolve_node_lineage(
 ) -> dict[str, set[tuple[str, str]]]:
     if isinstance(node, exp.Select):
         proj, _, _, _ = _collect_scope_sources(node, outer_ctes, schema_map, dialect)
-        return proj
+        # Keys become lookup keys for outer scopes, which resolve column names lowercased.
+        return {name.lower(): ancestors for name, ancestors in proj.items()}
 
     if isinstance(node, exp.Union):
         cte_lineage = dict(outer_ctes)
-        with_clause = node.args.get("with")
-        if isinstance(with_clause, exp.With):
+        with_clause = _with_clause(node)
+        if with_clause is not None:
             for cte in with_clause.expressions:
                 cte_lineage[cte.alias_or_name.lower()] = _resolve_node_lineage(
                     cte.this, cte_lineage, schema_map, dialect
