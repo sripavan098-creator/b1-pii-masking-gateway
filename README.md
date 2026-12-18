@@ -35,6 +35,7 @@ b1-pii-masking-gateway/
 │   ├── policy_history.py        # Policy version snapshots & rollback for masking_policy.json
 │   ├── backup.py                # Online SQLite backup & isolated restore verification
 │   ├── enterprise.py            # Real audit notifications, access request workflow, compliance evidence
+│   ├── observability.py         # Prometheus /metrics exporter & non-blocking webhook alerts
 │   ├── bootstrap.py             # Auto-bootstrap 9-table schema in SQLite and empty PostgreSQL DBs
 │   ├── gateway.py               # Zero-trust orchestrator, pagination, history, burst & purpose-drift guard
 │   ├── backends/
@@ -49,11 +50,11 @@ b1-pii-masking-gateway/
 │       ├── copilot.py           # Agentic GatewayCopilot (self-heal) & PolicyTwistCopilot
 │       └── audit_analyst.py     # Statistical anomaly detector over the audit hash chain
 ├── config/
-│   ├── pii_patterns.json        # Synthetic-aware regexes (0000 PAN, Verhoeff-fail Aadhaar, 900-999 SSN)
+│   ├── pii_patterns.json        # Synthetic-aware regexes (PAN, Aadhaar, SSN, Card, IFSC, UPI, GSTIN, Passport, Voter ID, DL)
 │   ├── masking_policy.json      # Role/tag/column policies + burst/purpose rules (hot-reloadable)
 │   └── users.json               # Server-side actor/role mappings (keys read from env vars)
-├── static/index.html            # 4-Role Login Portal, Main Dashboard Bridge, SQL & Data Analysis, 6 Signature Features
-├── tests/                       # 60 automated tests (security, signature features, AI/NER, 3-backend parity)
+├── static/index.html            # 4-Role Login, Session Splash, Cmd+K Palette, Demo Tour, 6 Signature Features & Admin Console
+├── tests/                       # 63 automated tests (security, signature features, Tracks A-D, AI/NER, 3-backend parity)
 ├── cli.py                       # Headless CLI (scan, query, compare, copilot, twist, integrity, verify-audit)
 ├── postman_collection.json      # Importable Postman v2.1 API suite
 ├── .env.example                 # Template env configuration (no committed secrets)
@@ -90,6 +91,7 @@ Key environment variables (never commit `.env` or real secrets):
 - `B1_MYSQL_DSN` / `MYSQL_URL`: Optional MySQL 8.0 DSN (`mysql://user:pass@host:3306/saffron_bank`). Falls back to `SQLiteDialectAdapter` (`mode: embedded_dialect_adapter`) when no external MySQL server is configured.
 - `B1_AUTH_SECRET`, `B1_HMAC_PEPPER`, `B1_KEY_*`, `B1_PASSCODE_*`, `B1_MFA_SECRET_*`: Server-side signing/pepper/API/passcode/TOTP secrets.
 - `B1_RATE_LIMIT_MAX` / `B1_RATE_LIMIT_WINDOW`: Per-endpoint sliding-window rate limit (default `240` req / `60s`).
+- `B1_ALERT_WEBHOOK_URL`: Optional webhook URL for non-blocking `POLICY_DENIED` alerts.
 - `B1_AI_PROVIDER`: `stub` (default, offline) or `hosted`.
 
 ### Run Locally
@@ -128,6 +130,7 @@ B1_PG_DSN="dbname=saffron_bank" .venv/bin/uvicorn b1gate.app:app --port 8000
 | `GET /api/access/requests` / `POST /api/access/requests` / `POST /api/access/requests/{id}/decide` | Authenticated / `Admin` | Temporary elevated access request & approval workflow |
 | `GET /api/diagnostics` / `GET /api/compliance/evidence` | Authenticated / `Admin`+`Auditor` | Live backend latency/connectivity diagnostics & ISO 27001 / SOC 2 / PCI DSS technical evidence |
 | `POST /api/ai/copilot` / `GET /api/ai/intelligence` | Authenticated / Public | Keyless Agentic Copilot (capped `agent` role + self-heal) & aggregated security brief |
+| `GET /metrics` | Public | Prometheus `0.0.4` metrics (`b1gate_audit_events_total`, `b1gate_audit_chain_valid`, `b1gate_vault_active_tokens`) |
 
 ---
 
@@ -137,10 +140,11 @@ B1_PG_DSN="dbname=saffron_bank" .venv/bin/uvicorn b1gate.app:app --port 8000
 B1_PG_DSN="dbname=saffron_bank" .venv/bin/pytest -q
 ```
 
-**60 automated tests** pass offline across `tests/`:
+**63 automated tests** pass offline across `tests/`:
 - `tests/test_b1gate_security.py`: AST alias/slice/concat/`UNION` lineage, misnamed `col_7` & `extra_info`, `403` metadata/`WHERE` probes, `401`/`403` auth & role-override checks, 5,500-row collision-free token vault, SQLite vs. PostgreSQL parity.
 - `tests/test_enterprise_hardening.py`: Token revocation, RFC 6238 TOTP MFA, failed-login lockout, rate limiter, pagination, permission-gated CSV export, policy versioning/rollback, DR backup/restore verification, diagnostics, real notifications, access request workflow, and compliance evidence.
 - `tests/test_signature_features.py`: 4-role login, analytics overview, 6-stage journey, interactive lineage, threat simulation arena, non-destructive tamper drill, and security intelligence.
+- `tests/test_tracks_abcd.py`: Persistent PG audit/baseline hooks, expanded Indian PII patterns (`GSTIN`, `VOTER_ID`, `DRIVING_LICENCE`), Hindi/Telugu NER cues, `/metrics`, webhook no-op, and UI smoke checks.
 - `tests/test_ai_and_ner.py`, `tests/test_backend_parity.py`, `tests/test_sql_guard.py`, `tests/test_synthetic_pii.py`, `tests/test_masking_roles.py`, `tests/test_security_controls.py`.
 
 ---
@@ -160,4 +164,17 @@ B1_PG_DSN="dbname=saffron_bank" .venv/bin/pytest -q
 
 - Managed MySQL (`B1_MYSQL_DSN`) is not hosted on the free Render tier; when `B1_MYSQL_DSN` is unset, `mysql` operates via `SQLiteDialectAdapter` (`mode: embedded_dialect_adapter`) for dialect transpilation parity.
 - `compliance/evidence` produces technical control evidence from live gateway telemetry and does not constitute formal ISO 27001, SOC 2, or PCI DSS certification.
-- On serverless deployments (Vercel `/tmp`), audit logs and integrity baselines are ephemeral per instance.
+- On serverless deployments (Vercel `/tmp`), `vercel.json` proxies `/api/*` directly to Render (`https://b1gate.onrender.com`) so all API calls share Render's managed PostgreSQL (`b1gate-db`).
+
+---
+
+## 9. BFSI-01 Deliverables & Requirements Checklist
+
+| Requirement | Status | Implementation / Evidence |
+| :--- | :--- | :--- |
+| **Auto-tag PII (`PII_HIGH`, `FINANCIAL_CONFIDENTIAL`, `PII_MODERATE`, `FREE_TEXT`)** | Done | `b1gate/scanner.py`, `b1gate/ner.py`, `config/pii_patterns.json`, `GET /api/scan` |
+| **Role-based dynamic masking (`ALLOW`, `PARTIAL`, `HASH`, `TOKENIZE`, `BUCKET`, `REDACT`, `FREE_TEXT_SCRUB`)** | Done | `b1gate/crypto.py`, `b1gate/lineage.py`, `config/masking_policy.json`, `POST /api/query` |
+| **Zero mutation of underlying raw database tables** | Done | Read-only SQLite/Postgres/MySQL sessions + `b1gate/integrity.py` (`GET /api/integrity`) |
+| **Multi-backend parity (`>= 2` backends)** | Done | Native SQLite + Native PostgreSQL (`b1gate-db` on Render) + MySQL dialect adapter |
+| **Complete tamper-evident audit trail (zero raw PII)** | Done | `b1gate/audit.py` (JSONL + PG `b1gate_audit_events` hash chain, `GET /api/audit/verify`) |
+| **UI Role Switcher + CLI + Postman suite** | Done | `static/index.html` (4-Role Login, 90s Demo Tour, Cmd+K), `cli.py`, `postman_collection.json` |
