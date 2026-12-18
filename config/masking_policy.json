@@ -97,6 +97,23 @@
         "fatca_flag": "ALLOW",
         "tax_form": "ALLOW"
       }
+    },
+    "agent": {
+      "default_action": "REDACT",
+      "tag_actions": {
+        "PII_HIGH": "REDACT",
+        "PII_MODERATE": "REDACT",
+        "JOIN_KEY": "TOKENIZE",
+        "FINANCIAL_CONFIDENTIAL": "REDACT",
+        "FREE_TEXT": "FREE_TEXT_SCRUB",
+        "PUBLIC": "ALLOW"
+      },
+      "column_overrides": {
+        "customer_id": "TOKENIZE",
+        "account_no": "TOKENIZE",
+        "linked_acct": "TOKENIZE",
+        "card_ref": "TOKENIZE"
+      }
     }
   }
 }

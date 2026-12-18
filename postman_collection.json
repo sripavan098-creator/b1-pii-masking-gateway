@@ -1,0 +1,114 @@
+{
+  "info": {
+    "name": "Saffron Bank (BFSI-01 / b1gate) Zero-Trust PII Masking Gateway",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "adminKey", "value": "replace-with-admin-api-key" },
+    { "key": "supportKey", "value": "replace-with-support-api-key" },
+    { "key": "analystKey", "value": "replace-with-analyst-api-key" }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/health" }
+    },
+    {
+      "name": "2. Auto-Scan 9 Tables (Schema + Samples)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/scan?backend=sqlite" }
+    },
+    {
+      "name": "3. Query as Support (Masked + Free-Text Scrub)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-API-Key", "value": "{{supportKey}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sql\": \"SELECT ticket_id, customer_id, ticket_text, notes FROM support_tickets LIMIT 5;\", \"backend\": \"sqlite\"}"
+        },
+        "url": "{{baseUrl}}/api/query"
+      }
+    },
+    {
+      "name": "4. Query as Analyst (HMAC Join Keys + Tokens + Buckets)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-API-Key", "value": "{{analystKey}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sql\": \"SELECT \\\"CARD_REF\\\", \\\"CARD_NO\\\", \\\"CUSTOMER_ID\\\", \\\"CREDIT_LIMIT\\\" FROM cards LIMIT 5;\", \"backend\": \"sqlite\"}"
+        },
+        "url": "{{baseUrl}}/api/query"
+      }
+    },
+    {
+      "name": "5. AST Alias/Slice/Concat Leak Test (Support)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-API-Key", "value": "{{supportKey}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sql\": \"SELECT aadhaar_no AS x, substr(pan_no, 1, 10) AS p_slice, pan_no || '' AS p_concat FROM kyc_records LIMIT 5;\", \"backend\": \"sqlite\"}"
+        },
+        "url": "{{baseUrl}}/api/query"
+      }
+    },
+    {
+      "name": "6. Blocked: Unauthenticated (401)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"sql\": \"SELECT customer_id FROM customers LIMIT 1;\"}" },
+        "url": "{{baseUrl}}/api/query"
+      }
+    },
+    {
+      "name": "7. Blocked: Role Override Claim (403)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-API-Key", "value": "{{supportKey}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sql\": \"SELECT customer_id FROM customers LIMIT 1;\", \"claimed_role\": \"Admin\"}"
+        },
+        "url": "{{baseUrl}}/api/query"
+      }
+    },
+    {
+      "name": "8. Blocked: WHERE PAN Probe (403)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-API-Key", "value": "{{supportKey}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sql\": \"SELECT customer_id FROM kyc_records WHERE pan_no = 'ABCDE0000F';\"}"
+        },
+        "url": "{{baseUrl}}/api/query"
+      }
+    },
+    {
+      "name": "9. Verify Audit Hash Chain",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/audit/verify" }
+    },
+    {
+      "name": "10. Table Integrity Snapshot",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/integrity?backend=sqlite" }
+    }
+  ]
+}

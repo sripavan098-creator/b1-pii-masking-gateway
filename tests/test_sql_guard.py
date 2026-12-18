@@ -1,8 +1,12 @@
-"""Tests for read-only SQL validation (zero-trust non-mutating boundary)."""
+"""Tests for b1gate AST SQL guard (non-mutating, stacked, and metadata-probe blocking)."""
 
 import pytest
 
-from src.sql_guard import SQLValidationError, validate_readonly_sql
+from b1gate.backends.base import APPROVED_TABLES
+from b1gate.lineage import analyze_query
+
+
+SCHEMA_MAP = {t: ["customer_id", "pan_no", "aadhaar_no"] for t in APPROVED_TABLES}
 
 
 @pytest.mark.parametrize(
@@ -24,18 +28,32 @@ from src.sql_guard import SQLValidationError, validate_readonly_sql
     ],
 )
 def test_blocks_mutating_and_stacked_sql(bad_sql: str) -> None:
-    with pytest.raises(SQLValidationError):
-        validate_readonly_sql(bad_sql)
+    dec = analyze_query(
+        bad_sql,
+        dialect="sqlite",
+        approved_tables=APPROVED_TABLES,
+        schema_map=SCHEMA_MAP,
+        blocked_probe_sources=set(),
+    )
+    assert dec.allowed is False
 
 
 def test_allows_select_and_cte_and_string_literals() -> None:
-    q1 = validate_readonly_sql('SELECT card_id, "CARD_REF", "CUSTOMER_ID" FROM cards;')
-    assert q1.tables_referenced == ("cards",)
-    assert len(q1.query_hash) == 16
-
-    q2 = validate_readonly_sql(
-        "WITH c AS (SELECT customer_id FROM customers WHERE kyc_status = 'UPDATE_PENDING') "
-        "SELECT * FROM c LIMIT 5;"
+    dec1 = analyze_query(
+        'SELECT "CARD_REF", "CUSTOMER_ID" FROM cards;',
+        dialect="sqlite",
+        approved_tables=APPROVED_TABLES,
+        schema_map={"cards": ["card_ref", "customer_id"]},
+        blocked_probe_sources=set(),
     )
-    assert q2.limit_value == 5
-    assert q2.has_where_clause is True
+    assert dec1.allowed is True
+    assert dec1.tables_referenced == ("cards",)
+
+    dec2 = analyze_query(
+        "WITH c AS (SELECT customer_id FROM customers WHERE segment = 'UPDATE_PENDING') SELECT * FROM c LIMIT 5;",
+        dialect="sqlite",
+        approved_tables=APPROVED_TABLES,
+        schema_map={"customers": ["customer_id", "segment"]},
+        blocked_probe_sources=set(),
+    )
+    assert dec2.allowed is True

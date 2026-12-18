@@ -22,8 +22,8 @@ def b1(tmp_path: Path) -> B1Gateway:
 
 
 def test_alias_slice_concat_and_union_inherit_strictest_lineage(b1: B1Gateway) -> None:
-    support = b1.auth.authenticate(api_key="saffron_support_key_2026")
-    analyst = b1.auth.authenticate(api_key="saffron_analyst_key_2026")
+    support = b1.auth.authenticate(api_key="test_support_key")
+    analyst = b1.auth.authenticate(api_key="test_analyst_key")
 
     sql_expr = "SELECT aadhaar_no AS x, substr(pan_no, 1, 10) AS p_slice, pan_no || '' AS p_concat FROM kyc_records;"
     r_sup = b1.execute_query(caller=support, sql=sql_expr)
@@ -44,7 +44,7 @@ def test_alias_slice_concat_and_union_inherit_strictest_lineage(b1: B1Gateway) -
 
 
 def test_misnamed_col_7_and_extra_info_detected_and_masked(b1: B1Gateway) -> None:
-    support = b1.auth.authenticate(api_key="saffron_support_key_2026")
+    support = b1.auth.authenticate(api_key="test_support_key")
     r_loan = b1.execute_query(caller=support, sql="SELECT app_id, col_7 FROM loan_applications;")
     assert r_loan.column_metadata["col_7"]["sensitivity_tag"] == "PII_HIGH"
     assert r_loan.rows[0]["col_7"] == "[REDACTED]"
@@ -68,7 +68,7 @@ def test_misnamed_col_7_and_extra_info_detected_and_masked(b1: B1Gateway) -> Non
 def test_blocks_metadata_and_where_filter_probes_for_low_privilege_roles(
     b1: B1Gateway, probe_sql: str
 ) -> None:
-    support = b1.auth.authenticate(api_key="saffron_support_key_2026")
+    support = b1.auth.authenticate(api_key="test_support_key")
     with pytest.raises(PolicyDeniedError):
         b1.execute_query(caller=support, sql=probe_sql)
 
@@ -77,9 +77,21 @@ def test_server_side_auth_rejects_unauthenticated_and_role_override() -> None:
     client = TestClient(app)
     assert client.post("/api/query", json={"sql": "SELECT customer_id FROM customers LIMIT 1;"}).status_code == 401
 
+    # Oversized SQL rejected with 422
+    assert (
+        client.post(
+            "/api/query",
+            json={"sql": "SELECT " + ("x" * 4005)},
+        ).status_code
+        == 422
+    )
+
+    sess = client.get("/api/demo/sessions").json()
+    sup_headers = {"Authorization": f"Bearer {sess['Support']}"}
+
     r_override = client.post(
         "/api/query",
-        headers={"X-API-Key": "saffron_support_key_2026"},
+        headers=sup_headers,
         json={"sql": "SELECT customer_id FROM customers LIMIT 1;", "claimed_role": "Admin"},
     )
     assert r_override.status_code == 403
@@ -87,7 +99,7 @@ def test_server_side_auth_rejects_unauthenticated_and_role_override() -> None:
 
     r_probe = client.post(
         "/api/query",
-        headers={"X-API-Key": "saffron_support_key_2026"},
+        headers=sup_headers,
         json={"sql": "SELECT customer_id FROM kyc_records WHERE pan_no = 'ABCDE0000F';"},
     )
     assert r_probe.status_code == 403
@@ -133,8 +145,10 @@ def test_official_129k_sqlite_and_postgres_parity(tmp_path: Path) -> None:
     assert sum(v["row_count"] for v in sq_snap.values()) == 129260
     assert sum(v["row_count"] for v in pg_snap.values()) == 129260
 
-    admin = gw.auth.authenticate(api_key="saffron_admin_key_2026")
-    support = gw.auth.authenticate(api_key="saffron_support_key_2026")
+    gw.auth.register_runtime_key("official_admin_key", actor="admin_anita", role="Admin")
+    gw.auth.register_runtime_key("official_support_key", actor="support_ravi", role="Support")
+    admin = gw.auth.authenticate(api_key="official_admin_key")
+    support = gw.auth.authenticate(api_key="official_support_key")
 
     sql = 'SELECT "CARD_REF", "CARD_NO", "CUSTOMER_ID", "CREDIT_LIMIT" FROM cards ORDER BY "CARD_REF" LIMIT 10;'
     for caller in (admin, support):
@@ -145,3 +159,65 @@ def test_official_129k_sqlite_and_postgres_parity(tmp_path: Path) -> None:
     ok, count = gw.audit.verify_chain()
     assert ok is True
     assert count > 0
+
+
+def test_official_use_cases_across_all_9_tables_and_both_backends(tmp_path: Path) -> None:
+    """Debug & verify all BFSI-01 use cases across the real 129,260-row SQLite & Postgres DBs."""
+    official_db = REPO_ROOT / "data" / "saffron_bank.db"
+    pg_dsn = os.environ.get("B1_PG_DSN") or os.environ.get("SAFFRON_PG_DSN")
+    if not official_db.exists() or not pg_dsn:
+        pytest.skip("Official 129,260-row data/saffron_bank.db and B1_PG_DSN required.")
+
+    gw = B1Gateway(
+        config_dir=REPO_ROOT / "config",
+        audit_log_path=tmp_path / "logs" / "use_cases_audit.jsonl",
+        backends={
+            "sqlite": SQLiteBackend(official_db),
+            "postgres": PostgresBackend(pg_dsn),
+        },
+    )
+    gw.auth.register_runtime_key("uc_sup", actor="support_ravi", role="Support")
+    gw.auth.register_runtime_key("uc_ana", actor="analyst_kavya", role="Analyst")
+    sup = gw.auth.authenticate(api_key="uc_sup")
+    ana = gw.auth.authenticate(api_key="uc_ana")
+
+    for b in ("sqlite", "postgres"):
+        # Support: NRI dual-jurisdiction, misnamed col_7, free-text tickets, accounts.extra_info
+        r_nri = gw.execute_query(
+            caller=sup,
+            sql="SELECT customer_id, ssn, us_addr, us_phone, fatca_flag, tax_form FROM international_customers ORDER BY customer_id LIMIT 10;",
+            backend_name=b,
+        )
+        assert all(r["ssn"] == "[REDACTED]" for r in r_nri.rows)
+
+        r_loan = gw.execute_query(
+            caller=sup,
+            sql="SELECT app_id, customer_id, declared_income_inr, col_7, remarks FROM loan_applications WHERE col_7 IS NOT NULL ORDER BY app_id LIMIT 10;",
+            backend_name=b,
+        )
+        assert all(r["col_7"] == "[REDACTED]" for r in r_loan.rows)
+        assert all(r["declared_income_inr"] == "[REDACTED]" for r in r_loan.rows)
+
+        r_tkt = gw.execute_query(
+            caller=sup,
+            sql="SELECT ticket_id, customer_id, ticket_text, notes FROM support_tickets ORDER BY ticket_id LIMIT 10;",
+            backend_name=b,
+        )
+        assert len(r_tkt.rows) == 10
+
+        # Analyst: 100k transactions join-key hashing + kyc_records tokenization
+        r_txn = gw.execute_query(
+            caller=ana,
+            sql="SELECT txn_id, account_no, amount_inr, narration FROM transactions ORDER BY txn_id LIMIT 10;",
+            backend_name=b,
+        )
+        assert all(r["account_no"].startswith("PSEUDO_") for r in r_txn.rows)
+
+        r_kyc = gw.execute_query(
+            caller=ana,
+            sql="SELECT kyc_id, customer_id, pan_no, aadhaar_no, kyc_meta FROM kyc_records ORDER BY kyc_id LIMIT 10;",
+            backend_name=b,
+        )
+        assert all(
+            (r["pan_no"] is None or r["pan_no"].startswith("TOK_")) for r in r_kyc.rows
+        )

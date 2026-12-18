@@ -193,10 +193,39 @@
       </div>
     </div>
   </section>
+
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h2 style="margin:0;">4. Auto-Tagging Catalog (Schema Metadata + Row Samples + NER)</h2>
+      <button onclick="loadScanCatalog()">Refresh Auto-Scanner (/api/scan)</button>
+    </div>
+    <div style="max-height:260px;overflow-y:auto;">
+      <table>
+        <thead><tr><th>Table.Column</th><th>Sensitivity Tag</th><th>Column Hint</th><th>Pattern ID</th><th>Checksum</th><th>Confidence</th></tr></thead>
+        <tbody id="scan-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>5. AI Gateway Copilot (Capped <code>agent</code> Role · Zero Raw PII to Model)</h2>
+    <div class="twist-bar" style="margin-bottom:10px;">
+      <input id="copilot-q" type="text" value="Show recent Hinglish WhatsApp support tickets" style="flex:1;min-width:260px;background:#090e1a;color:#dbeafe;border:1px solid var(--border);padding:8px 10px;border-radius:8px;font-size:13px;" />
+      <select id="copilot-role">
+        <option value="Support">Ask as Support</option>
+        <option value="Analyst">Ask as Analyst</option>
+        <option value="Admin">Ask as Admin (UI raw, model capped)</option>
+      </select>
+      <button class="primary" onclick="runCopilot()">Ask Copilot</button>
+    </div>
+    <div id="copilot-out" style="font-size:12px;color:var(--muted);">Ask a plain-language question to test the capped agent role...</div>
+  </section>
 </main>
 
 <script>
-const DEMO_KEYS = ['saffron_admin_key_2026', 'saffron_support_key_2026', 'saffron_analyst_key_2026'];
+let DEMO_TOKENS = [];
+let DEMO_TOKEN_MAP = {};
+let ADMIN_TOKEN = '';
 const PRESETS = {
   tickets: 'SELECT ticket_id, customer_id, channel, ticket_text, notes FROM support_tickets LIMIT 5;',
   cards: 'SELECT "CARD_REF", "CARD_NO", "CUSTOMER_ID", "CARD_TYPE", "CREDIT_LIMIT" FROM cards LIMIT 5;',
@@ -248,7 +277,7 @@ async function runCompare() {
   const resp = await fetch('/api/compare', {
     method: 'POST',
     headers: {'Content-Type':'application/json'},
-    body: JSON.stringify({sql, backend, api_keys: DEMO_KEYS})
+    body: JSON.stringify({sql, backend, tokens: DEMO_TOKENS})
   });
   const data = await resp.json();
   if (!resp.ok) {
@@ -297,7 +326,7 @@ async function refreshStatus() {
 async function applyTwist(role, column, action) {
   await fetch('/api/twist/apply', {
     method:'POST',
-    headers:{'Content-Type':'application/json', 'X-API-Key':'saffron_admin_key_2026'},
+    headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + ADMIN_TOKEN},
     body: JSON.stringify({column, action})
   });
   await runCompare();
@@ -306,13 +335,50 @@ async function applyTwist(role, column, action) {
 async function reloadPolicies() {
   await fetch('/api/policies/reload', {
     method:'POST',
-    headers:{'X-API-Key':'saffron_admin_key_2026'}
+    headers:{'Authorization':'Bearer ' + ADMIN_TOKEN}
   });
   await runCompare();
 }
 
+async function loadScanCatalog() {
+  const backend = document.getElementById('backend-select').value;
+  const res = await (await fetch('/api/scan?backend=' + encodeURIComponent(backend))).json();
+  document.getElementById('scan-body').innerHTML = res.catalog.map(c => `
+    <tr>
+      <td>${escapeHtml(c.table)}.${escapeHtml(c.column)}</td>
+      <td><span class="badge ${c.sensitivity_tag === 'PII_HIGH' ? 'act-REDACT' : (c.sensitivity_tag === 'FINANCIAL_CONFIDENTIAL' ? 'act-BUCKET' : 'act-PARTIAL')}">${c.sensitivity_tag}</span></td>
+      <td>${escapeHtml(c.column_hint || '—')}</td>
+      <td>${escapeHtml(c.pattern_id || '—')}</td>
+      <td>${escapeHtml(c.checksum_status)}</td>
+      <td>${c.confidence}</td>
+    </tr>
+  `).join('');
+}
+
+async function runCopilot() {
+  const q = document.getElementById('copilot-q').value;
+  const role = document.getElementById('copilot-role').value;
+  const backend = document.getElementById('backend-select').value;
+  const res = await (await fetch('/api/ai/copilot', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + DEMO_TOKEN_MAP[role]},
+    body: JSON.stringify({question: q, backend})
+  })).json();
+  document.getElementById('copilot-out').innerHTML = `
+    <div style="margin-bottom:6px;"><strong>Drafted SQL:</strong> <code>${escapeHtml(res.drafted_sql)}</code></div>
+    <div style="margin-bottom:6px;"><strong>Explanation (${res.provider}):</strong> ${escapeHtml(res.explanation)}</div>
+  `;
+  await refreshStatus();
+}
+
 (async function init() {
-  const h = await (await fetch('/api/health')).json();
+  const [h, sess] = await Promise.all([
+    fetch('/api/health').then(r => r.json()),
+    fetch('/api/demo/sessions').then(r => r.json())
+  ]);
+  ADMIN_TOKEN = sess.Admin;
+  DEMO_TOKEN_MAP = sess;
+  DEMO_TOKENS = [sess.Admin, sess.Support, sess.Analyst];
   const sel = document.getElementById('backend-select');
   sel.innerHTML = h.backends.map(b => `<option value="${b}">${b.toUpperCase()}</option>`).join('');
   const integ = await (await fetch('/api/integrity')).json();
@@ -322,7 +388,7 @@ async function reloadPolicies() {
   if (urlPreset && PRESETS[urlPreset]) {
     document.getElementById('sql-input').value = PRESETS[urlPreset];
   }
-  await runCompare();
+  await Promise.all([runCompare(), loadScanCatalog()]);
 })();
 </script>
 </body>
