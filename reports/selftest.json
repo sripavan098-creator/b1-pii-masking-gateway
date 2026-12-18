@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-18T21:45:27+00:00",
+  "generated_at": "2026-12-18T21:54:53+00:00",
   "backend": "sqlite",
   "checks": [
     {
@@ -143,7 +143,7 @@
     {
       "name": "audit.entries",
       "expected": "> 0",
-      "actual": "2869",
+      "actual": "3047",
       "passed": true
     },
     {

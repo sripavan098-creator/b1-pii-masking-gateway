@@ -77,9 +77,6 @@ jobs:
           print("postgres seeded")
           PY
 
-      - name: Self-test on the official 129,260-row SQLite database
-        run: python cli.py selftest
-
       - name: Seed MySQL from the official SQLite database
         run: |
           python - <<'PY'
@@ -89,6 +86,9 @@ jobs:
           ensure_mysql_db(os.environ["B1_MYSQL_DSN"], "data/saffron_bank.db")
           print("mysql seeded")
           PY
+
+      - name: Self-test on the official 129,260-row SQLite database
+        run: python cli.py selftest
 
       - name: Self-test on PostgreSQL
         run: python cli.py selftest --backend postgres

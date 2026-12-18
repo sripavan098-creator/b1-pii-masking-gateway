@@ -259,10 +259,17 @@ def index() -> FileResponse:
 
 @app.get("/api/health")
 def health() -> dict[str, Any]:
+    reachable = {}
+    for name, backend in gateway.backends.items():
+        try:
+            reachable[name] = len(backend.get_schema_map()) > 0
+        except Exception:
+            reachable[name] = False
     return {
-        "status": "ok",
+        "status": "ok" if all(reachable.values()) else "degraded",
         "backends": list(gateway.backends.keys()),
         "backend_modes": {k: getattr(v, "mode", "native") for k, v in gateway.backends.items()},
+        "backend_reachable": reachable,
         "engine": "b1gate-ast",
     }
 

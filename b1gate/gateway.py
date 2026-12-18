@@ -74,6 +74,22 @@ class B1Gateway:
         self._runtime_overrides: dict[str, dict[str, str]] = {}
         self._query_history: deque[dict[str, Any]] = deque(maxlen=100)
 
+    def known_columns(self) -> set[str]:
+        """Column names across backends, skipping any backend that cannot answer.
+
+        A configured-but-unreachable server (wrong DSN, empty schema) must not break
+        masking for the backends that do work; /api/health reports which ones answered.
+        """
+        found: set[str] = set()
+        for backend in self.backends.values():
+            try:
+                schema = backend.get_schema_map()
+            except Exception:
+                continue
+            for cols in schema.values():
+                found.update(c.lower() for c in cols)
+        return found
+
     def reload_policies(self) -> dict[str, Any]:
         self.auth.reload()
         info = self.scanner.reload()
@@ -99,12 +115,7 @@ class B1Gateway:
             raise ValueError(f"Unknown masking action '{action}'.")
 
         column_key = column.strip().strip('"').lower()
-        known_columns = {
-            c.lower()
-            for backend in self.backends.values()
-            for cols in backend.get_schema_map().values()
-            for c in cols
-        }
+        known_columns = self.known_columns()
         if column_key not in known_columns:
             raise KeyError(f"Unknown column '{column}'.")
 

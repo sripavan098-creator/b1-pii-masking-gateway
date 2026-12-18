@@ -187,11 +187,11 @@ def ensure_mysql_db(dsn: str, sqlite_path: Path | None = None) -> None:
                 try:
                     if int(src.execute("SELECT COUNT(*) FROM branches;").fetchone()[0]) > 1:
                         for table in TABLE_NAMES:
-                            cur.execute(f"DELETE FROM `{table}`;")
+                            cur.execute(f"DELETE FROM `{table}`;")  # nosec B608 - table from TABLE_NAMES
                             s_cur = src.execute(f'SELECT * FROM "{table}";')  # nosec B608
                             cols = [d[0] for d in s_cur.description]
                             placeholders = ", ".join(["%s"] * len(cols))
-                            insert = f"INSERT INTO `{table}` VALUES ({placeholders})"
+                            insert = f"INSERT INTO `{table}` VALUES ({placeholders})"  # nosec B608
                             while True:
                                 rows = s_cur.fetchmany(5000)
                                 if not rows:
