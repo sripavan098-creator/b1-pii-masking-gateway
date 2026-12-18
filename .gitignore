@@ -9,3 +9,11 @@ data/backups/
 *.db
 *.sql.gz
 .DS_Store
+
+# submission build output
+dist/
+
+# local agent state and event documents
+.openhands/
+*.pdf
+WhatsApp *.zip

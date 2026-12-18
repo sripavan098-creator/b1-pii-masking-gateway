@@ -41,11 +41,16 @@ DB_PATH = Path(os.environ.get("B1_DB_PATH", DATA_DIR / "saffron_bank.db"))
 CONFIG_DIR = Path(os.environ.get("B1_CONFIG_DIR", BASE_DIR / "config"))
 AUDIT_LOG = Path(os.environ.get("B1_AUDIT_LOG", _DEFAULT_WRITABLE_DIR / "logs" / "b1gate_audit.jsonl"))
 STATIC_DIR = BASE_DIR / "static"
+SAMPLE_DATA_DIR = BASE_DIR / "data" / "sample"
 
 
 def _build_backends() -> dict[str, Any]:
     backends: dict[str, Any] = {}
-    ensure_sqlite_db(DB_PATH)
+    load_sample = os.environ.get("B1_LOAD_SAMPLE", "1") != "0"
+    ensure_sqlite_db(
+        DB_PATH,
+        sample_dir=SAMPLE_DATA_DIR if load_sample and not os.environ.get("B1_DB_PATH") else None,
+    )
     backends["sqlite"] = SQLiteBackend(DB_PATH)
 
     pg_dsn = os.environ.get("B1_PG_DSN") or os.environ.get("SAFFRON_PG_DSN") or os.environ.get("DATABASE_URL")
@@ -360,6 +365,7 @@ def create_integrity_baseline(
 @app.get("/api/audit")
 def get_audit(
     limit: int = Query(default=30, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     role: Optional[str] = None,
     action: Optional[str] = None,
 ) -> dict[str, Any]:
@@ -369,7 +375,7 @@ def get_audit(
         entries = [e for e in entries if e.get("role") == role]
     if action:
         entries = [e for e in entries if e.get("action") == action]
-    return {"chain_valid": ok, "total_entries": count, "entries": entries[:limit]}
+    return {"chain_valid": ok, "total_entries": count, "entries": entries[offset : offset + limit]}
 
 
 @app.get("/api/audit/verify")
@@ -410,15 +416,33 @@ def apply_live_twist(
     if caller.role != "Admin":
         raise HTTPException(status_code=403, detail={"error": "Admin role required", "reason_code": "ROLE_REQUIRED"})
 
-    policy_path = CONFIG_DIR / "masking_policy.json"
-    with policy_path.open("r", encoding="utf-8") as f:
-        cfg = json.load(f)
-    cfg["roles"]["Support"].setdefault("column_overrides", {})[req.column] = req.action
-    with policy_path.open("w", encoding="utf-8") as f:
-        json.dump(cfg, f, indent=2)
-    ver = policy_versions.snapshot(actor=caller.actor, reason=f"twist:Support.{req.column}={req.action}")
+    try:
+        applied = gateway.apply_column_override(role="Support", column=req.column, action=req.action)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail={"error": str(exc).strip("'\""), "reason_code": "UNKNOWN_COLUMN"})
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"error": str(exc), "reason_code": "INVALID_ACTION"})
+
+    ver = policy_versions.snapshot(actor=caller.actor, reason=f"twist:Support.{applied['column']}={applied['action']}")
     info = gateway.reload_policies()
-    return {"twist_applied": True, "column": req.column, "action": req.action, "version": ver, **info}
+    gateway.audit.log_event(
+        actor=caller.actor,
+        role=caller.role,
+        backend="policy",
+        column=applied["column"],
+        lineage_tags=[f"policy.Support.{applied['column']}"],
+        sensitivity_tag="POLICY",
+        action="TWIST",
+        reason_code="LIVE_POLICY_TWIST",
+        query_digest="POLICY_CHANGE",
+    )
+    return {
+        "twist_applied": True,
+        "column": applied["column"],
+        "action": applied["action"],
+        "version": ver,
+        **info,
+    }
 
 
 @app.post("/api/ai/copilot")
@@ -431,6 +455,11 @@ def run_copilot(
         caller = gateway.auth.authenticate(authorization=authorization, api_key=x_api_key)
     except AuthenticationError as exc:
         raise HTTPException(status_code=401, detail={"error": str(exc), "reason_code": exc.reason_code})
+    if req.backend not in gateway.backends:
+        raise HTTPException(
+            status_code=404,
+            detail={"error": f"Backend '{req.backend}' not found", "reason_code": "UNKNOWN_BACKEND"},
+        )
     return gateway_copilot.ask(
         invoker=caller,
         question=req.question,

@@ -1,0 +1,12 @@
+# Exact versions used for the submission run (python 3.13.15, linux x86_64).
+# Install with: pip install -r requirements.lock
+fastapi==0.168.3
+uvicorn==0.58.0
+gunicorn==27.0.1
+pytest==9.2.0
+httpx==0.29.0
+psycopg2-binary==2.9.13
+PyMySQL==1.2.4
+sqlglot==30.41.0
+starlette==1.11.0
+pydantic==2.14.4

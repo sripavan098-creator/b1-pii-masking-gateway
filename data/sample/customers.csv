@@ -1,0 +1,201 @@
+customer_id,cust_nm,gender,dob_dt,mob_no,emailid,addr_line1,addr_line2,city,state,pincode,pita_nm,alt_mob,occupation,segment,risk_cat,home_branch,customer_since,preferred_lang,last_login_ts
+CUST00001,Ritu Kulkarni,F,2003-02-09,+91-7511615594,ritu.kulkarni6@mailbox.example,194 MG Road,,Hyderabad,TS,500001,Deepak Kulkarni,+91-6034131647,Nurse,HNI,MED,0003,2018-12-26,HI,2026-11-01T00:01:00
+CUST00002,Reyansh Bose,M,1995-09-15,+91-9848018451,,135 Market Road,Flat 33A,Delhi,DL,110001,Neha Bose,+91-7252880957,Engineer,RETAIL,MED,0010,2024-11-08,TA,2026-09-22T19:05:00
+CUST00003,Ishaan Patel,M,1963-05-15,+91-9262473178,ishaan.patel13@saffronbank.example,122 Park Road,,Chennai,TN,600001,Amit Patel,,Lawyer,RETAIL,LOW,0004,2019-04-02,EN,2026-10-06T12:53:00
+CUST00004,Amit Patel,F,2000-09-13,+91-8433036541,amit.patel99@webmail.example,275 Lake Road,Flat 8B,Chennai,TN,600001,Aadhya Patel,+91-8019655698,Doctor,CORPORATE,LOW,0008,2017-11-09,EN,2026-11-04T12:21:00
+CUST00005,Meera Iyer,M,1996-09-07,+91-6163287083,meera.iyer16@webmail.example,287 Market Road,,Lucknow,UP,226001,Shruti Iyer,+91-9872774348,Retired,HNI,MED,0012,2019-12-07,EN,2026-11-04T22:45:00
+CUST00006,Meera Nair,F,1978-03-06,+91-7799650752,meera.nair63@saffronbank.example,142 Market Road,,Hyderabad,TS,500001,Saanvi Nair,,Lawyer,CORPORATE,LOW,0008,2022-09-29,TE,2026-10-29T18:59:00
+CUST00007,Reyansh Naidu,M,2001-11-18,+91-6229413186,reyansh.naidu78@mailbox.example,227 Lake Road,Flat 28B,Lucknow,UP,226001,Arjun Naidu,+91-6334123281,Teacher,RETAIL,HIGH,0011,2020-01-20,KN,2026-10-13T18:32:00
+CUST00008,Aarav Pillai,M,1995-12-24,+91-7171274846,aarav.pillai62@webmail.example,197 Park Road,Flat 33C,Delhi,DL,110001,Kabir Pillai,+91-8658404499,Retired,HNI,HIGH,0002,2021-01-15,TE,2026-10-02T09:56:00
+CUST00009,Krishna Singh,M,1976-11-27,+91-6724005045,krishna.singh48@webmail.example,290 Park Road,,Mumbai,MH,400020,Krishna Singh,+91-9937923747,Analyst,RETAIL,HIGH,0011,2025-02-08,TA,2026-11-01T16:15:00
+CUST00010,Rohan Iyer,F,2007-09-10,+91-8711382675,rohan.iyer86@mailbox.example,80 Hill Road,Flat 32C,Bengaluru,KA,560038,Divya Iyer,+91-8053773515,Student,SME,LOW,0001,2019-06-19,TA,2026-09-18T06:38:00
+CUST00011,Vikram Banerjee,F,1975-02-13,+91-8604945198,vikram.banerjee28@saffronbank.example,180 Market Road,,Mumbai,MH,400020,Kavya Banerjee,+91-9899809402,Analyst,SME,MED,0007,2018-12-08,EN,2026-09-17T12:17:00
+CUST00012,Ritu Naidu,M,1986-05-06,+91-6645352181,ritu.naidu68@mailbox.example,76 Park Road,,Delhi,DL,110001,Priya Naidu,,Driver,HNI,LOW,0009,2016-12-26,TE,2026-10-13T05:31:00
+CUST00013,Kabir Banerjee,M,1975-04-29,+91-6685054235,kabir.banerjee99@webmail.example,80 MG Road,,Coimbatore,TN,641001,Ishaan Banerjee,+91-6592962229,Teacher,CORPORATE,LOW,0012,2019-08-10,TA,2026-11-01T13:32:00
+CUST00014,Saanvi Rao,F,1987-12-16,+91-8415667652,saanvi.rao64@mailbox.example,266 Lake Road,Flat 28A,Kochi,KL,682031,Ritu Rao,+91-7845115447,Driver,CORPORATE,LOW,0001,2022-09-26,TE,2026-10-02T23:57:00
+CUST00015,Arjun Reddy,F,1966-03-25,+91-8225358414,arjun.reddy26@mailbox.example,274 MG Road,,Jaipur,RJ,302001,Diya Reddy,+91-7299590010,Driver,SME,LOW,0003,2023-08-08,KN,2026-10-08T22:02:00
+CUST00016,Kavya Desai,F,1999-11-12,+91-6216558523,,20 Park Road,Flat 31C,Lucknow,UP,226001,Nikhil Desai,,Student,HNI,MED,0010,2021-11-16,TA,2026-09-15T18:59:00
+CUST00017,Harish Kulkarni,M,1986-01-27,+91-8419866524,harish.kulkarni6@webmail.example,132 Hill Road,,Ahmedabad,GJ,380001,Kavya Kulkarni,+91-8219933083,Business Owner,RETAIL,LOW,0006,2019-08-20,TA,2026-11-05T07:05:00
+CUST00018,Rahul Shah,M,2005-02-17,+91-7971870728,rahul.shah54@webmail.example,158 MG Road,,Ahmedabad,GJ,380001,Aarav Shah,+91-6065180170,Analyst,CORPORATE,LOW,0002,2023-08-16,HI,2026-10-29T09:25:00
+CUST00019,Neha Bose,M,1989-11-05,+91-9334270866,neha.bose72@mailbox.example,105 Lake Road,Flat 29B,Pune,MH,411001,Krishna Bose,+91-7046990139,Student,HNI,HIGH,0009,2017-05-05,TA,2026-09-28T14:19:00
+CUST00020,Sneha Sharma,F,1990-08-10,+91-9211823398,sneha.sharma33@webmail.example,208 Hill Road,,Jaipur,RJ,302001,Ira Sharma,,Doctor,RETAIL,LOW,0012,2019-07-19,TE,2026-10-05T07:56:00
+CUST00021,Meera Krishnan,F,1979-03-15,+91-8262655110,meera.krishnan40@webmail.example,45 Park Road,,Mumbai,MH,400020,Lalit Krishnan,,Engineer,RETAIL,MED,0002,2021-03-20,EN,2026-10-25T08:00:00
+CUST00022,Aadhya Bose,M,2004-05-08,+91-9935646519,,237 Park Road,,Kochi,KL,682031,Sneha Bose,+91-6672434266,Doctor,CORPORATE,HIGH,0005,2021-07-12,TE,2026-10-19T15:20:00
+CUST00023,Reyansh Naidu,F,2007-08-30,+91-7553714785,reyansh.naidu77@webmail.example,181 Hill Road,Flat 20C,Mumbai,MH,400020,Krishna Naidu,+91-8134125286,Lawyer,HNI,HIGH,0009,2019-09-29,HI,2026-10-15T07:08:00
+CUST00024,Kabir Gupta,M,1967-03-01,+91-8849825449,kabir.gupta35@mailbox.example,211 MG Road,Flat 9C,Chennai,TN,600001,Kabir Gupta,,Nurse,HNI,HIGH,0001,2020-06-27,HI,2026-10-23T13:24:00
+CUST00025,Shruti Sharma,F,1981-11-05,+91-8162713611,shruti.sharma14@webmail.example,69 Park Road,,Bengaluru,KA,560038,Aarav Sharma,+91-7753269731,Doctor,HNI,LOW,0012,2021-08-11,TE,2026-10-02T23:56:00
+CUST00026,Ritu Reddy,F,1969-12-24,+91-6421020275,ritu.reddy67@mailbox.example,138 MG Road,Flat 2B,Ahmedabad,GJ,380001,Ritu Reddy,,Doctor,SME,LOW,0010,2020-07-25,TE,2026-10-17T11:49:00
+CUST00027,Nikhil Kulkarni,M,1974-04-16,+91-8374741124,nikhil.kulkarni91@mailbox.example,168 Park Road,,Delhi,DL,110001,Meera Kulkarni,+91-9804420678,Student,HNI,LOW,0002,2020-03-07,EN,2026-09-13T17:22:00
+CUST00028,Aarav Kulkarni,M,1988-07-07,+91-7525002921,aarav.kulkarni68@webmail.example,203 Market Road,,Kolkata,WB,700001,Neha Kulkarni,,Teacher,CORPORATE,HIGH,0004,2022-04-13,TA,2026-09-16T20:33:00
+CUST00029,Manish Chatterjee,M,1962-09-09,+91-6477434902,manish.chatterjee97@mailbox.example,278 Hill Road,Flat 38A,Pune,MH,411001,Arjun Chatterjee,+91-9879374160,Student,HNI,LOW,0008,2023-06-29,TE,2026-09-16T17:39:00
+CUST00030,Pari Singh,M,1972-04-17,+91-8082148628,pari.singh73@saffronbank.example,103 MG Road,,Coimbatore,TN,641001,Nikhil Singh,,Nurse,HNI,MED,0008,2019-02-17,TE,2026-10-16T23:27:00
+CUST00031,Neha Gupta,F,1958-03-03,+91-7096520744,neha.gupta54@webmail.example,293 Park Road,,Pune,MH,411001,Ira Gupta,+91-9584282417,Teacher,SME,LOW,0009,2022-08-16,TA,2026-10-30T13:38:00
+CUST00032,Vikram Singh,M,2007-11-27,+91-8753260332,vikram.singh28@mailbox.example,64 Lake Road,Flat 3B,Lucknow,UP,226001,Priya Singh,+91-6901001676,Doctor,SME,HIGH,0003,2022-11-14,HI,2026-09-19T16:54:00
+CUST00033,Nikhil Joshi,F,1971-04-06,+91-9621202169,nikhil.joshi62@mailbox.example,184 Market Road,,Delhi,DL,110001,Kabir Joshi,,Retired,RETAIL,HIGH,0012,2019-12-11,EN,2026-09-06T18:21:00
+CUST00034,Harish Subramanian,M,1995-12-06,+91-6660880199,harish.subramanian82@webmail.example,187 MG Road,Flat 30B,Lucknow,UP,226001,Amit Subramanian,+91-8711305548,Student,SME,LOW,0001,2015-07-07,HI,2026-10-15T19:42:00
+CUST00035,Aadhya Shah,M,1957-04-08,+91-8158799684,aadhya.shah55@saffronbank.example,28 MG Road,,Jaipur,RJ,302001,Diya Shah,+91-8204380571,Driver,HNI,HIGH,0012,2017-08-31,KN,2026-11-03T08:42:00
+CUST00036,Vivaan Mehta,M,1958-09-30,+91-7268424508,,202 Market Road,,Pune,MH,411001,Krishna Mehta,,Nurse,HNI,HIGH,0009,2025-02-26,KN,2026-09-13T23:11:00
+CUST00037,Pooja Chatterjee,F,1987-03-11,+91-7928272299,,250 Park Road,,Jaipur,RJ,302001,Deepak Chatterjee,,Business Owner,SME,HIGH,0001,2020-04-07,TE,2026-09-05T05:26:00
+CUST00038,Diya Subramanian,F,1968-06-01,+91-9991366210,diya.subramanian26@mailbox.example,91 Hill Road,Flat 39A,Lucknow,UP,226001,Lalit Subramanian,+91-6729806865,Engineer,CORPORATE,LOW,0006,2023-12-31,TE,2026-10-05T16:49:00
+CUST00039,Sanjay Krishnan,M,1969-06-03,+91-7137213865,sanjay.krishnan71@mailbox.example,3 MG Road,Flat 31C,Delhi,DL,110001,Ritu Krishnan,,Analyst,HNI,MED,0012,2015-11-24,KN,2026-09-04T10:28:00
+CUST00040,Divya Chatterjee,F,1974-08-10,+91-6434165182,divya.chatterjee61@webmail.example,138 Park Road,Flat 13B,Jaipur,RJ,302001,Saanvi Chatterjee,,Business Owner,SME,LOW,0009,2017-07-27,HI,2026-09-23T17:28:00
+CUST00041,Priya Chatterjee,M,1980-07-14,+91-8506159399,priya.chatterjee84@mailbox.example,262 Hill Road,Flat 29A,Kochi,KL,682031,Manish Chatterjee,+91-9225699611,Teacher,SME,LOW,0009,2018-07-08,TA,2026-10-30T10:31:00
+CUST00042,Amit Pillai,F,2005-04-16,+91-9740649308,amit.pillai48@saffronbank.example,128 Park Road,Flat 25B,Bengaluru,KA,560038,Ira Pillai,,Lawyer,HNI,MED,0012,2018-03-12,KN,2026-09-25T11:15:00
+CUST00043,Meera Sharma,M,1960-05-12,+91-9925132719,meera.sharma44@mailbox.example,79 Market Road,Flat 9B,Bengaluru,KA,560038,Ira Sharma,,Student,SME,HIGH,0010,2023-03-23,HI,2026-09-02T22:38:00
+CUST00044,Kavya Shah,M,2006-02-20,+91-6413811386,kavya.shah25@saffronbank.example,92 Market Road,Flat 27C,Bengaluru,KA,560038,Ishaan Shah,+91-8761228685,Teacher,CORPORATE,MED,0012,2025-02-13,TA,2026-10-21T01:40:00
+CUST00045,Lalit Singh,M,1976-09-27,+91-7783769389,lalit.singh95@mailbox.example,221 Lake Road,Flat 37A,Coimbatore,TN,641001,Rohan Singh,+91-9553559042,Nurse,CORPORATE,LOW,0003,2019-12-10,EN,2026-09-22T06:03:00
+CUST00046,Vivaan Pillai,M,1993-04-05,+91-7562168936,vivaan.pillai31@mailbox.example,169 Hill Road,,Hyderabad,TS,500001,Pari Pillai,+91-7248262925,Doctor,RETAIL,LOW,0004,2018-07-24,HI,2026-11-06T04:19:00
+CUST00047,Diya Kulkarni,M,1966-10-21,+91-7222064474,diya.kulkarni81@saffronbank.example,2 Market Road,Flat 1B,Kolkata,WB,700001,Harish Kulkarni,+91-6973397767,Doctor,RETAIL,LOW,0011,2024-11-22,KN,2026-09-26T07:32:00
+CUST00048,Vikram Banerjee,F,2004-10-22,+91-6272785760,vikram.banerjee67@webmail.example,107 Market Road,Flat 23A,Ahmedabad,GJ,380001,Ananya Banerjee,,Engineer,SME,HIGH,0008,2022-01-10,KN,2026-09-16T02:33:00
+CUST00049,Manish Verma,M,1996-10-11,+91-9299795453,manish.verma92@mailbox.example,48 Hill Road,,Mumbai,MH,400020,Neha Verma,+91-9733294562,Nurse,SME,HIGH,0007,2020-06-19,EN,2026-09-06T22:47:00
+CUST00050,Arjun Chatterjee,F,1991-06-05,+91-6851403696,arjun.chatterjee81@webmail.example,280 Park Road,Flat 31A,Jaipur,RJ,302001,Saanvi Chatterjee,+91-8624220102,Retired,CORPORATE,LOW,0001,2015-12-13,HI,2026-10-29T11:00:00
+CUST00051,Priya Sharma,F,1962-07-28,+91-7927524372,priya.sharma68@saffronbank.example,79 Hill Road,Flat 27B,Coimbatore,TN,641001,Meera Sharma,+91-7395041027,Lawyer,CORPORATE,MED,0002,2020-05-04,KN,2026-09-22T06:26:00
+CUST00052,Ritu Bose,M,1987-10-11,+91-7067198554,ritu.bose52@saffronbank.example,175 MG Road,Flat 19C,Coimbatore,TN,641001,Saanvi Bose,,Engineer,CORPORATE,LOW,0002,2018-05-09,TE,2026-09-10T17:14:00
+CUST00053,Aadhya Krishnan,F,2003-06-03,+91-6456083318,aadhya.krishnan13@mailbox.example,238 Park Road,,Ahmedabad,GJ,380001,Saanvi Krishnan,,Teacher,CORPORATE,HIGH,0010,2016-12-23,HI,2026-10-31T23:56:00
+CUST00054,Krishna Sharma,F,1955-02-14,+91-8279907726,krishna.sharma24@webmail.example,37 Hill Road,Flat 22C,Ahmedabad,GJ,380001,Aditya Sharma,,Analyst,HNI,LOW,0011,2021-12-16,TA,2026-11-06T23:17:00
+CUST00055,Reyansh Sharma,M,1982-07-01,+91-8695579887,reyansh.sharma59@webmail.example,134 Park Road,,Chennai,TN,600001,Sneha Sharma,+91-6254729284,Teacher,HNI,LOW,0009,2016-10-22,HI,2026-09-11T15:24:00
+CUST00056,Harish Verma,F,1966-02-21,+91-8787300244,harish.verma82@mailbox.example,148 Hill Road,,Hyderabad,TS,500001,Meera Verma,,Analyst,CORPORATE,LOW,0010,2021-09-19,TA,2026-10-23T21:21:00
+CUST00057,Vivaan Subramanian,F,1993-09-09,+91-7234232161,,56 MG Road,Flat 33C,Mumbai,MH,400020,Arjun Subramanian,,Analyst,RETAIL,LOW,0004,2018-05-20,EN,2026-11-08T16:20:00
+CUST00058,Pooja Mehta,M,1961-02-13,+91-7711477320,pooja.mehta13@mailbox.example,14 Park Road,,Jaipur,RJ,302001,Rahul Mehta,,Driver,RETAIL,LOW,0005,2022-05-31,KN,2026-10-15T19:12:00
+CUST00059,Kavya Nair,F,1991-02-03,+91-9635148468,kavya.nair41@saffronbank.example,264 Hill Road,Flat 36A,Kolkata,WB,700001,Vivaan Nair,+91-7973748969,Engineer,HNI,MED,0009,2020-03-09,HI,2026-09-22T21:06:00
+CUST00060,Deepak Krishnan,M,1959-11-27,+91-9734257540,deepak.krishnan83@mailbox.example,123 Lake Road,,Mumbai,MH,400020,Neha Krishnan,+91-8183760644,Doctor,HNI,MED,0006,2017-05-11,HI,2026-10-10T22:40:00
+CUST00061,Rahul Rao,M,1962-12-25,+91-9526693008,rahul.rao83@mailbox.example,102 Lake Road,Flat 11A,Chennai,TN,600001,Pooja Rao,+91-8215291086,Retired,CORPORATE,LOW,0002,2017-07-08,HI,2026-09-18T08:15:00
+CUST00062,Ira Menon,F,1965-02-03,+91-8276170758,ira.menon63@webmail.example,76 MG Road,,Bengaluru,KA,560038,Pari Menon,+91-7284993908,Driver,HNI,HIGH,0008,2025-04-28,EN,2026-09-23T09:44:00
+CUST00063,Neha Mehta,F,2005-07-07,+91-8925158377,neha.mehta50@webmail.example,47 Hill Road,Flat 40A,Delhi,DL,110001,Ritu Mehta,+91-6085732788,Doctor,SME,HIGH,0012,2019-11-27,EN,2026-10-14T11:21:00
+CUST00064,Krishna Rao,M,1973-01-23,+91-9601227770,krishna.rao58@mailbox.example,201 MG Road,,Ahmedabad,GJ,380001,Ishaan Rao,+91-9679984076,Retired,CORPORATE,LOW,0003,2023-01-04,EN,2026-10-19T02:06:00
+CUST00065,Vikram Rao,F,1991-09-21,+91-6456532863,vikram.rao18@webmail.example,265 Lake Road,Flat 29A,Jaipur,RJ,302001,Aarav Rao,+91-6155626060,Teacher,RETAIL,MED,0003,2019-09-14,TE,2026-11-01T23:23:00
+CUST00066,Deepak Banerjee,F,1996-01-24,+91-9497677622,deepak.banerjee65@saffronbank.example,263 Market Road,,Jaipur,RJ,302001,Pari Banerjee,,Engineer,HNI,MED,0007,2025-05-03,EN,2026-10-25T18:12:00
+CUST00067,Meera Krishnan,F,1957-02-27,+91-6895690705,meera.krishnan56@saffronbank.example,163 Hill Road,,Kolkata,WB,700001,Rohan Krishnan,+91-7422412462,Engineer,SME,LOW,0008,2015-04-22,EN,2026-09-28T03:02:00
+CUST00068,Diya Subramanian,F,1985-09-27,+91-6416128463,diya.subramanian79@mailbox.example,232 Lake Road,,Jaipur,RJ,302001,Rahul Subramanian,,Retired,SME,LOW,0010,2025-04-01,HI,2026-10-29T20:10:00
+CUST00069,Rohan Banerjee,F,1972-06-16,+91-9580304687,rohan.banerjee41@saffronbank.example,293 MG Road,Flat 15C,Jaipur,RJ,302001,Ritu Banerjee,+91-7325411076,Engineer,SME,MED,0008,2017-10-09,EN,2026-10-14T02:32:00
+CUST00070,Ira Krishnan,F,1957-09-10,+91-7375636205,ira.krishnan2@saffronbank.example,73 Lake Road,,Chennai,TN,600001,Deepak Krishnan,,Engineer,HNI,LOW,0008,2018-03-09,HI,2026-09-20T22:17:00
+CUST00071,Pari Rao,M,1996-09-27,+91-7548121478,pari.rao46@saffronbank.example,173 Hill Road,,Delhi,DL,110001,Ritu Rao,,Retired,SME,MED,0007,2019-04-16,EN,2026-09-17T08:16:00
+CUST00072,Nikhil Kulkarni,F,1955-11-14,+91-7663778052,nikhil.kulkarni74@saffronbank.example,182 Lake Road,,Mumbai,MH,400020,Ritu Kulkarni,+91-9845909022,Nurse,CORPORATE,HIGH,0006,2017-04-16,TE,2026-09-06T19:10:00
+CUST00073,Vikram Naidu,M,1971-02-10,+91-9901475469,vikram.naidu23@webmail.example,222 Hill Road,,Ahmedabad,GJ,380001,Aadhya Naidu,+91-6603248413,Retired,CORPORATE,LOW,0008,2019-02-19,EN,2026-11-08T18:11:00
+CUST00074,Sanjay Menon,M,1959-05-14,+91-6837081647,sanjay.menon7@mailbox.example,104 Park Road,,Chennai,TN,600001,Meera Menon,,Engineer,CORPORATE,LOW,0012,2015-03-01,TA,2026-09-18T11:45:00
+CUST00075,Rohan Rao,M,1958-05-27,+91-9391025743,rohan.rao20@webmail.example,228 Lake Road,,Chennai,TN,600001,Rahul Rao,+91-6864035533,Student,RETAIL,LOW,0012,2023-12-27,HI,2026-10-26T08:20:00
+CUST00076,Krishna Mishra,F,2007-07-31,+91-9918362644,krishna.mishra65@mailbox.example,211 MG Road,,Coimbatore,TN,641001,Sanjay Mishra,+91-8364027011,Lawyer,CORPORATE,MED,0007,2023-03-22,TE,2026-09-16T12:45:00
+CUST00077,Sanjay Singh,M,1982-01-13,+91-6649328980,sanjay.singh17@webmail.example,281 Hill Road,,Ahmedabad,GJ,380001,Shruti Singh,+91-9833321160,Teacher,SME,HIGH,0011,2023-08-05,TA,2026-09-21T01:25:00
+CUST00078,Harish Subramanian,F,1980-05-01,+91-7086567566,harish.subramanian10@mailbox.example,100 Market Road,,Delhi,DL,110001,Kabir Subramanian,,Driver,RETAIL,MED,0005,2020-02-18,HI,2026-10-23T12:49:00
+CUST00079,Aadhya Desai,F,1958-02-21,+91-6875102932,aadhya.desai12@mailbox.example,64 Market Road,,Coimbatore,TN,641001,Diya Desai,,Engineer,HNI,MED,0003,2015-07-09,KN,2026-09-27T16:56:00
+CUST00080,Aarav Reddy,F,2004-06-24,+91-9112849718,aarav.reddy45@mailbox.example,51 MG Road,,Delhi,DL,110001,Manish Reddy,,Student,CORPORATE,HIGH,0004,2021-08-23,HI,2026-09-24T13:55:00
+CUST00081,Priya Patel,F,1993-12-07,+91-8456284177,,102 MG Road,,Ahmedabad,GJ,380001,Aditya Patel,,Lawyer,SME,LOW,0007,2016-10-18,HI,2026-10-14T15:02:00
+CUST00082,Shruti Reddy,F,2005-04-09,+91-8473820236,shruti.reddy71@mailbox.example,188 Hill Road,Flat 8B,Mumbai,MH,400020,Reyansh Reddy,,Student,RETAIL,LOW,0009,2021-09-20,TA,2026-11-03T09:58:00
+CUST00083,Aadhya Bose,M,2009-02-14,+91-7121637618,aadhya.bose18@mailbox.example,197 MG Road,,Lucknow,UP,226001,Aarav Bose,+91-6231429001,Student,SME,LOW,0010,2017-04-08,HI,2026-10-14T17:30:00
+CUST00084,Ira Verma,M,1957-09-16,+91-6260650191,ira.verma62@mailbox.example,73 MG Road,,Coimbatore,TN,641001,Aarav Verma,+91-9227284765,Retired,RETAIL,MED,0003,2016-03-31,HI,2026-09-06T11:04:00
+CUST00085,Sanjay Iyer,M,1981-01-10,+91-6568182096,sanjay.iyer62@mailbox.example,238 MG Road,Flat 6C,Coimbatore,TN,641001,Ira Iyer,+91-7288985725,Analyst,SME,HIGH,0011,2015-06-13,TE,2026-09-22T18:20:00
+CUST00086,Neha Menon,M,1961-12-24,+91-9778265960,neha.menon72@mailbox.example,297 Market Road,,Chennai,TN,600001,Rahul Menon,,Retired,HNI,HIGH,0006,2024-09-10,TA,2026-09-11T08:10:00
+CUST00087,Priya Rao,M,2006-05-02,+91-7060002589,priya.rao41@webmail.example,124 Market Road,Flat 13C,Delhi,DL,110001,Pooja Rao,+91-9262658263,Doctor,HNI,LOW,0011,2022-01-30,KN,2026-10-06T16:21:00
+CUST00088,Vivaan Pillai,M,1979-01-03,+91-7351305231,vivaan.pillai94@mailbox.example,103 MG Road,,Bengaluru,KA,560038,Sneha Pillai,,Retired,CORPORATE,HIGH,0009,2025-05-05,HI,2026-09-23T18:20:00
+CUST00089,Kavya Singh,M,1996-06-05,+91-9295963904,kavya.singh3@mailbox.example,207 MG Road,Flat 34A,Mumbai,MH,400020,Vikram Singh,+91-6716445561,Student,SME,HIGH,0002,2021-11-13,EN,2026-10-06T19:14:00
+CUST00090,Shruti Chatterjee,F,1988-03-04,+91-6563268685,shruti.chatterjee7@webmail.example,196 Hill Road,,Hyderabad,TS,500001,Saanvi Chatterjee,,Driver,SME,HIGH,0002,2020-10-25,TE,2026-09-10T22:31:00
+CUST00091,Sanjay Rao,M,2006-10-26,+91-9148026325,sanjay.rao64@saffronbank.example,221 Lake Road,,Coimbatore,TN,641001,Krishna Rao,,Lawyer,RETAIL,MED,0006,2024-11-01,KN,2026-10-11T21:26:00
+CUST00092,Priya Iyer,M,2002-03-29,+91-7441497826,priya.iyer56@saffronbank.example,161 Market Road,Flat 23B,Delhi,DL,110001,Sanjay Iyer,,Lawyer,CORPORATE,HIGH,0009,2015-04-24,KN,2026-09-03T09:43:00
+CUST00093,Kavya Banerjee,F,2007-10-30,+91-6767929884,kavya.banerjee17@mailbox.example,179 Market Road,Flat 26A,Hyderabad,TS,500001,Aditya Banerjee,,Teacher,HNI,LOW,0007,2022-06-17,EN,2026-10-16T11:01:00
+CUST00094,Sneha Nair,F,1957-09-09,+91-7898469081,,216 Lake Road,,Jaipur,RJ,302001,Arjun Nair,,Student,SME,LOW,0010,2017-08-23,TE,2026-09-07T15:16:00
+CUST00095,Neha Subramanian,F,2007-10-10,+91-6520377107,neha.subramanian5@webmail.example,44 MG Road,,Jaipur,RJ,302001,Manish Subramanian,,Lawyer,CORPORATE,HIGH,0004,2015-07-01,HI,2026-09-19T17:25:00
+CUST00096,Deepak Kulkarni,M,2009-08-21,+91-8749025042,deepak.kulkarni76@saffronbank.example,161 Market Road,Flat 33C,Delhi,DL,110001,Sanjay Kulkarni,+91-9902611398,Driver,CORPORATE,LOW,0011,2024-07-03,KN,2026-09-05T16:21:00
+CUST00097,Divya Mishra,F,1995-09-09,+91-9472298120,divya.mishra76@mailbox.example,225 Park Road,,Ahmedabad,GJ,380001,Kavya Mishra,+91-6347509889,Student,CORPORATE,MED,0012,2018-08-15,TE,2026-09-29T23:56:00
+CUST00098,Ritu Mehta,F,2001-01-03,+91-7415131528,ritu.mehta43@webmail.example,38 Lake Road,Flat 3B,Hyderabad,TS,500001,Ishaan Mehta,+91-8380032963,Business Owner,SME,HIGH,0002,2016-09-12,TE,2026-09-18T00:44:00
+CUST00099,Reyansh Mishra,F,1974-05-06,+91-7583286342,reyansh.mishra48@webmail.example,128 MG Road,,Bengaluru,KA,560038,Vivaan Mishra,+91-6867024403,Business Owner,RETAIL,MED,0009,2023-05-30,EN,2026-10-05T09:26:00
+CUST00100,Kabir Sharma,F,1990-10-31,+91-6237106728,,61 Hill Road,Flat 18C,Pune,MH,411001,Rahul Sharma,+91-8922483958,Driver,SME,HIGH,0009,2020-03-10,HI,2026-10-01T01:16:00
+CUST00101,Manish Kulkarni,M,1997-08-28,+91-8973203319,manish.kulkarni19@saffronbank.example,166 MG Road,Flat 4A,Kolkata,WB,700001,Lalit Kulkarni,+91-9754813866,Lawyer,CORPORATE,MED,0010,2018-06-30,KN,2026-09-29T20:26:00
+CUST00102,Vivaan Krishnan,M,1966-10-23,+91-9727810509,vivaan.krishnan92@saffronbank.example,62 MG Road,,Ahmedabad,GJ,380001,Arjun Krishnan,,Student,SME,LOW,0010,2022-05-07,KN,2026-11-07T02:59:00
+CUST00103,Lalit Pillai,M,1997-08-19,+91-6834374018,lalit.pillai85@mailbox.example,166 Lake Road,,Coimbatore,TN,641001,Aditya Pillai,,Doctor,SME,LOW,0005,2016-10-12,TE,2026-10-14T06:44:00
+CUST00104,Reyansh Mishra,F,1982-11-28,+91-9303461562,reyansh.mishra55@saffronbank.example,247 MG Road,,Chennai,TN,600001,Divya Mishra,,Lawyer,RETAIL,HIGH,0003,2024-01-16,EN,2026-10-02T12:28:00
+CUST00105,Priya Subramanian,M,1988-07-28,+91-6613944988,priya.subramanian32@mailbox.example,111 Hill Road,,Lucknow,UP,226001,Aadhya Subramanian,,Engineer,CORPORATE,LOW,0012,2022-08-09,TA,2026-09-25T19:40:00
+CUST00106,Deepak Mishra,M,1990-11-21,+91-8888636774,deepak.mishra58@saffronbank.example,273 Lake Road,Flat 12C,Mumbai,MH,400020,Ishaan Mishra,,Lawyer,CORPORATE,HIGH,0011,2017-02-12,EN,2026-10-27T07:57:00
+CUST00107,Diya Chatterjee,M,1978-04-29,+91-8237341517,diya.chatterjee91@webmail.example,228 Lake Road,Flat 17C,Delhi,DL,110001,Kavya Chatterjee,+91-7284035954,Analyst,HNI,MED,0011,2020-04-30,TE,2026-11-01T06:47:00
+CUST00108,Amit Gupta,F,1955-01-17,+91-7974909617,amit.gupta83@saffronbank.example,209 Market Road,,Mumbai,MH,400020,Aadhya Gupta,,Retired,SME,MED,0009,2017-12-18,KN,2026-09-23T15:59:00
+CUST00109,Pooja Verma,F,1984-03-21,+91-7740334450,pooja.verma42@webmail.example,103 Park Road,Flat 29B,Delhi,DL,110001,Ishaan Verma,,Teacher,SME,HIGH,0006,2023-02-02,KN,2026-10-13T18:27:00
+CUST00110,Nikhil Chatterjee,M,2000-12-15,+91-8490216667,nikhil.chatterjee7@mailbox.example,290 Hill Road,Flat 33B,Kochi,KL,682031,Harish Chatterjee,,Nurse,RETAIL,LOW,0004,2021-05-04,EN,2026-10-21T19:36:00
+CUST00111,Arjun Kaur,M,1965-10-18,+91-7369112898,arjun.kaur16@saffronbank.example,184 Lake Road,,Ahmedabad,GJ,380001,Pari Kaur,+91-8748170066,Lawyer,RETAIL,MED,0007,2019-01-16,TA,2026-09-06T22:39:00
+CUST00112,Reyansh Reddy,F,1963-08-25,+91-9872904774,reyansh.reddy17@webmail.example,293 Park Road,,Ahmedabad,GJ,380001,Lalit Reddy,,Teacher,HNI,LOW,0008,2023-05-03,EN,2026-11-05T06:53:00
+CUST00113,Vikram Kulkarni,M,2003-09-29,+91-8787158415,vikram.kulkarni55@mailbox.example,117 Hill Road,Flat 8C,Pune,MH,411001,Sneha Kulkarni,,Nurse,SME,HIGH,0005,2019-11-22,KN,2026-09-08T13:14:00
+CUST00114,Ishaan Joshi,M,2007-07-21,+91-8485645101,ishaan.joshi92@webmail.example,223 Lake Road,,Coimbatore,TN,641001,Harish Joshi,+91-9986091919,Doctor,RETAIL,LOW,0012,2019-01-17,KN,2026-11-01T05:20:00
+CUST00115,Saanvi Singh,F,1961-11-29,+91-9964546553,saanvi.singh41@mailbox.example,69 Lake Road,Flat 16C,Pune,MH,411001,Kabir Singh,,Student,CORPORATE,MED,0009,2016-03-05,KN,2026-09-21T17:41:00
+CUST00116,Priya Bose,F,1963-07-27,+91-8157184090,priya.bose72@saffronbank.example,271 MG Road,,Chennai,TN,600001,Manish Bose,,Driver,SME,LOW,0004,2016-12-07,HI,2026-10-28T22:24:00
+CUST00117,Rahul Iyer,F,2009-09-11,+91-8666617071,rahul.iyer42@mailbox.example,255 Lake Road,Flat 4C,Ahmedabad,GJ,380001,Aditya Iyer,,Doctor,SME,LOW,0004,2022-03-10,TA,2026-11-07T06:55:00
+CUST00118,Ira Nair,F,1980-07-17,+91-6271285246,ira.nair37@mailbox.example,134 MG Road,Flat 26A,Lucknow,UP,226001,Krishna Nair,+91-9328077113,Engineer,CORPORATE,LOW,0002,2015-12-09,EN,2026-09-23T00:06:00
+CUST00119,Sanjay Mishra,M,1993-09-25,+91-7785324264,sanjay.mishra21@webmail.example,74 MG Road,,Ahmedabad,GJ,380001,Ira Mishra,+91-7536667776,Retired,SME,MED,0008,2018-08-28,TE,2026-09-13T02:47:00
+CUST00120,Divya Menon,F,1970-04-17,+91-9431271026,divya.menon61@webmail.example,186 Hill Road,,Jaipur,RJ,302001,Aadhya Menon,,Engineer,CORPORATE,MED,0009,2024-12-06,TA,2026-09-08T17:42:00
+CUST00121,Amit Bose,M,1998-11-08,+91-8655866525,amit.bose93@webmail.example,43 Hill Road,Flat 6C,Delhi,DL,110001,Rahul Bose,+91-6021312512,Driver,HNI,LOW,0001,2024-09-07,EN,2026-09-01T21:04:00
+CUST00122,Priya Rao,M,1983-07-26,+91-6175096170,priya.rao96@mailbox.example,186 Market Road,Flat 5C,Pune,MH,411001,Priya Rao,+91-8757574758,Business Owner,HNI,LOW,0002,2015-06-24,TA,2026-10-08T07:04:00
+CUST00123,Divya Patel,M,2008-03-09,+91-7574859532,divya.patel42@mailbox.example,128 Hill Road,,Chennai,TN,600001,Vivaan Patel,,Doctor,CORPORATE,LOW,0006,2021-12-29,TA,2026-09-08T09:37:00
+CUST00124,Vivaan Reddy,M,1980-05-19,+91-9525680656,vivaan.reddy23@webmail.example,292 MG Road,Flat 4C,Bengaluru,KA,560038,Kabir Reddy,,Doctor,HNI,LOW,0006,2016-02-23,KN,2026-09-15T20:54:00
+CUST00125,Pooja Gupta,F,1985-01-03,+91-6944858623,pooja.gupta97@mailbox.example,134 Hill Road,,Pune,MH,411001,Sneha Gupta,,Retired,CORPORATE,LOW,0009,2017-01-27,EN,2026-09-04T19:00:00
+CUST00126,Kavya Sharma,F,1970-09-14,+91-9123166007,kavya.sharma56@webmail.example,296 MG Road,Flat 18C,Coimbatore,TN,641001,Sneha Sharma,+91-7404337009,Lawyer,CORPORATE,LOW,0010,2023-01-09,EN,2026-09-27T01:54:00
+CUST00127,Vikram Bose,F,1957-10-14,+91-8699799070,vikram.bose64@webmail.example,243 Hill Road,Flat 7B,Kochi,KL,682031,Sanjay Bose,+91-9060717481,Doctor,HNI,LOW,0004,2020-02-06,TE,2026-11-08T04:19:00
+CUST00128,Kavya Singh,M,1969-07-14,+91-9111457683,kavya.singh18@saffronbank.example,96 Park Road,,Jaipur,RJ,302001,Deepak Singh,+91-9129618033,Teacher,SME,LOW,0012,2023-05-17,TE,2026-09-02T00:27:00
+CUST00129,Lalit Mehta,F,1979-05-03,+91-7751758891,lalit.mehta33@mailbox.example,263 Park Road,,Delhi,DL,110001,Rahul Mehta,+91-7543586449,Lawyer,HNI,LOW,0012,2023-12-30,TA,2026-09-18T06:59:00
+CUST00130,Harish Singh,M,2008-11-30,+91-8078967935,harish.singh19@mailbox.example,194 Park Road,Flat 14A,Jaipur,RJ,302001,Rahul Singh,,Analyst,HNI,MED,0006,2025-01-28,HI,2026-10-05T12:54:00
+CUST00131,Diya Joshi,F,1996-06-26,+91-6622072239,diya.joshi48@mailbox.example,90 MG Road,Flat 11C,Jaipur,RJ,302001,Aditya Joshi,,Lawyer,HNI,LOW,0001,2018-03-22,TE,2026-10-19T03:23:00
+CUST00132,Lalit Gupta,M,2001-05-19,+91-8076597595,lalit.gupta37@webmail.example,225 Hill Road,,Lucknow,UP,226001,Lalit Gupta,,Student,RETAIL,LOW,0009,2024-04-01,TE,2026-10-01T01:13:00
+CUST00133,Nikhil Iyer,M,1983-03-02,+91-8666954132,nikhil.iyer80@webmail.example,30 Hill Road,,Mumbai,MH,400020,Ritu Iyer,,Retired,RETAIL,MED,0012,2019-02-26,EN,2026-09-29T00:51:00
+CUST00134,Rahul Naidu,F,1979-12-05,+91-6246175202,rahul.naidu31@mailbox.example,93 Hill Road,,Coimbatore,TN,641001,Aarav Naidu,+91-8955017833,Teacher,SME,MED,0003,2020-12-14,TE,2026-10-19T03:02:00
+CUST00135,Diya Iyer,M,1998-05-15,+91-7750566186,diya.iyer28@saffronbank.example,35 Park Road,Flat 32C,Kochi,KL,682031,Nikhil Iyer,,Nurse,HNI,LOW,0003,2015-05-30,TE,2026-09-18T02:52:00
+CUST00136,Reyansh Reddy,M,1962-05-11,+91-6707568142,reyansh.reddy76@mailbox.example,95 Market Road,Flat 7C,Kolkata,WB,700001,Vivaan Reddy,,Teacher,HNI,LOW,0001,2019-07-29,EN,2026-11-02T00:33:00
+CUST00137,Sneha Gupta,F,1982-03-15,+91-8244260781,sneha.gupta76@webmail.example,231 Park Road,Flat 18B,Delhi,DL,110001,Manish Gupta,,Retired,HNI,HIGH,0002,2025-02-23,HI,2026-09-02T13:27:00
+CUST00138,Aditya Kulkarni,M,1991-11-06,+91-7857368011,aditya.kulkarni73@saffronbank.example,105 Hill Road,,Kochi,KL,682031,Reyansh Kulkarni,,Student,CORPORATE,LOW,0008,2017-06-23,HI,2026-09-20T21:15:00
+CUST00139,Aadhya Gupta,M,1987-11-23,+91-7470739201,aadhya.gupta93@mailbox.example,154 Hill Road,,Chennai,TN,600001,Reyansh Gupta,+91-7760250826,Doctor,RETAIL,LOW,0004,2017-05-17,EN,2026-09-14T23:50:00
+CUST00140,Vivaan Nair,M,1986-09-13,+91-6137178509,vivaan.nair4@mailbox.example,59 Market Road,Flat 19B,Kochi,KL,682031,Diya Nair,,Teacher,CORPORATE,MED,0003,2020-07-04,KN,2026-09-07T23:20:00
+CUST00141,Manish Krishnan,F,1991-07-28,+91-6643212694,manish.krishnan93@saffronbank.example,11 Park Road,Flat 9B,Chennai,TN,600001,Ritu Krishnan,,Analyst,SME,LOW,0009,2020-03-07,EN,2026-10-06T12:22:00
+CUST00142,Arjun Desai,M,1962-07-11,+91-6373265306,arjun.desai5@mailbox.example,259 Hill Road,Flat 21B,Chennai,TN,600001,Ishaan Desai,,Student,CORPORATE,LOW,0004,2015-02-13,HI,2026-09-19T23:55:00
+CUST00143,Lalit Iyer,F,1958-11-05,+91-9455611404,lalit.iyer17@mailbox.example,11 Lake Road,,Mumbai,MH,400020,Pooja Iyer,,Engineer,RETAIL,LOW,0004,2023-05-16,HI,2026-10-09T19:44:00
+CUST00144,Deepak Naidu,M,1972-01-30,+91-7259140849,deepak.naidu80@saffronbank.example,115 Lake Road,Flat 28B,Delhi,DL,110001,Arjun Naidu,,Engineer,CORPORATE,LOW,0011,2019-06-19,EN,2026-10-12T14:43:00
+CUST00145,Divya Menon,F,1994-09-19,+91-7976205344,divya.menon3@webmail.example,201 Park Road,,Lucknow,UP,226001,Shruti Menon,+91-9629250817,Retired,CORPORATE,LOW,0009,2016-10-21,KN,2026-11-03T15:36:00
+CUST00146,Pari Kaur,M,1963-06-25,+91-8449029502,pari.kaur51@webmail.example,146 MG Road,,Mumbai,MH,400020,Pari Kaur,+91-6678127782,Teacher,RETAIL,LOW,0011,2024-05-08,HI,2026-10-29T04:03:00
+CUST00147,Neha Desai,M,1976-02-09,+91-6145788707,neha.desai12@webmail.example,206 Hill Road,,Kochi,KL,682031,Saanvi Desai,+91-7097461917,Retired,CORPORATE,HIGH,0012,2021-01-28,HI,2026-10-27T18:21:00
+CUST00148,Amit Menon,M,1975-01-21,+91-7926933589,amit.menon88@webmail.example,259 MG Road,,Kochi,KL,682031,Pooja Menon,,Engineer,CORPORATE,MED,0007,2019-05-02,KN,2026-09-30T12:36:00
+CUST00149,Vikram Pillai,F,1985-04-24,+91-6598678744,vikram.pillai22@saffronbank.example,144 Market Road,Flat 38B,Delhi,DL,110001,Deepak Pillai,+91-8942824911,Lawyer,SME,LOW,0007,2016-07-11,EN,2026-09-04T14:04:00
+CUST00150,Diya Gupta,F,1998-01-26,+91-9508276817,diya.gupta23@saffronbank.example,134 Lake Road,,Coimbatore,TN,641001,Kavya Gupta,,Lawyer,HNI,LOW,0009,2018-08-25,HI,2026-10-27T07:22:00
+CUST00151,Diya Verma,M,1968-05-22,+91-9871375298,,51 Park Road,Flat 26C,Kochi,KL,682031,Arjun Verma,+91-7004879788,Student,CORPORATE,MED,0004,2022-09-01,HI,2026-11-03T02:34:00
+CUST00152,Saanvi Singh,M,1980-07-08,+91-7802748124,,286 Hill Road,Flat 9B,Delhi,DL,110001,Aarav Singh,+91-8229462093,Nurse,SME,HIGH,0006,2024-06-01,EN,2026-11-07T13:10:00
+CUST00153,Vivaan Subramanian,M,2001-05-15,+91-7176417268,vivaan.subramanian6@mailbox.example,188 Hill Road,,Delhi,DL,110001,Vivaan Subramanian,+91-6507138067,Doctor,HNI,LOW,0009,2020-03-07,HI,2026-10-01T05:34:00
+CUST00154,Priya Naidu,M,2007-11-25,+91-6949053152,priya.naidu6@webmail.example,255 Hill Road,Flat 34B,Chennai,TN,600001,Ira Naidu,+91-7797166984,Doctor,CORPORATE,HIGH,0009,2016-02-12,HI,2026-09-20T16:28:00
+CUST00155,Lalit Naidu,F,1978-04-30,+91-6170889480,lalit.naidu10@mailbox.example,71 Park Road,Flat 29B,Ahmedabad,GJ,380001,Lalit Naidu,+91-7978570820,Engineer,SME,LOW,0003,2019-09-12,TE,2026-09-30T03:29:00
+CUST00156,Ritu Iyer,F,1961-08-17,+91-9287991609,ritu.iyer9@saffronbank.example,58 Market Road,Flat 16B,Hyderabad,TS,500001,Diya Iyer,+91-7613376052,Business Owner,RETAIL,MED,0007,2018-08-08,KN,2026-10-17T12:23:00
+CUST00157,Krishna Kulkarni,F,1977-02-07,+91-8501192920,krishna.kulkarni88@webmail.example,196 MG Road,,Kochi,KL,682031,Reyansh Kulkarni,,Lawyer,RETAIL,LOW,0010,2024-05-03,KN,2026-10-19T22:52:00
+CUST00158,Priya Menon,F,1986-01-06,+91-6212038437,priya.menon44@saffronbank.example,198 Market Road,,Lucknow,UP,226001,Sanjay Menon,+91-7548242183,Student,SME,MED,0007,2019-01-22,TA,2026-09-05T06:59:00
+CUST00159,Vikram Patel,F,1970-06-15,+91-6181677848,vikram.patel9@webmail.example,131 Lake Road,,Hyderabad,TS,500001,Ritu Patel,,Student,HNI,MED,0001,2022-09-20,EN,2026-10-14T05:53:00
+CUST00160,Ishaan Verma,F,1956-10-02,+91-6762054596,ishaan.verma57@saffronbank.example,24 Hill Road,,Bengaluru,KA,560038,Manish Verma,,Doctor,RETAIL,LOW,0004,2025-02-23,TE,2026-10-04T18:23:00
+CUST00161,Reyansh Kaur,F,2000-05-17,+91-8542185457,reyansh.kaur6@webmail.example,296 Park Road,,Bengaluru,KA,560038,Deepak Kaur,,Engineer,RETAIL,LOW,0012,2015-09-17,TE,2026-09-20T23:37:00
+CUST00162,Neha Pillai,M,1961-03-01,+91-6045025896,neha.pillai29@mailbox.example,152 Park Road,Flat 24B,Mumbai,MH,400020,Priya Pillai,+91-7526806486,Engineer,CORPORATE,HIGH,0004,2017-03-04,KN,2026-10-20T21:01:00
+CUST00163,Shruti Krishnan,F,1980-10-28,+91-9980595031,shruti.krishnan7@saffronbank.example,111 Lake Road,Flat 1A,Chennai,TN,600001,Rohan Krishnan,,Nurse,HNI,LOW,0003,2024-11-06,HI,2026-10-09T23:52:00
+CUST00164,Sanjay Patel,M,1955-08-01,+91-9843021166,sanjay.patel57@saffronbank.example,172 Hill Road,,Bengaluru,KA,560038,Shruti Patel,,Driver,HNI,LOW,0011,2016-12-01,KN,2026-11-07T01:53:00
+CUST00165,Deepak Kulkarni,M,1985-06-22,+91-6959772168,deepak.kulkarni67@saffronbank.example,246 Market Road,Flat 39A,Jaipur,RJ,302001,Reyansh Kulkarni,+91-9928972845,Analyst,RETAIL,LOW,0009,2020-10-05,HI,2026-09-16T07:16:00
+CUST00166,Kavya Nair,F,1991-05-31,+91-9229131670,kavya.nair65@saffronbank.example,189 Hill Road,Flat 26B,Kolkata,WB,700001,Aditya Nair,,Lawyer,HNI,LOW,0007,2021-05-25,KN,2026-10-06T20:05:00
+CUST00167,Kabir Subramanian,M,1961-12-16,+91-7505833343,kabir.subramanian5@mailbox.example,188 Market Road,,Hyderabad,TS,500001,Vivaan Subramanian,,Analyst,SME,HIGH,0008,2023-09-24,TE,2026-11-02T18:57:00
+CUST00168,Kavya Subramanian,F,1985-08-19,+91-9447017320,kavya.subramanian89@mailbox.example,76 Park Road,Flat 30B,Pune,MH,411001,Kabir Subramanian,+91-9563370140,Engineer,SME,LOW,0007,2024-02-15,TE,2026-10-19T21:06:00
+CUST00169,Ira Krishnan,M,2000-07-05,+91-7045735323,ira.krishnan55@webmail.example,18 Hill Road,,Kolkata,WB,700001,Arjun Krishnan,+91-9082697182,Business Owner,CORPORATE,LOW,0004,2016-02-09,EN,2026-10-15T17:27:00
+CUST00170,Arjun Bose,M,1998-07-25,+91-9311804674,arjun.bose14@saffronbank.example,118 Market Road,Flat 8C,Chennai,TN,600001,Rahul Bose,,Doctor,HNI,HIGH,0011,2016-12-15,TE,2026-10-31T04:11:00
+CUST00171,Sneha Naidu,F,1999-07-15,+91-8700026876,sneha.naidu40@webmail.example,294 Hill Road,,Lucknow,UP,226001,Neha Naidu,+91-6636560450,Engineer,CORPORATE,LOW,0008,2018-12-16,TA,2026-11-03T15:03:00
+CUST00172,Amit Subramanian,M,1997-12-13,+91-8132109720,amit.subramanian89@saffronbank.example,246 Lake Road,,Chennai,TN,600001,Sanjay Subramanian,,Lawyer,SME,MED,0010,2020-04-19,KN,2026-09-13T00:09:00
+CUST00173,Priya Gupta,F,1992-11-14,+91-7502385022,priya.gupta72@mailbox.example,93 Hill Road,Flat 11A,Bengaluru,KA,560038,Saanvi Gupta,,Teacher,HNI,LOW,0005,2016-07-12,EN,2026-09-13T05:41:00
+CUST00174,Sneha Kaur,F,1978-03-26,+91-6172224050,sneha.kaur57@mailbox.example,280 Hill Road,Flat 7B,Mumbai,MH,400020,Harish Kaur,,Analyst,CORPORATE,LOW,0010,2021-12-23,KN,2026-09-17T15:30:00
+CUST00175,Aditya Mishra,M,1999-04-27,+91-7519994529,aditya.mishra41@mailbox.example,90 Park Road,Flat 25C,Chennai,TN,600001,Priya Mishra,,Student,CORPORATE,LOW,0010,2016-10-31,EN,2026-10-03T19:59:00
+CUST00176,Rahul Singh,M,1991-08-29,+91-7955963637,rahul.singh86@mailbox.example,152 Park Road,,Chennai,TN,600001,Manish Singh,,Analyst,RETAIL,MED,0001,2016-02-02,HI,2026-09-19T15:18:00
+CUST00177,Diya Shah,M,1955-06-26,+91-6800366602,diya.shah91@saffronbank.example,101 Park Road,,Coimbatore,TN,641001,Saanvi Shah,+91-7105052438,Business Owner,RETAIL,MED,0004,2021-03-15,HI,2026-10-09T00:58:00
+CUST00178,Lalit Subramanian,M,1958-11-24,+91-7791875067,lalit.subramanian64@webmail.example,190 Market Road,,Chennai,TN,600001,Ishaan Subramanian,+91-8319279761,Retired,RETAIL,MED,0006,2021-08-27,TE,2026-10-23T18:03:00
+CUST00179,Sneha Kaur,F,1981-01-07,+91-8369881649,sneha.kaur69@saffronbank.example,86 Market Road,Flat 1B,Jaipur,RJ,302001,Diya Kaur,,Engineer,HNI,HIGH,0011,2016-07-25,TE,2026-09-04T13:22:00
+CUST00180,Amit Subramanian,M,1959-04-09,+91-6872600136,amit.subramanian48@mailbox.example,152 Lake Road,Flat 17A,Bengaluru,KA,560038,Aditya Subramanian,,Analyst,SME,HIGH,0011,2021-04-07,TE,2026-10-05T01:30:00
+CUST00181,Pooja Reddy,F,1982-09-05,+91-9591710508,pooja.reddy82@saffronbank.example,133 Hill Road,,Jaipur,RJ,302001,Kavya Reddy,,Nurse,HNI,MED,0006,2023-08-30,HI,2026-09-28T02:02:00
+CUST00182,Diya Naidu,F,1978-07-03,+91-6433629994,diya.naidu49@mailbox.example,175 MG Road,Flat 37C,Delhi,DL,110001,Vivaan Naidu,+91-6089857390,Student,HNI,MED,0010,2016-11-01,EN,2026-11-04T02:30:00
+CUST00183,Priya Kulkarni,M,1973-10-31,+91-7672868112,priya.kulkarni93@saffronbank.example,175 Hill Road,Flat 8A,Mumbai,MH,400020,Meera Kulkarni,+91-9814590099,Teacher,RETAIL,HIGH,0005,2020-03-31,KN,2026-09-05T06:39:00
+CUST00184,Ritu Nair,F,1986-02-08,+91-8731566397,ritu.nair73@saffronbank.example,60 MG Road,,Kochi,KL,682031,Meera Nair,,Driver,RETAIL,LOW,0011,2024-05-26,KN,2026-09-22T20:15:00
+CUST00185,Aarav Naidu,F,1967-03-08,+91-8987455135,aarav.naidu69@mailbox.example,64 Hill Road,,Pune,MH,411001,Saanvi Naidu,,Lawyer,RETAIL,LOW,0003,2023-06-30,TE,2026-09-25T15:59:00
+CUST00186,Aarav Iyer,M,1961-04-15,+91-9202009536,aarav.iyer54@mailbox.example,101 Hill Road,Flat 38A,Jaipur,RJ,302001,Aarav Iyer,,Retired,SME,LOW,0007,2015-09-03,EN,2026-10-16T01:11:00
+CUST00187,Lalit Banerjee,M,1994-04-28,+91-7760088447,lalit.banerjee34@saffronbank.example,286 MG Road,Flat 8C,Delhi,DL,110001,Aditya Banerjee,,Driver,HNI,LOW,0003,2019-11-26,TA,2026-09-04T23:16:00
+CUST00188,Aarav Pillai,F,1974-08-29,+91-8818674630,aarav.pillai7@saffronbank.example,61 MG Road,Flat 16B,Coimbatore,TN,641001,Krishna Pillai,+91-6519854582,Driver,SME,LOW,0006,2015-03-16,HI,2026-10-28T21:11:00
+CUST00189,Kabir Pillai,M,1966-03-23,+91-7710123296,,136 Market Road,Flat 1B,Chennai,TN,600001,Ritu Pillai,,Nurse,HNI,MED,0009,2018-07-02,TE,2026-11-06T00:40:00
+CUST00190,Ananya Iyer,F,1993-10-30,+91-8340466821,ananya.iyer20@saffronbank.example,183 Park Road,,Chennai,TN,600001,Aadhya Iyer,,Lawyer,SME,MED,0006,2022-03-17,EN,2026-09-12T06:16:00
+CUST00191,Reyansh Gupta,M,1997-04-25,+91-7582107288,reyansh.gupta87@webmail.example,240 Market Road,Flat 15B,Ahmedabad,GJ,380001,Rohan Gupta,+91-6608819722,Business Owner,CORPORATE,MED,0006,2020-05-24,TE,2026-09-11T23:29:00
+CUST00192,Rohan Patel,M,1974-07-09,+91-7150164261,rohan.patel1@webmail.example,24 Market Road,Flat 11B,Kolkata,WB,700001,Pari Patel,+91-6983924848,Doctor,HNI,LOW,0006,2015-02-11,TA,2026-09-10T18:02:00
+CUST00193,Priya Mishra,F,1981-08-07,+91-7703175438,priya.mishra3@saffronbank.example,155 Market Road,Flat 30C,Ahmedabad,GJ,380001,Aadhya Mishra,,Teacher,HNI,MED,0009,2017-11-29,TE,2026-11-02T08:57:00
+CUST00194,Ananya Menon,M,1996-09-12,+91-9273202227,ananya.menon14@saffronbank.example,251 Hill Road,Flat 32A,Ahmedabad,GJ,380001,Ritu Menon,,Analyst,HNI,MED,0004,2016-04-12,TA,2026-09-25T09:54:00
+CUST00195,Rohan Bose,M,1995-09-12,+91-6496026676,rohan.bose83@webmail.example,284 Lake Road,,Chennai,TN,600001,Pari Bose,+91-8995070886,Analyst,RETAIL,HIGH,0006,2023-05-23,TE,2026-10-04T01:49:00
+CUST00196,Pooja Naidu,F,1966-11-12,+91-8393332436,,276 MG Road,,Jaipur,RJ,302001,Ira Naidu,,Analyst,SME,LOW,0009,2016-10-24,KN,2026-09-06T05:40:00
+CUST00197,Lalit Mishra,M,2002-10-27,+91-9120961730,lalit.mishra1@mailbox.example,162 Park Road,,Delhi,DL,110001,Saanvi Mishra,,Doctor,RETAIL,MED,0005,2022-10-01,HI,2026-10-01T04:58:00
+CUST00198,Pooja Menon,M,2007-07-16,+91-8672925435,pooja.menon95@webmail.example,285 Park Road,,Bengaluru,KA,560038,Sanjay Menon,,Doctor,HNI,MED,0012,2023-03-07,TE,2026-09-16T07:00:00
+CUST00199,Aadhya Desai,M,1970-06-21,+91-9175518870,aadhya.desai12@webmail.example,94 MG Road,Flat 19C,Bengaluru,KA,560038,Ira Desai,,Analyst,SME,LOW,0005,2023-08-15,TE,2026-09-16T07:28:00
+CUST00200,Divya Kaur,M,1960-05-13,+91-9368154185,divya.kaur67@mailbox.example,244 Park Road,,Pune,MH,411001,Rohan Kaur,,Student,SME,MED,0011,2015-06-17,TE,2026-10-30T03:32:00

@@ -68,14 +68,62 @@ class B1Gateway:
         self.backends = backends
         self._lock = threading.Lock()
         self._burst_history: dict[tuple[str, str], deque[tuple[float, int]]] = defaultdict(deque)
+        self._evidence_tags: dict[str, dict[tuple[str, str], str]] = {}
+        self._runtime_overrides: dict[str, dict[str, str]] = {}
         self._query_history: deque[dict[str, Any]] = deque(maxlen=100)
 
     def reload_policies(self) -> dict[str, Any]:
         self.auth.reload()
         info = self.scanner.reload()
+        self._evidence_tags.clear()
+        self._apply_runtime_overrides()
         sec_cfg = self.scanner.get_security_config()
         self.vault.set_ttl(int(sec_cfg.get("token_ttl_seconds", 300)))
         return info
+
+    def _apply_runtime_overrides(self) -> None:
+        for role, overrides in self._runtime_overrides.items():
+            role_cfg = self.scanner.policy_config.setdefault("roles", {}).setdefault(role, {})
+            role_cfg.setdefault("column_overrides", {}).update(overrides)
+
+    def apply_column_override(self, *, role: str, column: str, action: str) -> dict[str, Any]:
+        """Apply a live policy twist in memory (the packaged config is read-only on Vercel)."""
+        self.scanner.get_role_policy(role)
+        normalized_action = action.strip().upper()
+        allowed_actions = {
+            "ALLOW", "PARTIAL", "REDACT", "HASH", "TOKENIZE", "BUCKET", "BLOCK", "FREE_TEXT_SCRUB",
+        }
+        if normalized_action not in allowed_actions and not normalized_action.startswith("CUSTOM_MASK"):
+            raise ValueError(f"Unknown masking action '{action}'.")
+
+        column_key = column.strip().strip('"').lower()
+        known_columns = {
+            c.lower()
+            for backend in self.backends.values()
+            for cols in backend.get_schema_map().values()
+            for c in cols
+        }
+        if column_key not in known_columns:
+            raise KeyError(f"Unknown column '{column}'.")
+
+        self._runtime_overrides.setdefault(role, {})[column_key] = normalized_action
+        self._apply_runtime_overrides()
+        return {
+            "role": role,
+            "column": column_key,
+            "action": normalized_action,
+            "runtime_overrides": dict(self._runtime_overrides.get(role, {})),
+        }
+
+    def _tags_for_backend(self, backend_name: str, backend: DatabaseBackend) -> dict[tuple[str, str], str]:
+        tags = self._evidence_tags.get(backend_name)
+        if tags is None:
+            tags = {
+                (item["table"].lower(), item["column"].lower()): item["sensitivity_tag"]
+                for item in self.scanner.scan_backend(backend)
+            }
+            self._evidence_tags[backend_name] = tags
+        return tags
 
     def _check_burst_and_purpose(
         self, *, caller: AuthenticatedCaller, purpose: str | None, row_count: int
@@ -123,7 +171,9 @@ class B1Gateway:
             raise ValueError(f"Unknown backend '{backend_name}'.")
         backend = self.backends[backend_name]
         schema_map = backend.get_schema_map()
-        blocked_probes = self.scanner.blocked_probe_sources(caller.role, schema_map)
+        blocked_probes = self.scanner.blocked_probe_sources(
+            caller.role, schema_map, self._tags_for_backend(backend_name, backend)
+        )
 
         decision = analyze_query(
             sql,
@@ -157,6 +207,7 @@ class B1Gateway:
 
         col_meta: dict[str, dict[str, Any]] = {}
         col_actions: dict[str, str] = {}
+        col_source: dict[str, str | None] = {}
         for col in columns:
             ancestors = decision.projected_sources.get(col) or proj_lower.get(col.lower()) or set()
             samples = [r.get(col) for r in raw_rows[:25]]
@@ -164,6 +215,10 @@ class B1Gateway:
             action, reason = self.scanner.resolve_action(
                 caller.role, ancestors, col, evidence.sensitivity_tag
             )
+            # Partial masks are selected from the source column, so a SELECT alias cannot
+            # change how much of the value is revealed.
+            ancestor_columns = {c for _, c in ancestors}
+            col_source[col] = next(iter(ancestor_columns)) if len(ancestor_columns) == 1 else None
 
             if (burst_triggered or purpose_mismatch) and evidence.sensitivity_tag != "PUBLIC":
                 if action in {"ALLOW", "PARTIAL", "BUCKET"}:
@@ -191,6 +246,7 @@ class B1Gateway:
                 out_row[col] = self.masker.mask_value(
                     raw_row.get(col),
                     column_name=col,
+                    source_column=col_source.get(col),
                     action=col_actions[col],
                     session_id=eff_session,
                     tenant_id=caller.tenant_id,

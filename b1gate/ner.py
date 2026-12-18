@@ -17,7 +17,7 @@ class NEREntity:
 # Context-anchored patterns for names and street addresses in BFSI free-text/Hinglish notes
 _PERSON_PATTERNS = [
     re.compile(r"\b(?:Mr\.?|Mrs\.?|Ms\.?|Shri|Smt\.?|Customer|Cust|Nominee|Father|Bhaiya|Sir)\s+([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)"),
-    re.compile(r"\b(?:name|father_name|nominee_nm)\s*[:=]\s*[\"']?([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)"),
+    re.compile(r"\b(?:name|father_name|nominee_nm)['\"]?\s*[:=]\s*[\"']?([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)"),
     re.compile(r"\bMet\s+([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)\b"),
 ]
 
