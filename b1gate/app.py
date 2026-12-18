@@ -80,6 +80,14 @@ def health() -> dict[str, Any]:
     return {"status": "ok", "backends": list(gateway.backends.keys()), "engine": "b1gate-ast"}
 
 
+@app.get("/api/scan")
+def scan_schema(backend: str = "sqlite", sample_limit: int = 25) -> dict[str, Any]:
+    if backend not in gateway.backends:
+        raise HTTPException(status_code=404, detail=f"Backend '{backend}' not found")
+    catalog = gateway.scanner.scan_backend(gateway.backends[backend], sample_limit=sample_limit)
+    return {"backend": backend, "columns_scanned": len(catalog), "catalog": catalog}
+
+
 @app.post("/api/query")
 def run_query(
     req: QueryRequest,
@@ -136,6 +144,12 @@ def integrity(backend: str = "sqlite") -> dict[str, Any]:
 def get_audit(limit: int = 30) -> dict[str, Any]:
     ok, count = gateway.audit.verify_chain()
     return {"chain_valid": ok, "total_entries": count, "entries": gateway.audit.read_recent(limit=limit)}
+
+
+@app.get("/api/audit/verify")
+def verify_audit() -> dict[str, Any]:
+    ok, count = gateway.audit.verify_chain()
+    return {"chain_valid": ok, "entries_verified": count}
 
 
 @app.get("/api/vault/stats")

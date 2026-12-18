@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "b1gate"
+version = "1.0.0"
+description = "Saffron Bank (BFSI-01) Zero-Trust AST-Lineage PII Masking Gateway"
+requires-python = ">=3.9"
+dependencies = [
+    "fastapi>=0.110.0",
+    "uvicorn>=0.29.0",
+    "sqlglot>=30.0.0",
+    "psycopg2-binary>=2.9.9",
+]
+
+[tool.setuptools.packages.find]
+include = ["b1gate*"]

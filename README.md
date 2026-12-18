@@ -1,26 +1,37 @@
-# b1-pii-masking-gateway — Saffron Bank Smart Data Masking System
+# b1-pii-masking-gateway (`b1gate` — Saffron Bank BFSI-01)
 
-Pre-inference, database-agnostic PII scanner, role-aware dynamic masking engine, and ephemeral token vault for Saffron Bank Ltd.
+Zero-trust SQL data boundary and dynamic PII masking gateway for **Saffron Bank** across **SQLite** and **PostgreSQL**.
 
-## Architecture
-- **Automated Schema & Text PII Scanner (`src/scanner.py`, `src/detector.py`):** Scans all 9 tables (`branches`, `customers`, `kyc_records`, `international_customers`, `accounts`, `cards`, `transactions`, `support_tickets`, `loan_applications`) using column-name heuristics + regex + Luhn card validation to tag fields (`PII_HIGH`, `PII_MODERATE`, `FINANCIAL_CONFIDENTIAL`, `PUBLIC_INTERNAL`).
-- **Pre-Inference Role-Aware Gateway (`src/gateway.py`):** Enforces `users.csv` roles (`Admin`, `Support`, `Analyst`) from `config/masking_policy.json` before data enters prompts, APIs, or logs (`SafeLogger` scrubs all log lines).
-- **Ephemeral RAM Token Vault (`src/token_vault.py`):** In-memory TTL-expiring tokenization (`TOK_<TYPE>_<HEX>`) with zero disk persistence.
-- **Database Abstraction (`src/db_adapter.py`):** Read-only SQLite built-in + PostgreSQL/MySQL adapters.
+## Key Capabilities
 
-## Quick Start
+- **AST Column-Level Lineage & Probe Guard (`b1gate/lineage.py`):** Uses `sqlglot` to enforce a strict read-only `SELECT`/`UNION` allowlist on approved tables (`branches`, `customers`, `kyc_records`, `international_customers`, `accounts`, `cards`, `transactions`, `support_tickets`, `loan_applications`). Traces aliases, `substr()`, `||` concatenations, CTEs, subqueries, and `UNION`s, and blocks metadata (`PRAGMA`, `sqlite_master`, `information_schema`, `pg_catalog`) and `WHERE`/`HAVING` point-probing on `PII_HIGH` columns (`403`).
+- **Server-Side Auth (`b1gate/auth.py`):** Resolves `actor`, `role`, and `tenant_id` strictly from API keys (`config/users.json`) or HMAC-signed Bearer tokens; rejects unauthenticated requests (`401`) and bare `claimed_role` overrides (`403`).
+- **Synthetic-Aware Evidence Scanner (`b1gate/scanner.py`):** Combines column hints with value-pattern inspection (catching misnamed columns such as `loan_applications.col_7` and synthetic `0000` PANs, Verhoeff-failing 12-digit Aadhaars, `900–999` SSNs, Luhn/test cards, `90000`/`99999` Indian mobiles, and `SAFF` IFSCs).
+- **Hardened Crypto & Scoped Token Vault (`b1gate/crypto.py`):** Keyed `HMAC-SHA256` join keys with server-side `B1_HMAC_PEPPER`, collision-free `secrets.token_urlsafe(12)` RAM-only TTL tokens, partial formatters, financial bucketing, Hinglish/emoji free-text scrubbing, and final outbound leak sweep.
+- **Tamper-Evident Audit Log (`b1gate/audit.py`):** Append-only hash-chained JSONL (`prev_hash -> entry_hash`) with zero raw PII.
+
+## Quickstart
+
 ```bash
-# 1. Run schema-wide PII inventory
-python3 src/cli.py --db ../B1_Smart_Data_Masking_PII/sql/sqlite/saffron_bank.db --users ../B1_Smart_Data_Masking_PII/data/users.csv scan --limit 200
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 
-# 2. Run live role-toggle demo (Admin vs Support vs Analyst)
-python3 src/cli.py --db ../B1_Smart_Data_Masking_PII/sql/sqlite/saffron_bank.db --users ../B1_Smart_Data_Masking_PII/data/users.csv demo
-
-# 3. Run automated test suite
-python3 -m unittest discover -s tests -v
+# Run the FastAPI gateway + side-by-side role comparison UI
+B1_PG_DSN="dbname=saffron_bank" uvicorn b1gate.app:app --reload --port 8000
 ```
 
-## Adapting for On-Site Hackathon Twists
-- **New user role (e.g. `Auditor`, `Underwriter`):** Add a role block under `roles` in `config/masking_policy.json`.
-- **New PII regex or sensitive column:** Add a pattern or column hint in `config/pii_patterns.json`.
-- **Switch DB backend:** Pass `backend="postgres"` or `backend="mysql"` to `DatabaseAdapter` in `src/db_adapter.py`.
+## Environment Variables
+
+- `B1_DATA_DIR`: Data directory (default: `./data`)
+- `B1_DB_PATH`: SQLite database path (default: `./data/saffron_bank.db`)
+- `B1_PG_DSN`: Optional PostgreSQL DSN (e.g. `dbname=saffron_bank`)
+- `B1_CONFIG_DIR`: Policy/pattern/users config directory (default: `./config`)
+- `B1_AUDIT_LOG`: Audit JSONL output path (default: `./logs/b1gate_audit.jsonl`)
+- `B1_HMAC_PEPPER` / `B1_AUTH_SECRET`: Server-side secrets for HMAC hashing and signed tokens
+
+## Verification
+
+```bash
+B1_PG_DSN="dbname=saffron_bank" .venv/bin/pytest -v
+```

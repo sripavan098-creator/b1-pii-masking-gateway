@@ -159,6 +159,37 @@ class PolicyScanner:
         confidence = 0.99 if (best_hint and matched_pattern) else (0.95 if matched_pattern else (0.9 if best_hint else 0.5))
         return ScanEvidence(best_tag, best_hint, matched_pattern, checksum_status, confidence)
 
+    def scan_backend(self, backend: Any, sample_limit: int = 25) -> list[dict[str, Any]]:
+        """Auto-scan all approved tables' schema metadata and row samples to tag every column."""
+        schema_map = backend.get_schema_map()
+        catalog: list[dict[str, Any]] = []
+        for table, cols in schema_map.items():
+            _, rows = backend.execute_select(f'SELECT * FROM "{table}" LIMIT {int(sample_limit)};')
+            for col in cols:
+                # Match case-insensitively against returned row keys
+                samples = []
+                for r in rows:
+                    if col in r:
+                        samples.append(r[col])
+                    else:
+                        for k, v in r.items():
+                            if k.lower() == col:
+                                samples.append(v)
+                                break
+                ev = self.scan_lineage(col, {(table, col)}, samples)
+                catalog.append(
+                    {
+                        "table": table,
+                        "column": col,
+                        "sensitivity_tag": ev.sensitivity_tag,
+                        "column_hint": ev.column_hint,
+                        "pattern_id": ev.pattern_id,
+                        "checksum_status": ev.checksum_status,
+                        "confidence": ev.confidence,
+                    }
+                )
+        return catalog
+
     def resolve_action(
         self,
         role: str,

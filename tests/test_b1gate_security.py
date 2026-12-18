@@ -93,6 +93,19 @@ def test_server_side_auth_rejects_unauthenticated_and_role_override() -> None:
     assert r_probe.status_code == 403
     assert "FILTER_PROBE_BLOCKED" in r_probe.json()["detail"]["reason_code"]
 
+    r_verify = client.get("/api/audit/verify")
+    assert r_verify.status_code == 200
+    assert r_verify.json()["chain_valid"] is True
+
+    r_scan = client.get("/api/scan")
+    assert r_scan.status_code == 200
+    scan_data = r_scan.json()
+    assert scan_data["columns_scanned"] > 50
+    tags_by_col = {(c["table"], c["column"]): c["sensitivity_tag"] for c in scan_data["catalog"]}
+    assert tags_by_col[("kyc_records", "pan_no")] == "PII_HIGH"
+    assert tags_by_col[("accounts", "curr_bal")] == "FINANCIAL_CONFIDENTIAL"
+    assert tags_by_col[("loan_applications", "col_7")] == "PII_HIGH"
+
 
 def test_collision_free_scoped_token_vault_over_5500_rows() -> None:
     vault = ScopedTokenVault(ttl_seconds=60)

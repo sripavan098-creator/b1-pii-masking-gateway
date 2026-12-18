@@ -1,204 +1,207 @@
-"""Pre-inference role-aware PII masking & tokenization gateway + zero-leakage SafeLogger."""
+"""Zero-Trust PII Masking Gateway orchestrator."""
 
 from __future__ import annotations
 
-import csv
-import hashlib
-import json
-import logging
-import re
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from db_adapter import DatabaseAdapter
-from detector import PIIDetector
-from policy_engine import PolicyEngine
-from token_vault import EphemeralTokenVault
+from .audit_logger import AuditLogger
+from .backends.base import DatabaseBackend
+from .classifier import DataClassifier
+from .masker import Masker
+from .policy_engine import PolicyEngine
+from .security_monitor import SecurityMonitor
+from .sql_guard import SQLValidationError, validate_readonly_sql
+from .token_vault import EphemeralTokenVault
 
 
-class SafeLogger:
-    """Logger wrapper that scrubs all PII entities before emitting any log record."""
+@dataclass
+class GatewayResult:
+    backend: str
+    role: str
+    actor: str
+    purpose: str | None
+    query_hash: str
+    row_count: int
+    columns: list[str]
+    rows: list[dict[str, Any]]
+    column_metadata: dict[str, dict[str, str]]
+    security_flags: dict[str, Any]
+    audit_records: list[dict[str, Any]]
 
-    def __init__(self, detector: PIIDetector, name: str = "b1_gateway"):
-        self.detector = detector
-        self.logger = logging.getLogger(name)
-        if not self.logger.handlers:
-            handler = logging.StreamHandler()
-            handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
-            self.logger.addHandler(handler)
-            self.logger.setLevel(logging.INFO)
-
-    def scrub(self, message: str) -> str:
-        return self.detector.scrub_text(message, lambda ent: f"[LOG_REDACTED_{ent.entity_type}]")
-
-    def info(self, message: str) -> str:
-        safe = self.scrub(message)
-        self.logger.info(safe)
-        return safe
-
-    def warning(self, message: str) -> str:
-        safe = self.scrub(message)
-        self.logger.warning(safe)
-        return safe
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
 
 
-def _mask_value(val: Any, action: str, col_name: str, vault: EphemeralTokenVault) -> Any:
-    if val is None or str(val).strip() == "":
-        return val
-    s = str(val)
-    if action == "raw":
-        return val
-    if action == "redact":
-        return "[REDACTED]"
-    if action == "tokenize":
-        return vault.tokenize(col_name.upper(), s)
-    if action == "hash":
-        h = hashlib.sha256(s.encode("utf-8")).hexdigest()[:8].upper()
-        return f"HASH_{h}"
-    if action == "year_only":
-        m = re.match(r"(\d{4})", s)
-        return f"{m.group(1)}-XX-XX" if m else "[REDACTED]"
-    if action == "partial_card":
-        d = re.sub(r"\D", "", s)
-        return f"{d[:4]}-XXXX-XXXX-{d[-4:]}" if len(d) >= 8 else "XXXX"
-    if action == "partial_aadhaar":
-        d = re.sub(r"\D", "", s)
-        return f"XXXX-XXXX-{d[-4:]}" if len(d) >= 4 else "XXXX"
-    if action == "partial_pan":
-        return f"XXXXX{s[-5:]}" if len(s) >= 5 else "XXXXX"
-    if action == "partial_ssn":
-        d = re.sub(r"\D", "", s)
-        return f"XXX-XX-{d[-4:]}" if len(d) >= 4 else "XXX-XX-XXXX"
-    if action == "partial_account":
-        return f"{'X' * max(4, len(s) - 4)}{s[-4:]}"
-    if action == "partial_phone":
-        d = re.sub(r"\D", "", s)
-        return f"XXXXXX{d[-4:]}" if len(d) >= 4 else "XXXX"
-    if action == "partial_email":
-        if "@" in s:
-            local, dom = s.split("@", 1)
-            return f"{local[:1]}***@{dom}"
-        return "***"
-    if action == "bucket":
-        try:
-            num = float(s)
-        except ValueError:
-            return "[BUCKETED]"
-        if num < 10_000:
-            return "<10k"
-        if num < 100_000:
-            return "10k-100k"
-        if num < 1_000_000:
-            return "100k-1M"
-        return "1M+"
-    if action == "partial":
-        return f"{s[:2]}***{s[-2:]}" if len(s) > 4 else "***"
-    return "[REDACTED]"
-
-
-class MaskingGateway:
-    """Enforces role-based masking before data enters prompts, APIs, or logs."""
+class ZeroTrustGateway:
+    """Zero-trust data boundary for Saffron Bank (BFSI-01)."""
 
     def __init__(
         self,
-        policy_path: Path,
-        patterns_path: Path,
-        users_csv: Path | None = None,
-    ):
-        self.policy = json.loads(Path(policy_path).read_text(encoding="utf-8"))
-        self.policy_engine = PolicyEngine(self.policy)
-        self.detector = PIIDetector(patterns_path)
-        self.vault = EphemeralTokenVault(ttl_seconds=int(self.policy.get("token_ttl_seconds", 60)))
-        self.logger = SafeLogger(self.detector)
-        self.users: dict[str, dict[str, str]] = {}
-        if users_csv and Path(users_csv).exists():
-            with open(users_csv, encoding="utf-8") as f:
-                for row in csv.DictReader(f):
-                    self.users[row["username"].strip()] = row
+        *,
+        config_dir: Path | str,
+        audit_log_path: Path | str,
+        backends: dict[str, DatabaseBackend],
+    ) -> None:
+        self.policy_engine = PolicyEngine(config_dir)
+        sec_cfg = self.policy_engine.get_security_config()
+        self.token_vault = EphemeralTokenVault(ttl_seconds=int(sec_cfg.get("token_ttl_seconds", 300)))
+        self.classifier = DataClassifier(self.policy_engine)
+        self.masker = Masker(self.policy_engine, self.token_vault)
+        self.audit_logger = AuditLogger(audit_log_path)
+        self.security_monitor = SecurityMonitor(self.policy_engine)
+        self.backends = backends
 
-    def resolve_role(self, username_or_role: str) -> str:
-        key = username_or_role.strip()
-        if key in self.users:
-            return self.users[key]["role"].strip()
-        if key in self.policy.get("roles", {}):
-            return key
-        raise PermissionError(f"Unknown user or role: {username_or_role!r}")
-
-    def mask_row(self, row: dict[str, Any], role: str, purpose: str = "general") -> dict[str, Any]:
-        role_cfg = self.policy["roles"].get(role)
-        if role_cfg is None:
-            raise PermissionError(f"Role {role!r} has no policy defined.")
-        free_text = bool(role_cfg.get("free_text_masking", True))
-
-        masked: dict[str, Any] = {}
-        for col, val in row.items():
-            tier = self.detector.classify_column_name(col)
-            action = self.policy_engine.decide_action(role, col, tier, purpose=purpose)
-
-            if action == "raw" and free_text and isinstance(val, str) and val:
-                if role == "Analyst":
-                    masked[col] = self.detector.scrub_text(
-                        val, lambda ent: self.vault.tokenize(ent.entity_type, ent.text)
-                    )
-                else:
-                    masked[col] = self.detector.scrub_text(
-                        val, lambda ent: _mask_value(ent.text, f"partial_{ent.entity_type.lower().split('_')[0]}", col, self.vault)
-                        if ent.entity_type in {"AADHAAR", "PAN", "SSN", "EMAIL"}
-                        else f"[MASKED_{ent.entity_type}]"
-                    )
-            else:
-                out_val = _mask_value(val, action, col, self.vault)
-                if free_text and action == "raw" and isinstance(out_val, str):
-                    out_val = self.detector.scrub_text(out_val, lambda ent: f"[MASKED_{ent.entity_type}]")
-                masked[col] = out_val
-        return masked
+    def reload_policies(self) -> dict[str, Any]:
+        info = self.policy_engine.reload()
+        sec_cfg = self.policy_engine.get_security_config()
+        self.token_vault.set_ttl(int(sec_cfg.get("token_ttl_seconds", 300)))
+        return info
 
     def execute_query(
         self,
-        db: DatabaseAdapter,
-        username_or_role: str,
+        *,
         sql: str,
-        params: tuple[Any, ...] = (),
-        purpose: str = "ticket_support",
-    ) -> dict[str, Any]:
-        role = self.resolve_role(username_or_role)
-        cols, rows = db.query(sql, params)
-        eff_role, drift_reasons = self.policy_engine.check_blast_radius_and_drift(
-            username_or_role, role, purpose, cols, len(rows)
-        )
-        if drift_reasons:
-            self.logger.warning(
-                f"Policy downgrade user={username_or_role} {role}->{eff_role} reasons={drift_reasons}"
-            )
-        else:
-            self.logger.info(f"Gateway query requested by user={username_or_role} role={eff_role}")
-        masked_rows = [self.mask_row(r, eff_role, purpose=purpose) for r in rows]
-        return {
-            "user": username_or_role,
-            "role": eff_role,
-            "policy_reasons": drift_reasons,
-            "columns": cols,
-            "row_count": len(masked_rows),
-            "rows": masked_rows,
-        }
+        role: str,
+        actor: str = "demo_user",
+        backend_name: str = "sqlite",
+        purpose: str | None = None,
+    ) -> GatewayResult:
+        if backend_name not in self.backends:
+            raise ValueError(f"Unknown backend '{backend_name}'. Available: {list(self.backends.keys())}")
+        # Validate role exists before running anything
+        self.policy_engine.get_role_policy(role)
 
-    def build_safe_prompt_context(
-        self,
-        db: DatabaseAdapter,
-        username_or_role: str,
-        sql: str,
-        user_question: str,
-    ) -> dict[str, Any]:
-        """Pre-inference boundary: mask both DB rows and user prompt text before LLM sees them."""
-        res = self.execute_query(db, username_or_role, sql)
-        role = res["role"]
-        safe_question = (
-            user_question
-            if role == "Admin"
-            else self.detector.scrub_text(user_question, lambda ent: self.vault.tokenize(ent.entity_type, ent.text))
+        try:
+            validated = validate_readonly_sql(sql)
+        except SQLValidationError as exc:
+            self.audit_logger.log_event(
+                actor=actor,
+                role=role,
+                backend=backend_name,
+                table="UNKNOWN",
+                column="*",
+                sensitivity_tag="UNKNOWN",
+                policy_action="BLOCK",
+                reason_code=exc.reason_code,
+                query_hash="BLOCKED",
+            )
+            raise
+
+        backend = self.backends[backend_name]
+        columns, raw_rows = backend.execute_select(validated.sql)
+
+        assessment = self.security_monitor.evaluate(
+            actor=actor,
+            role=role,
+            purpose=purpose,
+            validated_query=validated,
+            row_count=len(raw_rows),
         )
+
+        # Classify columns using schema hints + sample values
+        col_meta: dict[str, dict[str, str]] = {}
+        col_actions: dict[str, str] = {}
+        for col in columns:
+            samples = [r.get(col) for r in raw_rows[:25]]
+            tag = self.classifier.classify_column(col, samples)
+            action, reason = self.policy_engine.resolve_action(role, col, tag)
+            downgraded_action, downgrade_reason = self.security_monitor.apply_downgrade(
+                action, tag, assessment
+            )
+            if downgrade_reason:
+                action = downgraded_action
+                reason = downgrade_reason
+            col_meta[col] = {
+                "sensitivity_tag": tag,
+                "policy_action": action,
+                "reason_code": reason,
+            }
+            col_actions[col] = action
+
+        # Apply masking row by row with per-cell defense-in-depth
+        masked_rows: list[dict[str, Any]] = []
+        for raw_row in raw_rows:
+            masked_row: dict[str, Any] = {}
+            for col in columns:
+                val = raw_row.get(col)
+                meta = col_meta[col]
+                cell_tag = self.classifier.classify_value(col, val, meta["sensitivity_tag"])
+                cell_action = meta["policy_action"]
+                if cell_tag != meta["sensitivity_tag"] and role != "Admin":
+                    upgraded_action, _ = self.policy_engine.resolve_action(role, col, cell_tag)
+                    upgraded_action, _ = self.security_monitor.apply_downgrade(
+                        upgraded_action, cell_tag, assessment
+                    )
+                    cell_action = upgraded_action
+                masked_row[col] = self.masker.mask_value(val, col, cell_action, cell_tag)
+            masked_rows.append(masked_row)
+
+        # Final outbound leak sweep
+        masked_rows, sweep_hits = self.masker.outbound_leak_sweep(masked_rows, role, col_actions)
+
+        table_label = ",".join(validated.tables_referenced) if validated.tables_referenced else "UNKNOWN"
+        audit_records = []
+        for col in columns:
+            meta = col_meta[col]
+            rec = self.audit_logger.log_event(
+                actor=actor,
+                role=role,
+                backend=backend_name,
+                table=table_label,
+                column=col,
+                sensitivity_tag=meta["sensitivity_tag"],
+                policy_action=meta["policy_action"],
+                reason_code=meta["reason_code"],
+                query_hash=validated.query_hash,
+            )
+            audit_records.append(rec)
+
+        return GatewayResult(
+            backend=backend_name,
+            role=role,
+            actor=actor,
+            purpose=purpose,
+            query_hash=validated.query_hash,
+            row_count=len(masked_rows),
+            columns=columns,
+            rows=masked_rows,
+            column_metadata=col_meta,
+            security_flags={
+                "burst_triggered": assessment.burst_triggered,
+                "purpose_mismatch": assessment.purpose_mismatch,
+                "anti_inference_triggered": assessment.anti_inference_triggered,
+                "outbound_sweep_hits": sweep_hits,
+            },
+            audit_records=audit_records,
+        )
+
+    def compare_roles(
+        self,
+        *,
+        sql: str,
+        backend_name: str = "sqlite",
+        roles: tuple[str, ...] = ("Admin", "Support", "Analyst"),
+    ) -> dict[str, Any]:
+        """Run the exact same SQL query across Admin, Support, and Analyst for side-by-side comparison."""
+        backend = self.backends[backend_name]
+        before_snapshot = backend.table_integrity_snapshot()
+        results: dict[str, Any] = {}
+        for role in roles:
+            res = self.execute_query(
+                sql=sql,
+                role=role,
+                actor=f"jury_{role.lower()}",
+                backend_name=backend_name,
+            )
+            results[role] = res.to_dict()
+        after_snapshot = backend.table_integrity_snapshot()
+        integrity_preserved = before_snapshot == after_snapshot
         return {
-            "role": role,
-            "safe_question": safe_question,
-            "masked_records": res["rows"],
+            "backend": backend_name,
+            "integrity_preserved": integrity_preserved,
+            "before_snapshot": before_snapshot,
+            "after_snapshot": after_snapshot,
+            "results": results,
         }
