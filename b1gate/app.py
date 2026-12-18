@@ -12,7 +12,7 @@ from typing import Any, Optional
 
 from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -30,6 +30,7 @@ from .enterprise import AccessRequestWorkflow, NotificationCenter, build_complia
 from .gateway import B1Gateway, PolicyDeniedError
 from .integrity import IntegrityMonitor
 from .lineage import analyze_query
+from .observability import WebhookNotifier, render_prometheus_metrics
 from .policy_history import PolicyVersionStore
 from .security import SlidingWindowRateLimiter
 
@@ -74,15 +75,24 @@ def _build_backends() -> dict[str, Any]:
     return backends
 
 
+_BACKENDS = _build_backends()
+_PG_META_DSN = (
+    (os.environ.get("B1_PG_DSN") or os.environ.get("SAFFRON_PG_DSN") or os.environ.get("DATABASE_URL"))
+    if isinstance(_BACKENDS.get("postgres"), PostgresBackend)
+    else None
+)
+
 gateway = B1Gateway(
     config_dir=CONFIG_DIR,
     audit_log_path=AUDIT_LOG,
-    backends=_build_backends(),
+    backends=_BACKENDS,
+    audit_pg_dsn=_PG_META_DSN,
 )
 gateway_copilot = GatewayCopilot(gateway)
 twist_copilot = PolicyTwistCopilot(gateway)
 audit_analyst = AuditAnalyst(gateway.audit)
-integrity_monitor = IntegrityMonitor()
+integrity_monitor = IntegrityMonitor(pg_dsn=_PG_META_DSN)
+webhook_notifier = WebhookNotifier()
 policy_versions = PolicyVersionStore(
     CONFIG_DIR / "masking_policy.json",
     _DEFAULT_WRITABLE_DIR / "logs" / "policy_versions",
@@ -252,6 +262,18 @@ def health() -> dict[str, Any]:
     }
 
 
+@app.get("/metrics", response_class=PlainTextResponse)
+def prometheus_metrics() -> str:
+    ok, count = gateway.audit.verify_chain()
+    return render_prometheus_metrics(
+        audit_total=count,
+        chain_valid=ok,
+        vault_stats=gateway.vault.stats(),
+        rate_limit_blocked=rate_limiter.blocked_count,
+        backends_count=len(gateway.backends),
+    )
+
+
 @app.get("/api/demo/sessions")
 def demo_sessions() -> dict[str, str]:
     """Issue short-TTL signed session tokens for the local Jury UI when B1_ENABLE_DEMO_UI=1."""
@@ -302,6 +324,10 @@ def run_query(
         )
         return res.to_dict()
     except PolicyDeniedError as exc:
+        webhook_notifier.notify(
+            "POLICY_DENIED",
+            {"actor": caller.actor, "role": caller.role, "backend": req.backend, "reason_code": exc.reason_code},
+        )
         raise HTTPException(status_code=403, detail={"error": str(exc), "reason_code": exc.reason_code})
     except Exception as exc:
         raise HTTPException(status_code=400, detail={"error": str(exc)})
@@ -328,6 +354,10 @@ def compare_roles(req: CompareRequest) -> dict[str, Any]:
     try:
         return gateway.compare_roles(callers=callers, sql=req.sql, backend_name=req.backend)
     except PolicyDeniedError as exc:
+        webhook_notifier.notify(
+            "POLICY_DENIED",
+            {"actor": caller.actor, "role": caller.role, "backend": req.backend, "reason_code": exc.reason_code},
+        )
         raise HTTPException(status_code=403, detail={"error": str(exc), "reason_code": exc.reason_code})
     except Exception as exc:
         raise HTTPException(status_code=400, detail={"error": str(exc)})
@@ -963,6 +993,10 @@ def safe_export(
     try:
         res = gateway.execute_query(caller=caller, sql=req.sql, backend_name=req.backend, page=1, page_size=500)
     except PolicyDeniedError as exc:
+        webhook_notifier.notify(
+            "POLICY_DENIED",
+            {"actor": caller.actor, "role": caller.role, "backend": req.backend, "reason_code": exc.reason_code},
+        )
         raise HTTPException(status_code=403, detail={"error": str(exc), "reason_code": exc.reason_code})
 
     if req.format == "json":

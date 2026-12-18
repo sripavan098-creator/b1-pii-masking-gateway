@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from datetime import datetime, timezone
 from typing import Any
 
@@ -12,9 +13,59 @@ from .backends.base import DatabaseBackend
 class IntegrityMonitor:
     """Captures baseline SHA-256 table fingerprints and detects any post-masking mutations."""
 
-    def __init__(self) -> None:
+    def __init__(self, pg_dsn: str | None = None) -> None:
         self._baselines: dict[str, dict[str, Any]] = {}
         self._history: list[dict[str, Any]] = []
+        self.pg_dsn = pg_dsn
+        self._pg_ready = self._init_pg() if pg_dsn else False
+        if self._pg_ready:
+            self._load_pg_baselines()
+
+    def _init_pg(self) -> bool:
+        try:
+            import psycopg2
+
+            conn = psycopg2.connect(self.pg_dsn, connect_timeout=5)
+            conn.autocommit = True
+            try:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        CREATE TABLE IF NOT EXISTS b1gate_baselines (
+                            backend TEXT PRIMARY KEY,
+                            created_at TEXT NOT NULL,
+                            tables_monitored INT NOT NULL,
+                            records_checked INT NOT NULL,
+                            snapshot JSONB NOT NULL
+                        );
+                        """
+                    )
+                return True
+            finally:
+                conn.close()
+        except Exception:
+            return False
+
+    def _load_pg_baselines(self) -> None:
+        try:
+            import psycopg2
+
+            conn = psycopg2.connect(self.pg_dsn, connect_timeout=5)
+            try:
+                with conn.cursor() as cur:
+                    cur.execute("SELECT backend, created_at, tables_monitored, records_checked, snapshot FROM b1gate_baselines;")
+                    for backend, created_at, tables_mon, rec_chk, snap in cur.fetchall():
+                        self._baselines[backend] = {
+                            "backend": backend,
+                            "created_at": created_at,
+                            "tables_monitored": tables_mon,
+                            "records_checked": rec_chk,
+                            "snapshot": snap if isinstance(snap, dict) else json.loads(snap),
+                        }
+            finally:
+                conn.close()
+        except Exception:
+            pass
 
     def _record_history(self, event_type: str, backend: str, status: str, tables: int, records: int, changed: int = 0) -> None:
         self._history.insert(
@@ -44,6 +95,30 @@ class IntegrityMonitor:
             "snapshot": snap,
         }
         self._baselines[backend.name] = rec
+        if self._pg_ready:
+            try:
+                import psycopg2
+
+                conn = psycopg2.connect(self.pg_dsn, connect_timeout=5)
+                conn.autocommit = True
+                try:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            """
+                            INSERT INTO b1gate_baselines (backend, created_at, tables_monitored, records_checked, snapshot)
+                            VALUES (%s, %s, %s, %s, %s::jsonb)
+                            ON CONFLICT (backend) DO UPDATE SET
+                                created_at = EXCLUDED.created_at,
+                                tables_monitored = EXCLUDED.tables_monitored,
+                                records_checked = EXCLUDED.records_checked,
+                                snapshot = EXCLUDED.snapshot;
+                            """,
+                            (rec["backend"], rec["created_at"], rec["tables_monitored"], rec["records_checked"], json.dumps(snap)),
+                        )
+                finally:
+                    conn.close()
+            except Exception:
+                pass
         self._record_history("BASELINE_CREATED", backend.name, "BASELINE_LOCKED", rec["tables_monitored"], rec["records_checked"], 0)
         return rec
 

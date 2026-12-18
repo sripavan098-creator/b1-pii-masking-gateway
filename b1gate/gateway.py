@@ -57,6 +57,7 @@ class B1Gateway:
         config_dir: Path | str,
         audit_log_path: Path | str,
         backends: dict[str, DatabaseBackend],
+        audit_pg_dsn: str | None = None,
     ) -> None:
         self.config_dir = Path(config_dir)
         self.auth = AuthResolver(self.config_dir / "users.json")
@@ -64,7 +65,7 @@ class B1Gateway:
         sec_cfg = self.scanner.get_security_config()
         self.vault = ScopedTokenVault(ttl_seconds=int(sec_cfg.get("token_ttl_seconds", 300)))
         self.masker = CryptoMasker(self.scanner, self.vault)
-        self.audit = HashChainedAuditLog(audit_log_path)
+        self.audit = HashChainedAuditLog(audit_log_path, pg_dsn=audit_pg_dsn)
         self.backends = backends
         self._lock = threading.Lock()
         self._burst_history: dict[tuple[str, str], deque[tuple[float, int]]] = defaultdict(deque)

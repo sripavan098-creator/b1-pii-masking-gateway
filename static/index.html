@@ -314,6 +314,7 @@
         <select id="backend-select" onchange="loadScanCatalog(); runSelectedQuery();" class="btn-tactile rounded-lg border border-white/10 bg-[#121319] px-2.5 py-1.5 text-xs font-semibold text-zinc-200">
           <option value="sqlite">SQLITE</option>
         </select>
+        <button id="demo-tour-btn" onclick="startDemoTour()" title="Start 90-second Guided Judge Demo" class="admin-only hidden btn-tactile px-2.5 py-1.5 rounded-lg bg-red-600/20 hover:bg-red-600/35 border border-red-500/40 text-[11px] font-bold text-red-300">Demo Tour</button>
         <button id="reduce-effects-btn" onclick="toggleReduceEffects()" title="Toggle animations & visual effects" class="hidden sm:inline-flex btn-tactile px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-zinc-300">Effects: On</button>
         <button id="notif-bell" onclick="document.getElementById('notifications-section').scrollIntoView({behavior:'smooth'}); loadNotifications();" title="Security Notifications" class="btn-tactile relative p-2 rounded-lg bg-white/5 hover:bg-red-500/15 border border-white/10 text-zinc-200">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
@@ -541,6 +542,7 @@
             </select>
             <button onclick="runSelectedQuery()" class="btn-tactile px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-xs whitespace-nowrap">Execute SQL &amp; Analyze</button>
             <button id="query-view-toggle" onclick="toggleResultView()" class="btn-tactile px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 font-semibold text-xs whitespace-nowrap">View: Table</button>
+            <button id="diff-admin-btn" onclick="toggleDiffVsAdmin()" class="admin-only hidden btn-tactile px-3 py-2.5 rounded-xl bg-white/5 hover:bg-red-500/15 border border-white/10 text-zinc-200 font-semibold text-xs whitespace-nowrap">Diff vs Admin: Off</button>
             <button onclick="copySqlInput()" class="btn-tactile px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 font-semibold text-xs whitespace-nowrap">Copy SQL</button>
             <button onclick="exportMaskedCsv()" class="btn-tactile px-3 py-2.5 rounded-xl bg-white/5 hover:bg-red-500/15 border border-white/10 text-zinc-200 font-semibold text-xs whitespace-nowrap">Export Masked CSV</button>
           </div>
@@ -865,6 +867,36 @@
     </div>
   </div>
 
+  <!-- Floating 90s Judge Demo Tour Bar -->
+  <div id="demo-tour-bar" class="hidden fixed bottom-14 left-1/2 -translate-x-1/2 z-[76] w-[92%] max-w-xl cyber-card-glow rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="min-w-0 flex-1">
+      <div id="demo-tour-step" class="text-[11px] font-bold text-red-400">DEMO STEP 1 / 5</div>
+      <div id="demo-tour-desc" class="text-xs text-white truncate">4-Role Comparison on PostgreSQL</div>
+    </div>
+    <div class="flex items-center gap-1.5 text-xs">
+      <button onclick="stepDemoTour(-1)" class="btn-tactile px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-zinc-200">Prev</button>
+      <button id="demo-autoplay-btn" onclick="toggleDemoAutoplay()" class="btn-tactile px-2.5 py-1 rounded-lg bg-white/5 border border-red-500/30 text-red-300 font-semibold">Auto</button>
+      <button onclick="stepDemoTour(1)" class="btn-tactile px-2.5 py-1 rounded-lg bg-red-600 text-white font-semibold">Next</button>
+      <button onclick="stopDemoTour()" class="btn-tactile px-2 py-1 rounded-lg bg-white/5 text-zinc-400">✕</button>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Cheat Sheet (?) -->
+  <div id="shortcuts-modal" class="hidden fixed inset-0 z-[78] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm" onclick="if(event.target===this) toggleShortcutsModal(false)">
+    <div class="cyber-card-glow rounded-2xl max-w-md w-full p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-sm text-white">Keyboard Shortcuts</h3>
+        <button onclick="toggleShortcutsModal(false)" class="px-2 py-0.5 rounded bg-white/5 text-xs text-zinc-400">ESC</button>
+      </div>
+      <div class="space-y-2 text-xs text-zinc-300 font-mono">
+        <div class="flex justify-between"><span>Command Palette</span><span class="px-2 py-0.5 rounded bg-white/5 text-red-300">Ctrl / ⌘ + K</span></div>
+        <div class="flex justify-between"><span>Scroll to Top</span><span class="px-2 py-0.5 rounded bg-white/5 text-red-300">T</span></div>
+        <div class="flex justify-between"><span>Shortcuts Help</span><span class="px-2 py-0.5 rounded bg-white/5 text-red-300">?</span></div>
+        <div class="flex justify-between"><span>Copy Hash / Code</span><span class="px-2 py-0.5 rounded bg-white/5 text-red-300">Double-Click</span></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Mobile Slide-Over Drawer -->
   <div id="mobile-drawer" class="hidden fixed inset-0 z-50 lg:hidden bg-black/75 backdrop-blur-sm" onclick="if(event.target===this) toggleMobileDrawer(false)">
     <div class="w-64 h-full bg-[#0A0B0F] border-r border-white/10 p-4 flex flex-col justify-between overflow-y-auto">
@@ -958,12 +990,16 @@ function renderRoleTable(role, data) {
     html += `<th class="px-2 py-1.5 font-semibold">${escapeHtml(col)}<br/><span class="inline-block mt-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${badgeClass(meta.policy_action)}">${meta.policy_action} · ${meta.reason_code}</span></th>`;
   }
   html += '</tr></thead><tbody class="divide-y divide-white/5">';
-  for (const row of data.rows) {
+  const adminRows = LAST_ROLE_RESULTS['res-Admin']?.data?.rows || [];
+  for (let rIdx = 0; rIdx < data.rows.length; rIdx++) {
+    const row = data.rows[rIdx];
     html += '<tr>';
     for (const col of data.columns) {
       const meta = data.column_metadata[col] || {};
+      const isDiff = DIFF_VS_ADMIN && role !== 'Admin' && adminRows[rIdx] && String(adminRows[rIdx][col]) !== String(row[col]);
+      const diffCls = isDiff ? ' ring-1 ring-red-500/60 bg-red-500/10 rounded' : '';
       const cls = (meta.policy_action === 'REDACT' || meta.policy_action === 'BLOCK') ? 'b1-mask-cell text-red-400 font-mono font-semibold' : (meta.policy_action !== 'ALLOW' ? 'b1-mask-cell text-amber-300 font-mono' : 'text-zinc-200');
-      html += `<td class="px-2 py-1.5 ${cls}">${escapeHtml(row[col])}</td>`;
+      html += `<td class="px-2 py-1.5 ${cls}${diffCls}">${escapeHtml(row[col])}</td>`;
     }
     html += '</tr>';
   }
@@ -1031,6 +1067,66 @@ async function executeSingleRoleQuery(targetRole, token, containerId, isAdminMod
 
 let RESULT_VIEW_MODE = 'table';
 let LAST_ROLE_RESULTS = {};
+let DIFF_VS_ADMIN = false;
+
+function toggleDiffVsAdmin() {
+  DIFF_VS_ADMIN = !DIFF_VS_ADMIN;
+  const btn = document.getElementById('diff-admin-btn');
+  if (btn) btn.innerText = DIFF_VS_ADMIN ? 'Diff vs Admin: On' : 'Diff vs Admin: Off';
+  for (const [cid, payload] of Object.entries(LAST_ROLE_RESULTS)) {
+    renderRoleTableInto(payload.role, payload.data, cid);
+  }
+}
+
+function toggleShortcutsModal(show) {
+  const m = document.getElementById('shortcuts-modal');
+  if (!m) return;
+  const open = typeof show === 'boolean' ? show : m.classList.contains('hidden');
+  m.classList.toggle('hidden', !open);
+}
+
+const DEMO_TOUR_STEPS = [
+  { title: '1/5 · 4-Role Comparison Arena', desc: 'Comparing Admin, Support, Analyst & Auditor on Cards query.', run: async () => { setPreset('cards'); document.getElementById('query-lab').scrollIntoView({behavior:'smooth'}); await runCompare(); } },
+  { title: '2/5 · Live 2-Min Policy Twist', desc: 'Tightening Support card_no to REDACT, then restoring PARTIAL.', run: async () => { await applyTwist('Support', 'card_no', 'REDACT'); setTimeout(() => applyTwist('Support', 'card_no', 'PARTIAL'), 1800); } },
+  { title: '3/5 · Threat Simulation Arena', desc: 'Launching WHERE Point-Probing attack (blocked with HTTP 403).', run: async () => { document.getElementById('threat-section').scrollIntoView({behavior:'smooth'}); await runThreat('where_inference'); } },
+  { title: '4/5 · Digital Integrity Vault', desc: 'Running non-destructive Tamper Drill, then verifying 9-table SHA-256.', run: async () => { document.getElementById('integrity-section').scrollIntoView({behavior:'smooth'}); await runTamperDemo(); } },
+  { title: '5/5 · Tamper-Evident Audit Trail', desc: 'Inspecting hash-chained audit records with Zero Raw PII.', run: async () => { document.getElementById('audit-section').scrollIntoView({behavior:'smooth'}); await refreshStatus(); } },
+];
+let DEMO_TOUR_IDX = 0;
+let DEMO_TOUR_TIMER = null;
+
+async function runDemoStep(idx) {
+  DEMO_TOUR_IDX = (idx + DEMO_TOUR_STEPS.length) % DEMO_TOUR_STEPS.length;
+  const st = DEMO_TOUR_STEPS[DEMO_TOUR_IDX];
+  document.getElementById('demo-tour-step').innerText = `DEMO ${st.title}`;
+  document.getElementById('demo-tour-desc').innerText = st.desc;
+  await st.run();
+}
+
+function startDemoTour() {
+  document.getElementById('demo-tour-bar').classList.remove('hidden');
+  runDemoStep(0);
+}
+
+function stepDemoTour(delta) { runDemoStep(DEMO_TOUR_IDX + delta); }
+
+function toggleDemoAutoplay() {
+  const btn = document.getElementById('demo-autoplay-btn');
+  if (DEMO_TOUR_TIMER) {
+    clearInterval(DEMO_TOUR_TIMER);
+    DEMO_TOUR_TIMER = null;
+    btn.innerText = 'Auto';
+    return;
+  }
+  btn.innerText = 'Pause';
+  DEMO_TOUR_TIMER = setInterval(() => runDemoStep(DEMO_TOUR_IDX + 1), 4500);
+}
+
+function stopDemoTour() {
+  if (DEMO_TOUR_TIMER) { clearInterval(DEMO_TOUR_TIMER); DEMO_TOUR_TIMER = null; }
+  document.getElementById('demo-autoplay-btn').innerText = 'Auto';
+  document.getElementById('demo-tour-bar').classList.add('hidden');
+}
 
 function toggleMobileDrawer(open) {
   const dr = document.getElementById('mobile-drawer');
@@ -1085,12 +1181,16 @@ function renderRoleTableInto(role, data, containerId) {
     html += `<th class="px-2 py-1.5 font-semibold">${escapeHtml(col)}<br/><span class="inline-block mt-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${badgeClass(meta.policy_action)}">${meta.policy_action} · ${meta.reason_code}</span></th>`;
   }
   html += '</tr></thead><tbody class="divide-y divide-white/5">';
-  for (const row of data.rows) {
+  const adminRows = LAST_ROLE_RESULTS['res-Admin']?.data?.rows || [];
+  for (let rIdx = 0; rIdx < data.rows.length; rIdx++) {
+    const row = data.rows[rIdx];
     html += '<tr>';
     for (const col of data.columns) {
       const meta = data.column_metadata[col] || {};
+      const isDiff = DIFF_VS_ADMIN && role !== 'Admin' && adminRows[rIdx] && String(adminRows[rIdx][col]) !== String(row[col]);
+      const diffCls = isDiff ? ' ring-1 ring-red-500/60 bg-red-500/10 rounded' : '';
       const cls = (meta.policy_action === 'REDACT' || meta.policy_action === 'BLOCK') ? 'b1-mask-cell text-red-400 font-mono font-semibold' : (meta.policy_action !== 'ALLOW' ? 'b1-mask-cell text-amber-300 font-mono' : 'text-zinc-200');
-      html += `<td class="px-2 py-1.5 ${cls}">${escapeHtml(row[col])}</td>`;
+      html += `<td class="px-2 py-1.5 ${cls}${diffCls}">${escapeHtml(row[col])}</td>`;
     }
     html += '</tr>';
   }
@@ -1918,9 +2018,11 @@ async function logout() {
     }
     if (e.key === 'Escape') {
       closeCommandPalette();
+      toggleShortcutsModal(false);
       if (t === el) { el.value = ''; el.dispatchEvent(new Event('input')); el.blur(); }
       return;
     }
+    if (!typing && e.key === '?') { e.preventDefault(); toggleShortcutsModal(); return; }
     if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 't') window.scrollTo({ top: 0, behavior: 'smooth' });
   });
   try {
