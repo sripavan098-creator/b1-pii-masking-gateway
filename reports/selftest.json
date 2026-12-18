@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-18T19:59:44+00:00",
+  "generated_at": "2026-12-18T20:19:36+00:00",
   "backend": "sqlite",
   "checks": [
     {
@@ -53,13 +53,13 @@
     {
       "name": "mask.admin.pan",
       "expected": "raw PAN",
-      "actual": "ABCDE0000F",
+      "actual": "OFSPG0000G",
       "passed": true
     },
     {
       "name": "mask.support.card_no",
-      "expected": "4111-****-****-4242",
-      "actual": "4111-****-****-4242",
+      "expected": "first4-****-****-last4",
+      "actual": "4111-****-****-1924 (expected 4111-****-****-1924)",
       "passed": true
     },
     {
@@ -70,14 +70,14 @@
     },
     {
       "name": "free_text.pan",
-      "expected": "[PAN_REDACTED]",
-      "actual": "contains [PAN_REDACTED]",
+      "expected": "[PAN_REDACTED], raw gone",
+      "actual": "[PAN_REDACTED]=present raw_leaked=False",
       "passed": true
     },
     {
       "name": "free_text.card",
-      "expected": "[CARD_NUMBER_REDACTED]",
-      "actual": "contains [CARD_NUMBER_REDACTED]",
+      "expected": "[CARD_NUMBER_REDACTED], raw gone",
+      "actual": "[CARD_NUMBER_REDACTED]=present raw_leaked=False",
       "passed": true
     },
     {
@@ -143,7 +143,7 @@
     {
       "name": "audit.entries",
       "expected": "> 0",
-      "actual": "647",
+      "actual": "1708",
       "passed": true
     },
     {

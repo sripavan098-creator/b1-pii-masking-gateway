@@ -1,6 +1,6 @@
 # Security verification
 
-Generated: 2026-12-18T19:59:44+00:00 · backend `sqlite`
+Generated: 2026-12-18T20:19:36+00:00 · backend `sqlite`
 
 **26 of 26 checks passed.** Every row below is produced by
 executing the real gateway, not by asserting on mocks.
@@ -15,11 +15,11 @@ executing the real gateway, not by asserting on mocks.
 | `tag.loan_applications.col_7` | PII_HIGH | PII_HIGH | PASS |
 | `mask.support.pan` | [REDACTED] | [REDACTED] | PASS |
 | `mask.analyst.pan` | TOK_… | TOK_ | PASS |
-| `mask.admin.pan` | raw PAN | ABCDE0000F | PASS |
-| `mask.support.card_no` | 4111-****-****-4242 | 4111-****-****-4242 | PASS |
+| `mask.admin.pan` | raw PAN | OFSPG0000G | PASS |
+| `mask.support.card_no` | first4-****-****-last4 | 4111-****-****-1924 (expected 4111-****-****-1924) | PASS |
 | `mask.alias_consistency` | same mask with and without alias | **** / **** | PASS |
-| `free_text.pan` | [PAN_REDACTED] | contains [PAN_REDACTED] | PASS |
-| `free_text.card` | [CARD_NUMBER_REDACTED] | contains [CARD_NUMBER_REDACTED] | PASS |
+| `free_text.pan` | [PAN_REDACTED], raw gone | [PAN_REDACTED]=present raw_leaked=False | PASS |
+| `free_text.card` | [CARD_NUMBER_REDACTED], raw gone | [CARD_NUMBER_REDACTED]=present raw_leaked=False | PASS |
 | `free_text.json_person` | [PERSON_REDACTED] | contains [PERSON_REDACTED] | PASS |
 | `guard.probe.join_on` | DENIED FILTER_PROBE_BLOCKED | DENIED FILTER_PROBE_BLOCKED:kyc_records.pan_no | PASS |
 | `guard.probe.range` | DENIED FILTER_PROBE_BLOCKED | DENIED FILTER_PROBE_BLOCKED:kyc_records.pan_no | PASS |
@@ -30,7 +30,7 @@ executing the real gateway, not by asserting on mocks.
 | `guard.metadata` | DENIED METADATA_PROBE_BLOCKED | DENIED METADATA_PROBE_BLOCKED | PASS |
 | `guard.is_null_allowed` | ALLOWED | ALLOWED | PASS |
 | `audit.chain` | valid | valid | PASS |
-| `audit.entries` | > 0 | 647 | PASS |
+| `audit.entries` | > 0 | 1708 | PASS |
 | `policy.twist_runtime` | REDACT applied, survives reload, config untouched | twist=[REDACTED] reload=[REDACTED] config_unchanged=True | PASS |
 | `query.pagination` | page 2 of 3 returns 1 row | page2=1 total=3 (unpaged total=3) | PASS |
 

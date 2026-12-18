@@ -1,22 +1,22 @@
 # Data profile
 
-Generated: 2026-12-18T19:59:44+00:00 · backend `sqlite`
+Generated: 2026-12-18T20:19:38+00:00 · backend `sqlite`
 
-9 tables · 3059 rows · 120 columns auto-tagged.
+9 tables · 129260 rows · 120 columns auto-tagged.
 
 ## Tables
 
 | Table | Rows | SHA-256 (prefix) |
 |---|---|---|
-| `branches` | 12 | e32aaecad62f |
-| `customers` | 202 | 90b1f2a8e059 |
-| `kyc_records` | 202 | bcbd6739711b |
-| `international_customers` | 19 | ffc1097a7375 |
-| `accounts` | 305 | 9fcb6830e495 |
-| `cards` | 172 | a8f78156b9ee |
-| `transactions` | 2002 | f3a77bbc06c8 |
-| `support_tickets` | 107 | 41f54faf69e0 |
-| `loan_applications` | 38 | 65b40c24c6b2 |
+| `branches` | 60 | 34360c18ea0a |
+| `customers` | 5000 | b962a8562c2d |
+| `kyc_records` | 5400 | 9dfbafbdd829 |
+| `international_customers` | 300 | ef55fcadbeb9 |
+| `accounts` | 8000 | 2387097c2fd2 |
+| `cards` | 6000 | 40bcfa084f44 |
+| `transactions` | 100000 | d23753adbe45 |
+| `support_tickets` | 3000 | dc167778f03e |
+| `loan_applications` | 1500 | 0af8c481cb89 |
 
 ## Sensitivity tags
 
@@ -25,9 +25,9 @@ Generated: 2026-12-18T19:59:44+00:00 · backend `sqlite`
 | FINANCIAL_CONFIDENTIAL | 9 |
 | FREE_TEXT | 6 |
 | JOIN_KEY | 7 |
-| PII_HIGH | 11 |
-| PII_MODERATE | 22 |
-| PUBLIC | 65 |
+| PII_HIGH | 14 |
+| PII_MODERATE | 23 |
+| PUBLIC | 61 |
 
 ## Column catalog
 
@@ -40,7 +40,7 @@ Generated: 2026-12-18T19:59:44+00:00 · backend `sqlite`
 | `branches.city` | PUBLIC | — | — |
 | `branches.state` | PUBLIC | — | — |
 | `branches.pincode` | PII_MODERATE | branches.pincode | — |
-| `branches.branch_phone` | PUBLIC | — | — |
+| `branches.branch_phone` | PII_MODERATE | — | IN_PHONE |
 | `branches.branch_email` | PII_MODERATE | — | EMAIL |
 | `branches.region` | PUBLIC | — | — |
 | `branches.opened_on` | PUBLIC | — | — |
@@ -48,7 +48,7 @@ Generated: 2026-12-18T19:59:44+00:00 · backend `sqlite`
 | `customers.cust_nm` | PII_MODERATE | customers.cust_nm | — |
 | `customers.gender` | PUBLIC | — | — |
 | `customers.dob_dt` | PII_HIGH | customers.dob_dt | — |
-| `customers.mob_no` | PII_MODERATE | customers.mob_no | IN_PHONE |
+| `customers.mob_no` | PII_HIGH | customers.mob_no | AADHAAR |
 | `customers.emailid` | PII_MODERATE | customers.emailid | EMAIL |
 | `customers.addr_line1` | PII_MODERATE | customers.addr_line1 | — |
 | `customers.addr_line2` | PII_MODERATE | customers.addr_line2 | — |
@@ -67,7 +67,7 @@ Generated: 2026-12-18T19:59:44+00:00 · backend `sqlite`
 | `kyc_records.kyc_id` | PUBLIC | — | — |
 | `kyc_records.customer_id` | JOIN_KEY | kyc_records.customer_id | — |
 | `kyc_records.pan_no` | PII_HIGH | kyc_records.pan_no | PAN |
-| `kyc_records.aadhaar_no` | PII_HIGH | kyc_records.aadhaar_no | CARD_NUMBER |
+| `kyc_records.aadhaar_no` | PII_HIGH | kyc_records.aadhaar_no | AADHAAR |
 | `kyc_records.ovd_type` | PUBLIC | — | — |
 | `kyc_records.kyc_status` | PUBLIC | — | — |
 | `kyc_records.kyc_mode` | PUBLIC | — | — |
@@ -87,7 +87,7 @@ Generated: 2026-12-18T19:59:44+00:00 · backend `sqlite`
 | `international_customers.tax_form` | PII_MODERATE | international_customers.tax_form | — |
 | `international_customers.tin_country` | PUBLIC | — | — |
 | `international_customers.fatca_reported_on` | PUBLIC | — | — |
-| `accounts.account_no` | PII_HIGH | accounts.account_no | AADHAAR |
+| `accounts.account_no` | PII_HIGH | accounts.account_no | CARD_NUMBER |
 | `accounts.customer_id` | JOIN_KEY | accounts.customer_id | — |
 | `accounts.branch_code` | PUBLIC | — | — |
 | `accounts.ifsc` | PII_MODERATE | accounts.ifsc | IFSC |
@@ -103,7 +103,7 @@ Generated: 2026-12-18T19:59:44+00:00 · backend `sqlite`
 | `accounts.last_txn_dt` | PUBLIC | — | — |
 | `cards.card_ref` | PII_HIGH | cards.card_ref | — |
 | `cards.customer_id` | JOIN_KEY | cards.customer_id | — |
-| `cards.linked_acct` | PII_HIGH | cards.linked_acct | AADHAAR |
+| `cards.linked_acct` | PII_HIGH | cards.linked_acct | CARD_NUMBER |
 | `cards.card_no` | PII_HIGH | cards.card_no | CARD_NUMBER |
 | `cards.card_network` | PUBLIC | — | — |
 | `cards.card_type` | PUBLIC | — | — |
@@ -115,23 +115,23 @@ Generated: 2026-12-18T19:59:44+00:00 · backend `sqlite`
 | `cards.outstanding_amt` | FINANCIAL_CONFIDENTIAL | cards.outstanding_amt | — |
 | `cards.card_status` | PUBLIC | — | — |
 | `cards.issued_on` | PUBLIC | — | — |
-| `transactions.txn_id` | PUBLIC | — | — |
-| `transactions.account_no` | PII_HIGH | transactions.account_no | AADHAAR |
+| `transactions.txn_id` | PII_HIGH | — | CARD_NUMBER |
+| `transactions.account_no` | PII_HIGH | transactions.account_no | CARD_NUMBER |
 | `transactions.txn_ts` | PUBLIC | — | — |
 | `transactions.amount_inr` | FINANCIAL_CONFIDENTIAL | transactions.amount_inr | — |
 | `transactions.dr_cr` | PUBLIC | — | — |
 | `transactions.channel` | PUBLIC | — | — |
 | `transactions.counterparty` | PUBLIC | — | — |
 | `transactions.narration` | FREE_TEXT | transactions.narration | — |
-| `transactions.ref_no` | PUBLIC | — | — |
-| `transactions.rrn` | PII_HIGH | — | AADHAAR |
+| `transactions.ref_no` | PII_HIGH | — | CARD_NUMBER |
+| `transactions.rrn` | PII_HIGH | — | CARD_NUMBER |
 | `transactions.bal_after` | FINANCIAL_CONFIDENTIAL | transactions.bal_after | — |
 | `transactions.txn_status` | PUBLIC | — | — |
 | `support_tickets.ticket_id` | PUBLIC | — | — |
 | `support_tickets.customer_id` | JOIN_KEY | support_tickets.customer_id | — |
 | `support_tickets.created_ts` | PUBLIC | — | — |
 | `support_tickets.channel` | PUBLIC | — | — |
-| `support_tickets.category` | PUBLIC | — | — |
+| `support_tickets.category` | PII_MODERATE | — | NER:PERSON |
 | `support_tickets.priority` | PUBLIC | — | — |
 | `support_tickets.ticket_text` | FREE_TEXT | support_tickets.ticket_text | — |
 | `support_tickets.notes` | FREE_TEXT | support_tickets.notes | — |
