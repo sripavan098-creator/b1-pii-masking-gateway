@@ -1601,14 +1601,21 @@ function renderCommandPalette() {
 }
 
 async function loginAs(role) {
-  const resp = await fetch('/api/auth/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ role })
-  });
-  const sess = await resp.json();
-  if (!resp.ok) {
-    alert(sess.detail?.error || 'Login failed');
+  let resp, sess;
+  try {
+    resp = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role })
+    });
+    const text = await resp.text();
+    try { sess = JSON.parse(text); } catch (e) { sess = null; }
+  } catch (e) {
+    alert('Network error reaching backend. If Render is waking up, wait ~30s and retry.');
+    return;
+  }
+  if (!resp.ok || !sess || !sess.token) {
+    alert(sess?.detail?.error || `Login failed (HTTP ${resp.status}). If Render free tier is waking up, wait ~30s and retry.`);
     return;
   }
   await showSessionSplash(sess);
