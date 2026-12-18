@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-18T21:22:20+00:00",
+  "generated_at": "2026-12-18T21:32:17+00:00",
   "backend": "sqlite",
   "checks": [
     {
@@ -143,7 +143,13 @@
     {
       "name": "audit.entries",
       "expected": "> 0",
-      "actual": "2457",
+      "actual": "2639",
+      "passed": true
+    },
+    {
+      "name": "audit.truncation",
+      "expected": "intact=True truncated=False",
+      "actual": "intact=True truncated=False",
       "passed": true
     },
     {
@@ -159,7 +165,7 @@
       "passed": true
     }
   ],
-  "passed": 26,
+  "passed": 27,
   "failed": 0,
   "ok": true
 }

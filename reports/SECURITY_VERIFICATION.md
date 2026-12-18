@@ -1,8 +1,8 @@
 # Security verification
 
-Generated: 2026-12-18T21:22:20+00:00 · backend `sqlite`
+Generated: 2026-12-18T21:32:17+00:00 · backend `sqlite`
 
-**26 of 26 checks passed.** Every row below is produced by
+**27 of 27 checks passed.** Every row below is produced by
 executing the real gateway, not by asserting on mocks.
 
 | Check | Expected | Observed | Result |
@@ -30,7 +30,8 @@ executing the real gateway, not by asserting on mocks.
 | `guard.metadata` | DENIED METADATA_PROBE_BLOCKED | DENIED METADATA_PROBE_BLOCKED | PASS |
 | `guard.is_null_allowed` | ALLOWED | ALLOWED | PASS |
 | `audit.chain` | valid | valid | PASS |
-| `audit.entries` | > 0 | 2457 | PASS |
+| `audit.entries` | > 0 | 2639 | PASS |
+| `audit.truncation` | intact=True truncated=False | intact=True truncated=False | PASS |
 | `policy.twist_runtime` | REDACT applied, survives reload, config untouched | twist=[REDACTED] reload=[REDACTED] config_unchanged=True | PASS |
 | `query.pagination` | page 2 of 3 returns 1 row | page2=1 total=3 (unpaged total=3) | PASS |
 
