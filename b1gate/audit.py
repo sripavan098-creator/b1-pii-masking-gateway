@@ -18,8 +18,17 @@ class HashChainedAuditLog:
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
         self.pg_dsn = pg_dsn
         self._lock = threading.Lock()
+        self._pg_conn: Any = None
         self._pg_ready = self._init_pg() if pg_dsn else False
         self._prev_hash = self._load_last_hash()
+
+    def _get_pg_conn(self) -> Any:
+        import psycopg2
+
+        if self._pg_conn is not None and not getattr(self._pg_conn, "closed", 1):
+            return self._pg_conn
+        self._pg_conn = psycopg2.connect(self.pg_dsn, connect_timeout=5)
+        return self._pg_conn
 
     def _init_pg(self) -> bool:
         try:
@@ -80,6 +89,65 @@ class HashChainedAuditLog:
         canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(f"{prev_hash}|{canonical}".encode("utf-8")).hexdigest()
 
+    def log_events_batch(self, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Persist multiple audit events in a single locked PG transaction and single JSONL write."""
+        if not events:
+            return []
+        ts = datetime.now(timezone.utc).isoformat()
+        payloads = [
+            {
+                "timestamp": e.get("timestamp", ts),
+                "actor": e["actor"],
+                "role": e["role"],
+                "backend": e["backend"],
+                "column": e["column"],
+                "lineage_tags": sorted(e.get("lineage_tags", [])),
+                "sensitivity_tag": e["sensitivity_tag"],
+                "action": e["action"],
+                "reason_code": e["reason_code"],
+                "query_digest": e["query_digest"],
+            }
+            for e in events
+        ]
+        with self._lock:
+            if self._pg_ready:
+                try:
+                    conn = self._get_pg_conn()
+                    with conn:
+                        with conn.cursor() as cur:
+                            cur.execute("LOCK TABLE b1gate_audit_events IN EXCLUSIVE MODE;")
+                            cur.execute("SELECT entry_hash FROM b1gate_audit_events ORDER BY id DESC LIMIT 1;")
+                            row = cur.fetchone()
+                            prev_h = str(row[0]) if row and row[0] else "GENESIS_0000000000000000"
+                            records: list[dict[str, Any]] = []
+                            pg_rows: list[tuple[str, str, str]] = []
+                            for payload in payloads:
+                                entry_hash = self._compute_hash(payload, prev_h)
+                                records.append({**payload, "prev_hash": prev_h, "entry_hash": entry_hash})
+                                pg_rows.append((json.dumps(payload, ensure_ascii=False), prev_h, entry_hash))
+                                prev_h = entry_hash
+                            cur.executemany(
+                                "INSERT INTO b1gate_audit_events (payload, prev_hash, entry_hash) VALUES (%s::jsonb, %s, %s);",
+                                pg_rows,
+                            )
+                    with self.log_path.open("a", encoding="utf-8") as f:
+                        f.write("\n".join(json.dumps(r, ensure_ascii=False) for r in records) + "\n")
+                    self._prev_hash = prev_h
+                    return records
+                except Exception:
+                    self._pg_conn = None
+
+            records = []
+            prev_h = self._prev_hash
+            for payload in payloads:
+                entry_hash = self._compute_hash(payload, prev_h)
+                records.append({**payload, "prev_hash": prev_h, "entry_hash": entry_hash})
+                prev_h = entry_hash
+            with self.log_path.open("a", encoding="utf-8") as f:
+                f.write("\n".join(json.dumps(r, ensure_ascii=False) for r in records) + "\n")
+            self._prev_hash = prev_h
+            return records
+
     def log_event(
         self,
         *,
@@ -93,52 +161,21 @@ class HashChainedAuditLog:
         reason_code: str,
         query_digest: str,
     ) -> dict[str, Any]:
-        payload = {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-            "actor": actor,
-            "role": role,
-            "backend": backend,
-            "column": column,
-            "lineage_tags": sorted(lineage_tags),
-            "sensitivity_tag": sensitivity_tag,
-            "action": action,
-            "reason_code": reason_code,
-            "query_digest": query_digest,
-        }
-        with self._lock:
-            if self._pg_ready:
-                try:
-                    import psycopg2
-
-                    conn = psycopg2.connect(self.pg_dsn, connect_timeout=5)
-                    try:
-                        with conn:
-                            with conn.cursor() as cur:
-                                cur.execute("LOCK TABLE b1gate_audit_events IN EXCLUSIVE MODE;")
-                                cur.execute("SELECT entry_hash FROM b1gate_audit_events ORDER BY id DESC LIMIT 1;")
-                                row = cur.fetchone()
-                                prev_h = str(row[0]) if row and row[0] else "GENESIS_0000000000000000"
-                                entry_hash = self._compute_hash(payload, prev_h)
-                                cur.execute(
-                                    "INSERT INTO b1gate_audit_events (payload, prev_hash, entry_hash) VALUES (%s::jsonb, %s, %s);",
-                                    (json.dumps(payload, ensure_ascii=False), prev_h, entry_hash),
-                                )
-                        record = {**payload, "prev_hash": prev_h, "entry_hash": entry_hash}
-                        with self.log_path.open("a", encoding="utf-8") as f:
-                            f.write(json.dumps(record, ensure_ascii=False) + "\n")
-                        self._prev_hash = entry_hash
-                        return record
-                    finally:
-                        conn.close()
-                except Exception:
-                    pass
-
-            entry_hash = self._compute_hash(payload, self._prev_hash)
-            record = {**payload, "prev_hash": self._prev_hash, "entry_hash": entry_hash}
-            with self.log_path.open("a", encoding="utf-8") as f:
-                f.write(json.dumps(record, ensure_ascii=False) + "\n")
-            self._prev_hash = entry_hash
-            return record
+        return self.log_events_batch(
+            [
+                {
+                    "actor": actor,
+                    "role": role,
+                    "backend": backend,
+                    "column": column,
+                    "lineage_tags": lineage_tags,
+                    "sensitivity_tag": sensitivity_tag,
+                    "action": action,
+                    "reason_code": reason_code,
+                    "query_digest": query_digest,
+                }
+            ]
+        )[0]
 
     def read_recent(self, limit: int = 30) -> list[dict[str, Any]]:
         if self._pg_ready:
