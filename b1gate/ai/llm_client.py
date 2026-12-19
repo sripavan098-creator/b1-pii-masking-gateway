@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import ssl
 import urllib.request
 from abc import ABC, abstractmethod
 from typing import Any
@@ -88,6 +89,8 @@ class HostedHTTPClient(LLMClient):
         self.endpoint = endpoint or os.environ.get(
             "B1_AI_ENDPOINT", "https://api.openai.com/v1/chat/completions"
         )
+        if not self.endpoint.startswith("https://"):
+            raise ValueError("B1_AI_ENDPOINT must be an https:// URL")
         self._fallback = DeterministicStubLLM()
 
     def _call(self, system: str, user: str) -> str:
@@ -110,7 +113,10 @@ class HostedHTTPClient(LLMClient):
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        # A private CA (corporate TLS inspection, self-hosted gateway) is opt-in so the
+        # default trust store is never widened implicitly.
+        context = ssl.create_default_context(cafile=os.environ.get("B1_AI_CA_BUNDLE") or None)
+        with urllib.request.urlopen(req, timeout=15, context=context) as resp:  # nosec B310 - https enforced above
             data: dict[str, Any] = json.loads(resp.read().decode("utf-8"))
         return str(data["choices"][0]["message"]["content"]).strip()
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """b1gate CLI — the whole product works from a terminal, no browser required.
 
-    python cli.py selftest                 # 26 checks: masking, guard, audit, integrity
+    python cli.py selftest                 # 27 checks: masking, guard, audit, integrity, truncation
     python cli.py demo                     # same query, four roles, side by side
     python cli.py scan                     # auto-tag all 9 tables
     python cli.py query --sql "SELECT ..." --role Support
@@ -43,7 +43,7 @@ ROLES = ("Admin", "Support", "Analyst", "Auditor")
 
 DEMO_SQL = (
     'SELECT "CARD_REF", "CARD_NO", "CUSTOMER_ID", "CREDIT_LIMIT" FROM cards '
-    'ORDER BY "CARD_REF" LIMIT 3;'
+    'WHERE "CREDIT_LIMIT" IS NOT NULL ORDER BY "CARD_REF" LIMIT 3;'
 )
 
 
@@ -111,7 +111,8 @@ def main() -> None:
     parser.add_argument("--config-dir", type=Path, default=None, help="policy/config directory (default: config/)")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    sub.add_parser("selftest", help="run every end-to-end check (masking, guard, audit, integrity)")
+    selftest = sub.add_parser("selftest", help="run every end-to-end check (masking, guard, audit, integrity)")
+    selftest.add_argument("--backend", default="sqlite", help="sqlite (default), postgres or mysql")
 
     demo = sub.add_parser("demo", help="show one query masked for all four roles")
     demo.add_argument("--sql", default=DEMO_SQL)
@@ -156,7 +157,7 @@ def main() -> None:
     gateway = build_gateway(db_path=args.db, config_dir=args.config_dir)
 
     if args.cmd == "selftest":
-        report_data = run_selftest(gateway)
+        report_data = run_selftest(gateway, backend_name=args.backend)
         print(format_report(report_data))
         raise SystemExit(0 if report_data["ok"] else 1)
 

@@ -31,6 +31,7 @@ class ScopedTokenVault:
         self._token_to_entry: dict[str, tuple[tuple[str, str], _TokenEntry]] = {}
         self.total_issued = 0
         self.total_purged = 0
+        self._next_purge_at = 0.0
 
     def set_ttl(self, ttl_seconds: int) -> None:
         with self._lock:
@@ -61,12 +62,20 @@ class ScopedTokenVault:
             return self._purge_expired_locked(time.monotonic())
 
     def _purge_expired_locked(self, now: float) -> int:
+        # The scan is O(vault); skip it until the earliest expiry is actually due so a
+        # 500-row page does not rescan the vault once per masked cell.
+        if now < self._next_purge_at:
+            return 0
         expired = [tok for tok, (_, entry) in self._token_to_entry.items() if entry.expires_at <= now]
         for tok in expired:
             key, _ = self._token_to_entry.pop(tok)
             if self._scoped_to_token.get(key) == tok:
                 self._scoped_to_token.pop(key, None)
         self.total_purged += len(expired)
+        self._next_purge_at = min(
+            (entry.expires_at for _, entry in self._token_to_entry.values()),
+            default=now + self.ttl_seconds,
+        )
         return len(expired)
 
     def stats(self) -> dict[str, int]:

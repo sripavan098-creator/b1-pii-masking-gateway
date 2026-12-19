@@ -61,13 +61,6 @@ def run_selftest(gateway: B1Gateway, backend_name: str = "sqlite") -> dict[str, 
 
         return run
 
-    def contains(caller: Any, sql: str, column: str, needle: str) -> Callable[[], tuple[str, bool]]:
-        def run() -> tuple[str, bool]:
-            actual = cell(caller, sql, column)
-            return (f"contains {needle}" if needle in actual else actual), needle in actual
-
-        return run
-
     def denied(sql: str, reason_prefix: str) -> Callable[[], tuple[str, bool]]:
         def run() -> tuple[str, bool]:
             try:
@@ -105,8 +98,10 @@ def run_selftest(gateway: B1Gateway, backend_name: str = "sqlite") -> dict[str, 
         )
 
     # --- role-based masking ---------------------------------------------------------------
+    quote = gateway.backends[backend_name].quote_identifier
     pan_sql = "SELECT pan_no FROM kyc_records WHERE pan_no IS NOT NULL LIMIT 1;"
-    card_sql = 'SELECT "CARD_NO" FROM cards LIMIT 1;'
+    # cards uses mixed-case names, and MySQL rejects ANSI double quotes, so quote per dialect.
+    card_sql = f"SELECT {quote('CARD_NO')} FROM cards LIMIT 1;"  # nosec B608
     record("mask.support.pan", "[REDACTED]", equals(support, pan_sql, "pan_no", "[REDACTED]"))
     record("mask.analyst.pan", "TOK_…", lambda: ((v := cell(analyst, pan_sql, "pan_no"))[:4], v.startswith("TOK_")))
     record("mask.admin.pan", "raw PAN", lambda: ((v := cell(admin, pan_sql, "pan_no")), bool(PAN_RE.match(v))))
@@ -121,7 +116,7 @@ def run_selftest(gateway: B1Gateway, backend_name: str = "sqlite") -> dict[str, 
     def alias_consistency() -> tuple[str, bool]:
         row = gateway.execute_query(
             caller=support,
-            sql='SELECT "CARD_REF", "CARD_REF" AS v FROM cards LIMIT 1;',
+            sql=f"SELECT {quote('CARD_REF')}, {quote('CARD_REF')} AS v FROM cards LIMIT 1;",  # nosec B608
             backend_name=backend_name,
         ).rows[0]
         return f"{row['CARD_REF']} / {row['v']}", row["CARD_REF"] == row["v"]
@@ -144,7 +139,8 @@ def run_selftest(gateway: B1Gateway, backend_name: str = "sqlite") -> dict[str, 
         ticket_id = ticket_with(pattern)
         if ticket_id is None:
             return "no ticket in the first 1000 rows contains this pattern", False
-        out = cell(support, f"SELECT ticket_text FROM support_tickets WHERE ticket_id = '{ticket_id}';", "ticket_text")
+        ticket_literal = str(ticket_id).replace("'", "''")
+        out = cell(support, f"SELECT ticket_text FROM support_tickets WHERE ticket_id = '{ticket_literal}';", "ticket_text")  # nosec B608
         leaked = bool(pattern.search(out))
         return f"{marker}={'present' if marker in out else 'missing'} raw_leaked={leaked}", marker in out and not leaked
 
@@ -154,11 +150,18 @@ def run_selftest(gateway: B1Gateway, backend_name: str = "sqlite") -> dict[str, 
         "[CARD_NUMBER_REDACTED], raw gone",
         lambda: scrubbed(CARD_IN_TEXT_RE, "[CARD_NUMBER_REDACTED]"),
     )
-    record(
-        "free_text.json_person",
-        "[PERSON_REDACTED]",
-        contains(support, "SELECT kyc_meta FROM kyc_records LIMIT 1;", "kyc_meta", "[PERSON_REDACTED]"),
-    )
+    def json_person() -> tuple[str, bool]:
+        """Only ~4% of kyc_meta rows carry a person key, and no ORDER BY can target them
+        (a predicate on a masked column is denied), so scan a page and require both:
+        at least one redaction, and no unredacted father_name left anywhere."""
+        rows = gateway.execute_query(
+            caller=support, sql="SELECT kyc_meta FROM kyc_records LIMIT 500;", backend_name=backend_name
+        ).rows
+        redacted = sum(1 for r in rows if "[PERSON_REDACTED]" in str(r["kyc_meta"]))
+        leaked = sum(1 for r in rows if re.search(r'"father_name"\s*:\s*"(?!\[PERSON_REDACTED\])', str(r["kyc_meta"])))
+        return f"redacted={redacted} raw_leaked={leaked}", redacted > 0 and leaked == 0
+
+    record("free_text.json_person", "[PERSON_REDACTED], no raw name", json_person)
 
     # --- zero-trust query guard ------------------------------------------------------------
     probes = {
@@ -200,6 +203,34 @@ def run_selftest(gateway: B1Gateway, backend_name: str = "sqlite") -> dict[str, 
     ok, count = gateway.audit.verify_chain()
     record("audit.chain", "valid", lambda: ("valid" if ok else "broken", ok))
     record("audit.entries", "> 0", lambda: (str(count), count > 0))
+
+    def truncation_probe() -> tuple[str, bool]:
+        """Delete the newest entry from a copy of the log: the seal must notice."""
+        import shutil
+        import tempfile
+
+        from .audit import HashChainedAuditLog
+
+        source = gateway.audit.log_path
+        if not source.exists() or count < 2:
+            return "skipped", False
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / source.name
+            shutil.copy2(source, copy)
+            seal = source.with_name(source.name + ".seal")
+            if seal.exists():
+                shutil.copy2(seal, copy.with_name(copy.name + ".seal"))
+            key = source.parent / ".audit_seal_key"
+            if key.exists():
+                shutil.copy2(key, Path(tmp) / key.name)
+            intact_ok, _ = HashChainedAuditLog(copy).verify_chain()
+            lines = copy.read_text(encoding="utf-8").splitlines(True)
+            copy.write_text("".join(lines[:-1]), encoding="utf-8")
+            cut_ok, _ = HashChainedAuditLog(copy).verify_chain()
+        detected = intact_ok and not cut_ok
+        return f"intact={intact_ok} truncated={cut_ok}", detected
+
+    record("audit.truncation", "intact=True truncated=False", truncation_probe)
 
     # --- live policy twist (in memory, never rewrites the packaged config) -------------------
     policy_file = Path(gateway.config_dir) / "masking_policy.json"

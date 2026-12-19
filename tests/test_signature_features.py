@@ -38,8 +38,10 @@ def test_journey_endpoint_passes_and_blocks() -> None:
 
 
 def test_lineage_endpoint_returns_inherited_tags() -> None:
+    toks = _tokens()
     resp = client.post(
         "/api/lineage",
+        headers={"Authorization": f"Bearer {toks['Analyst']}"},
         json={"sql": "SELECT aadhaar_no AS x, substr(pan_no, 1, 8) AS p FROM kyc_records LIMIT 2;", "backend": "sqlite"},
     )
     assert resp.status_code == 200
@@ -65,7 +67,9 @@ def test_threat_simulation_arena_scenarios() -> None:
 
 def test_integrity_tamper_demo_is_non_destructive() -> None:
     toks = _tokens()
-    before = client.get("/api/integrity?backend=sqlite").json()["snapshot"]
+    before = client.get(
+        "/api/integrity?backend=sqlite", headers={"Authorization": f"Bearer {toks['Admin']}"}
+    ).json()["snapshot"]
     tamper = client.post(
         "/api/integrity/tamper-demo?backend=sqlite&table=customers",
         headers={"Authorization": f"Bearer {toks['Admin']}"},
@@ -74,7 +78,9 @@ def test_integrity_tamper_demo_is_non_destructive() -> None:
     t_body = tamper.json()
     assert t_body["status"] == "INTEGRITY VIOLATION DETECTED"
     assert t_body["non_destructive"] is True
-    after = client.get("/api/integrity?backend=sqlite").json()["snapshot"]
+    after = client.get(
+        "/api/integrity?backend=sqlite", headers={"Authorization": f"Bearer {toks['Admin']}"}
+    ).json()["snapshot"]
     assert before == after
 
 

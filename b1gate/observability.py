@@ -18,6 +18,8 @@ class WebhookNotifier:
 
     def notify(self, event_type: str, payload: dict[str, Any]) -> bool:
         url = os.environ.get(self.env_var, "").strip()
+        if url and not url.startswith("https://"):
+            url = ""
         if not url:
             return False
 
@@ -26,7 +28,7 @@ class WebhookNotifier:
         def _send() -> None:
             try:
                 req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
-                with urllib.request.urlopen(req, timeout=3):
+                with urllib.request.urlopen(req, timeout=3):  # nosec B310 - https enforced above
                     pass
             except Exception:
                 pass

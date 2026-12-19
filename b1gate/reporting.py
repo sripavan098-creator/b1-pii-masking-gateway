@@ -49,7 +49,7 @@ def _table(headers: list[str], rows: list[list[str]]) -> str:
 def read_junit(junit_path: Path) -> dict[str, Any]:
     if not junit_path.exists():
         return {"available": False}
-    root = ElementTree.parse(junit_path).getroot()
+    root = ElementTree.parse(junit_path).getroot()  # nosec B314 - our own pytest output
     suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
     totals = Counter()
     cases: list[dict[str, Any]] = []
@@ -74,6 +74,16 @@ def read_junit(junit_path: Path) -> dict[str, Any]:
     totals["total"] = len(cases)
     totals["time"] = round(sum(c["time"] for c in cases), 3)
     return {"available": True, "totals": dict(totals), "cases": cases}
+
+
+def _read_coverage(path: Path) -> dict[str, Any] | None:
+    if not path.exists():
+        return None
+    try:
+        totals = json.loads(path.read_text(encoding="utf-8"))["totals"]
+    except (json.JSONDecodeError, KeyError):
+        return None
+    return totals
 
 
 def write_test_report(path: Path, junit_path: Path) -> dict[str, Any]:
@@ -132,6 +142,28 @@ def write_test_report(path: Path, junit_path: Path) -> dict[str, Any]:
             ],
         )
     )
+    coverage = _read_coverage(path.parent / "coverage.json")
+    if coverage:
+        lines += [
+            "",
+            "## Line coverage",
+            "",
+            _table(
+                ["Scope", "Lines", "Covered", "Percent"],
+                [
+                    [
+                        "`b1gate`",
+                        coverage["num_statements"],
+                        coverage["covered_lines"],
+                        f"{coverage['percent_covered']:.1f}%",
+                    ]
+                ],
+            ),
+            "",
+            "`tests/test_postgres_bootstrap.py` skips without `B1_PG_DSN`, so a local run is a",
+            "little lower than the CI run, which starts a real `postgres:16` service.",
+        ]
+
     skipped = [c for c in junit["cases"] if c["outcome"] == "skipped"]
     if skipped:
         lines += ["", "## Skipped tests and why", ""]

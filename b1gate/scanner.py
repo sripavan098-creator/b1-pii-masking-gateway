@@ -192,7 +192,10 @@ class PolicyScanner:
         schema_map = backend.get_schema_map()
         catalog: list[dict[str, Any]] = []
         for table, cols in schema_map.items():
-            _, rows = backend.execute_select(f'SELECT * FROM "{table}" LIMIT {int(sample_limit)};')
+            quoted = backend.quote_identifier(table)
+            # Ordered sampling: an unordered LIMIT returns engine-specific rows, which would
+            # make the sensitivity tag (and therefore the masking) depend on the backend.
+            _, rows = backend.execute_select(f"SELECT * FROM {quoted} ORDER BY 1 LIMIT {int(sample_limit)};")  # nosec B608
             for col in cols:
                 # Match case-insensitively against returned row keys
                 samples = []

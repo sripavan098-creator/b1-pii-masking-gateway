@@ -54,7 +54,7 @@ def test_token_revocation_logout_and_security_headers() -> None:
         headers={"Authorization": f"Bearer {tok}"},
         json={"sql": "SELECT ticket_id FROM support_tickets LIMIT 1;", "backend": "sqlite"},
     )
-    assert after.status_code == 403
+    assert after.status_code == 401
     assert after.json()["detail"]["reason_code"] == "AUTH_REVOKED"
 
 

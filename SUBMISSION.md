@@ -7,7 +7,7 @@ This file is for the evaluator. It is not the project README (that is `README.md
 ```bash
 python -m pip install -r requirements.txt
 
-python cli.py selftest      # 26 end-to-end checks, exit code 0 only if all pass
+python cli.py selftest      # 27 end-to-end checks, exit code 0 only if all pass
 python -m pytest -q         # 64 passed, 2 skipped
 ```
 
@@ -54,7 +54,7 @@ No database server, API key or network access is required.
 from live code paths:
 
 - `TEST_REPORT.md` — totals per module, environment, skipped tests and why
-- `SECURITY_VERIFICATION.md` — 26 checks with expected vs observed values
+- `SECURITY_VERIFICATION.md` — 27 checks with expected vs observed values
 - `DATA_PROFILE.md` — per-table row counts, SHA-256 prefixes, 120-column tag catalog
 - `selftest.json`, `pytest-junit.xml` — machine-readable results
 
@@ -78,12 +78,18 @@ SHA-256 snapshots prove the raw data never changed.
   agent (OpenHands) under human review. All code was reviewed, tested and committed by
   the team. No application code was copied from another team or a previous hackathon.
 - Third-party libraries (permissive licences): FastAPI, Starlette, Uvicorn, sqlglot,
-  psycopg2-binary, PyMySQL, pytest, httpx. Versions are pinned in `requirements.lock`.
+  psycopg2-binary, PyMySQL, pytest, httpx. Versions are pinned in `requirements.txt`.
+
+A criterion-by-criterion walkthrough with the exact commands is in
+[`docs/EVALUATION.md`](docs/EVALUATION.md).
 
 ## Limitations and known issues
 
-1. The hosted demo runs on SQLite. PostgreSQL and MySQL backends are implemented and
-   dialect-tested, but a live cross-server run needs `B1_PG_DSN` / `B1_MYSQL_DSN`. With
+1. The hosted demo runs on SQLite. PostgreSQL and MySQL run in CI (`postgres:16` and
+   `mysql:8.0` services, `tests/test_postgres_bootstrap.py` +
+   `tests/test_mysql_parity.py`), and `ensure_postgres_db` / `ensure_mysql_db` load the
+   official 129,260-row dump into either. Locally a live cross-server run needs
+   `B1_PG_DSN` / `B1_MYSQL_DSN`. With
    no DSN, `/api/health` still lists `postgres` and `mysql` because the gateway exposes
    dialect adapters that translate those dialects onto the SQLite file; this demonstrates
    dialect parity, not a second server.
