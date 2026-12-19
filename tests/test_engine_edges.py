@@ -8,6 +8,7 @@ each one decides whether a reviewer trusts the number the tool reports.
 from __future__ import annotations
 
 import json
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -343,3 +344,77 @@ def test_a_write_hidden_inside_a_select_is_blocked() -> None:
     )
     assert decision.allowed is False
     assert decision.reason == "FORBIDDEN_AST_NODE:Delete"
+
+
+# --- fallbacks that keep the app usable ------------------------------------------
+
+
+def test_postgres_and_mysql_fall_back_to_the_sqlite_adapter(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from b1gate import app
+    from b1gate.backends.dialect_adapter import SQLiteDialectAdapter
+
+    monkeypatch.setattr(app, "DB_PATH", tmp_path / "fallback.sqlite")
+    monkeypatch.setenv("B1_LOAD_SAMPLE", "0")
+    monkeypatch.setenv("B1_PG_DSN", "postgresql://nobody@127.0.0.1:1/none")
+    monkeypatch.setenv("B1_MYSQL_DSN", "mysql://nobody@127.0.0.1:1/none")
+    backends = app._build_backends()
+    assert isinstance(backends["postgres"], SQLiteDialectAdapter)
+    assert isinstance(backends["mysql"], SQLiteDialectAdapter)
+    columns, rows = backends["postgres"].execute_select("SELECT 1 AS ok;")
+    assert rows and columns
+
+
+def test_the_stub_llm_drafts_sql_for_each_question_family() -> None:
+    from b1gate.ai.llm_client import DeterministicStubLLM
+
+    stub = DeterministicStubLLM()
+    questions = {
+        "show nri customers with ssn": "international_customers",
+        "top loans by income": "loan_applications",
+        "account balances": "accounts",
+        "kyc status": "kyc_records",
+        "anything else": "customers",
+    }
+    for question, table in questions.items():
+        assert table in stub.draft_sql(question, "schema")
+
+
+def test_identifier_rewriting_ignores_sql_it_cannot_parse() -> None:
+    from b1gate.sql_identifiers import canonicalize_identifiers
+
+    assert canonicalize_identifiers("   ") == "   "
+    assert canonicalize_identifiers("not sql at all") == "not sql at all"
+    assert canonicalize_identifiers("SELECT customer_id FROM cards") == 'SELECT "CUSTOMER_ID" FROM cards'
+
+
+def test_identifier_rewriting_leaves_an_already_canonical_column_alone() -> None:
+    from b1gate.sql_identifiers import canonicalize_identifiers
+
+    sql = 'SELECT "CUSTOMER_ID" FROM cards'
+    assert canonicalize_identifiers(sql) == sql
+
+
+def test_csv_loading_skips_missing_tables_and_rejects_bad_headers(tmp_path: Path) -> None:
+    from b1gate.schema import create_schema, load_csv_dir
+
+    conn = sqlite3.connect(":memory:")
+    try:
+        create_schema(conn)
+        assert load_csv_dir(conn, tmp_path) == {}
+        (tmp_path / "branches.csv").write_text("branch_code\n", encoding="utf-8")
+        with pytest.raises(ValueError):
+            load_csv_dir(conn, tmp_path)
+        assert conn.execute("SELECT COUNT(*) FROM branches;").fetchone()[0] == 0
+    finally:
+        conn.close()
+
+
+def test_inserting_no_rows_is_a_no_op() -> None:
+    from b1gate.schema import create_schema, insert_rows
+
+    conn = sqlite3.connect(":memory:")
+    try:
+        create_schema(conn)
+        assert insert_rows(conn, "branches", []) == 0
+    finally:
+        conn.close()
