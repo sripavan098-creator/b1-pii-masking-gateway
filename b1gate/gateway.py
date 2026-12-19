@@ -183,7 +183,7 @@ class B1Gateway:
         if backend_name not in self.backends:
             raise ValueError(f"Unknown backend '{backend_name}'.")
         backend = self.backends[backend_name]
-        schema_map = backend.get_schema_map()
+        schema_map = self._get_schema_map(backend)
         blocked_probes = self.scanner.blocked_probe_sources(
             caller.role, schema_map, self._tags_for_backend(backend_name, backend)
         )
@@ -280,21 +280,22 @@ class B1Gateway:
 
         paged_rows, sweep_hits = self.masker.outbound_leak_sweep(masked_rows, caller.role, col_actions)
 
-        audit_records = []
-        for col in columns:
-            meta = col_meta[col]
-            rec = self.audit.log_event(
-                actor=caller.actor,
-                role=caller.role,
-                backend=backend_name,
-                column=col,
-                lineage_tags=meta["lineage"],
-                sensitivity_tag=meta["sensitivity_tag"],
-                action=meta["policy_action"],
-                reason_code=meta["reason_code"],
-                query_digest=decision.query_digest,
-            )
-            audit_records.append(rec)
+        audit_records = self.audit.log_events_batch(
+            [
+                {
+                    "actor": caller.actor,
+                    "role": caller.role,
+                    "backend": backend_name,
+                    "column": col,
+                    "lineage_tags": col_meta[col]["lineage"],
+                    "sensitivity_tag": col_meta[col]["sensitivity_tag"],
+                    "action": col_meta[col]["policy_action"],
+                    "reason_code": col_meta[col]["reason_code"],
+                    "query_digest": decision.query_digest,
+                }
+                for col in columns
+            ]
+        )
 
         duration_ms = round((time.monotonic() - t_start) * 1000, 2)
 
@@ -357,7 +358,16 @@ class B1Gateway:
             "results": results,
         }
 
-    def _cached_snapshot(self, backend: DatabaseBackend, ttl_seconds: float = 60.0) -> dict[str, dict[str, Any]]:
+    def _get_schema_map(self, backend: DatabaseBackend) -> dict[str, list[str]]:
+        cache = getattr(self, "_schema_cache", None)
+        if cache is None:
+            cache = {}
+            self._schema_cache = cache
+        if backend.name not in cache:
+            cache[backend.name] = backend.get_schema_map()
+        return cache[backend.name]
+
+    def _cached_snapshot(self, backend: DatabaseBackend, ttl_seconds: float = 300.0) -> dict[str, dict[str, Any]]:
         now = time.monotonic()
         cache = getattr(self, "_snap_cache", None)
         if cache is None:
