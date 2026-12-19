@@ -157,11 +157,11 @@ session really is read-only.
 - The seal key sits beside the log when no env key is set, so an attacker with write
   access to *both* files can still forge history. Production puts that key in a KMS and
   ships the checkpoint to append-only storage; that is the honest boundary of the claim.
-- Line coverage of `b1gate` is **98.9% (2971/3003)** in CI, where the PostgreSQL and MySQL
-  servers are real, and 90.7% in a sqlite-only checkout — the difference is the
+- Line coverage of `b1gate` is **99.0% (3027/3058)** in CI, where the PostgreSQL and MySQL
+  servers are real, and 90.8% in a sqlite-only checkout — the difference is the
   server-specific code paths (`bootstrap.py`, the PG branch of `audit.py`, the parity
   backends) that only run when a server answers. The HTTP surface is covered end to end:
   `app.py` 99% through `TestClient`, `auth.py` 99%, `crypto.py`, `policy_history.py` and
-  `sqlite_backend.py` 100%. The 32 lines still uncovered are PostgreSQL connection-loss
+  `sqlite_backend.py` 100%. The 31 lines still uncovered are PostgreSQL connection-loss
   handlers, `__main__` guards, and defensive `return` branches that the guard rejects
   before they execute.

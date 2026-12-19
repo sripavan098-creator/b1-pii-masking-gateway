@@ -162,11 +162,11 @@ B1_PG_DSN="dbname=saffron_bank" .venv/bin/uvicorn b1gate.app:app --port 8000
 B1_PG_DSN="dbname=saffron_bank" .venv/bin/pytest -q
 ```
 
-**422 automated tests**, all offline (no network, no API key). 399 pass on a sqlite-only
+**423 automated tests**, all offline (no network, no API key). 400 pass on a sqlite-only
 checkout; the other 23 need `B1_PG_DSN` / `B1_MYSQL_DSN` and run in CI, which brings
-`b1gate` to **98.9% line coverage** (90.7% without a database server). The 32 lines that
-remain uncovered are PostgreSQL connection-loss handlers, `__main__` guards and defensive
-`return` branches that only a corrupted install can reach.
+`b1gate` to **99.0% line coverage (3027/3058)** — 90.8% without a database server. The 31
+lines that remain uncovered are PostgreSQL connection-loss handlers, `__main__` guards and
+defensive `return` branches that only a corrupted install can reach.
 
 - `tests/test_api_endpoints.py`: every HTTP route through `TestClient` — auth (passcode, MFA, lockout, demo switch), `/api/audit` + `/api/vault/stats` gating, scan, query/journey/compare/export, threat arena, policy twist + history, tamper drill.
 - `tests/test_offline_paths.py`: masking actions and partial-mask shapes, token vault TTL/purge, integrity baseline drift, the hosted LLM client against a real TLS server (and its stub fallback), self-test reporting on a broken chain.
