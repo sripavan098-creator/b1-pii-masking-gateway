@@ -327,3 +327,19 @@ def test_selftest_cli_exits_zero_on_a_clean_gateway(
         selftest.main()
     assert exc.value.code == 0
     assert "passed" in capsys.readouterr().out
+
+
+def test_an_unknown_column_inside_a_cte_borrows_the_cte_scope() -> None:
+    decision = _lineage("WITH c AS (SELECT pan_no FROM kyc_records) SELECT mystery_col FROM c;")
+    assert decision.allowed is True
+    assert "mystery_col" in decision.projected_sources
+
+
+def test_a_write_hidden_inside_a_select_is_blocked() -> None:
+    # A data-modifying CTE is still a Select to the parser, so the node scan must catch it.
+    decision = _lineage(
+        "SELECT CARD_NO FROM cards WHERE EXISTS "
+        "(WITH d AS (DELETE FROM cards RETURNING CARD_NO) SELECT 1);"
+    )
+    assert decision.allowed is False
+    assert decision.reason == "FORBIDDEN_AST_NODE:Delete"

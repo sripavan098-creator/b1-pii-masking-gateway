@@ -62,6 +62,17 @@ def test_unwritable_key_directory_leaves_the_log_working(tmp_path: Path, monkeyp
     finally:
         blocked.chmod(0o700)
     assert log._seal_key == b""
+    log.log_event(
+        actor="admin_anita",
+        role="Admin",
+        backend="sqlite",
+        column="card_no",
+        lineage_tags=["cards.card_no"],
+        sensitivity_tag="PII_HIGH",
+        action="MASK",
+        reason_code="POLICY",
+        query_digest="d",
+    )
     assert log.seal_status()["protected"] is False
 
 
@@ -83,6 +94,32 @@ def test_corrupt_seal_file_is_reported_as_unprotected(tmp_path: Path) -> None:
     assert log.seal_status() == {"protected": False, "entries": 0, "matches": False}
     ok, _count = log.verify_chain()
     assert ok is False
+
+
+def test_an_unwritable_checkpoint_fails_closed_but_keeps_the_entries(tmp_path: Path) -> None:
+    log = HashChainedAuditLog(tmp_path / "audit.jsonl")
+    log.checkpoint_path.mkdir()
+    log.log_event(
+        actor="admin_anita",
+        role="Admin",
+        backend="sqlite",
+        column="card_no",
+        lineage_tags=["cards.card_no"],
+        sensitivity_tag="PII_HIGH",
+        action="MASK",
+        reason_code="POLICY",
+        query_digest="d",
+    )
+    # The entry is written; the seal cannot be read back, so verification fails closed.
+    assert log.read_recent()
+    assert log.verify_chain()[0] is False
+
+
+def test_an_empty_log_file_starts_from_genesis(tmp_path: Path) -> None:
+    path = tmp_path / "audit.jsonl"
+    path.write_text("", encoding="utf-8")
+    log = HashChainedAuditLog(path)
+    assert log._prev_hash == "GENESIS_0000000000000000"
 
 
 def test_missing_log_is_an_empty_valid_chain(tmp_path: Path) -> None:
@@ -130,6 +167,10 @@ def test_pg_backed_chain_round_trips(tmp_path: Path) -> None:
     ok, count = log.verify_chain()
     assert ok is True
     assert count >= before + 1
+
+    reopened = HashChainedAuditLog(tmp_path / "audit.jsonl", pg_dsn=PG_DSN)
+    assert reopened._pg_ready is True
+    assert reopened._prev_hash == log._prev_hash
 
 
 # --- integrity monitor ----------------------------------------------------------
