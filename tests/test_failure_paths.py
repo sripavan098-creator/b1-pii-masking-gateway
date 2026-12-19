@@ -596,3 +596,41 @@ def test_app_boots_with_an_unreachable_mysql(tmp_path: Path) -> None:
     result = _import_app({"B1_MYSQL_DSN": "mysql://nobody@127.0.0.1:1/none"}, tmp_path)
     assert result.returncode == 0, result.stderr
     assert "sqlite" in result.stdout
+
+
+def test_a_batch_keeps_the_chain_and_the_seal_in_step(tmp_path: Path) -> None:
+    log = HashChainedAuditLog(tmp_path / "audit.jsonl")
+    log.log_event(
+        actor="admin_anita",
+        role="Admin",
+        backend="sqlite",
+        column="card_no",
+        lineage_tags=["cards.card_no"],
+        sensitivity_tag="PII_HIGH",
+        action="MASK",
+        reason_code="POLICY",
+        query_digest="d1",
+    )
+    log.log_events_batch(
+        [
+            {
+                "actor": "support_ravi",
+                "role": "Support",
+                "backend": "sqlite",
+                "column": column,
+                "lineage_tags": [f"cards.{column}"],
+                "sensitivity_tag": "PII_HIGH",
+                "action": "REDACT",
+                "reason_code": "POLICY",
+                "query_digest": "d2",
+            }
+            for column in ("card_no", "pan_no", "aadhaar_no")
+        ]
+    )
+    ok, count = log.verify_chain()
+    assert ok is True
+    assert count == 4
+    status = log.seal_status()
+    assert status["protected"] is True
+    assert status["matches"] is True
+    assert status["entries"] == 4

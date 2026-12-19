@@ -209,6 +209,9 @@ class HashChainedAuditLog:
                     with self.log_path.open("a", encoding="utf-8") as f:
                         f.write("\n".join(json.dumps(r, ensure_ascii=False) for r in records) + "\n")
                     self._prev_hash = prev_h
+                    self._pg_entries += len(records)
+                    self._file_entries += len(records)
+                    self._write_checkpoint()
                     return records
                 except Exception:
                     self._pg_conn = None
@@ -222,6 +225,8 @@ class HashChainedAuditLog:
             with self.log_path.open("a", encoding="utf-8") as f:
                 f.write("\n".join(json.dumps(r, ensure_ascii=False) for r in records) + "\n")
             self._prev_hash = prev_h
+            self._file_entries += len(records)
+            self._write_checkpoint()
             return records
 
     def log_event(
