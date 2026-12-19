@@ -109,8 +109,8 @@ def test_ai_http_endpoints_offline_stub() -> None:
     assert r_prop_adm.status_code == 200
     assert r_prop_adm.json()["weakens_protection"] is True
 
-    # AuditAnalyst summary endpoint
-    r_sum = client.get("/api/ai/audit-summary")
+    # AuditAnalyst summary endpoint (Admin/Auditor only: it reads the audit trail)
+    r_sum = client.get("/api/ai/audit-summary", headers={"Authorization": f"Bearer {sess['Auditor']}"})
     assert r_sum.status_code == 200
     assert r_sum.json()["chain_valid"] is True
 

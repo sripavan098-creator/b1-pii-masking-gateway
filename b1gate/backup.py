@@ -78,7 +78,12 @@ class BackupManager:
             items = self._read_index()
             if not items:
                 raise FileNotFoundError("No backups available to verify")
-            target = next((i for i in items if i["backup_id"] == backup_id), items[0]) if backup_id else items[0]
+            if backup_id:
+                target = next((i for i in items if i["backup_id"] == backup_id), None)
+                if target is None:
+                    raise FileNotFoundError(f"Backup '{backup_id}' not found")
+            else:
+                target = items[0]
             bkp_path = self.backup_dir / f"{target['backup_id']}.db"
             if not bkp_path.exists():
                 raise FileNotFoundError(f"Backup file '{bkp_path.name}' missing")

@@ -113,7 +113,9 @@ def test_server_side_auth_rejects_unauthenticated_and_role_override() -> None:
     assert r_verify.status_code == 200
     assert r_verify.json()["chain_valid"] is True
 
-    r_scan = client.get("/api/scan")
+    assert client.get("/api/scan").status_code == 401
+    assert client.get("/api/integrity").status_code == 401
+    r_scan = client.get("/api/scan", headers={"Authorization": f"Bearer {sess['Admin']}"})
     assert r_scan.status_code == 200
     scan_data = r_scan.json()
     assert scan_data["columns_scanned"] > 50

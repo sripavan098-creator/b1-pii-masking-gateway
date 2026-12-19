@@ -300,7 +300,14 @@ def demo_sessions() -> dict[str, str]:
 
 
 @app.get("/api/scan")
-def scan_schema(backend: str = "sqlite", sample_limit: int = Query(default=25, ge=1, le=200)) -> dict[str, Any]:
+def scan_schema(
+    backend: str = "sqlite",
+    sample_limit: int = Query(default=25, ge=1, le=200),
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    # The catalogue carries sampled cell values, so it is data, not metadata.
+    _require_auth(authorization, x_api_key)
     if backend not in gateway.backends:
         raise HTTPException(status_code=404, detail=f"Backend '{backend}' not found")
     catalog = gateway.scanner.scan_backend(gateway.backends[backend], sample_limit=sample_limit)
@@ -320,8 +327,10 @@ def run_query(
             claimed_role=req.claimed_role,
         )
     except AuthenticationError as exc:
+        # A missing, corrupt or expired credential is 401; only a valid session that asks
+        # for another role is an authorization failure (403).
         raise HTTPException(
-            status_code=401 if exc.reason_code == "AUTH_REQUIRED" else 403,
+            status_code=403 if exc.reason_code == "ROLE_OVERRIDE_BLOCKED" else 401,
             detail={"error": str(exc), "reason_code": exc.reason_code},
         )
 
@@ -366,9 +375,15 @@ def compare_roles(req: CompareRequest) -> dict[str, Any]:
     try:
         return gateway.compare_roles(callers=callers, sql=req.sql, backend_name=req.backend)
     except PolicyDeniedError as exc:
+        first = callers[0] if callers else None
         webhook_notifier.notify(
             "POLICY_DENIED",
-            {"actor": caller.actor, "role": caller.role, "backend": req.backend, "reason_code": exc.reason_code},
+            {
+                "actor": getattr(first, "actor", "unknown"),
+                "role": getattr(first, "role", "unknown"),
+                "backend": req.backend,
+                "reason_code": exc.reason_code,
+            },
         )
         raise HTTPException(status_code=403, detail={"error": str(exc), "reason_code": exc.reason_code})
     except Exception as exc:
@@ -376,7 +391,12 @@ def compare_roles(req: CompareRequest) -> dict[str, Any]:
 
 
 @app.get("/api/integrity")
-def integrity(backend: str = "sqlite") -> dict[str, Any]:
+def integrity(
+    backend: str = "sqlite",
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    _require_auth(authorization, x_api_key)
     if backend not in gateway.backends:
         raise HTTPException(status_code=404, detail=f"Backend '{backend}' not found")
     return integrity_monitor.verify(gateway.backends[backend])
@@ -521,7 +541,12 @@ def run_copilot(
 
 
 @app.get("/api/ai/audit-summary")
-def ai_audit_summary(limit: int = Query(default=200, ge=1, le=1000)) -> dict[str, Any]:
+def ai_audit_summary(
+    limit: int = Query(default=200, ge=1, le=1000),
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    _require_auth(authorization, x_api_key, {"Admin", "Auditor"})
     return audit_analyst.summarize(limit=limit)
 
 
@@ -675,7 +700,12 @@ def data_protection_journey(
 
 
 @app.post("/api/lineage")
-def interactive_lineage(req: LineageRequest) -> dict[str, Any]:
+def interactive_lineage(
+    req: LineageRequest,
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    _require_auth(authorization, x_api_key)
     if req.backend not in gateway.backends:
         raise HTTPException(status_code=404, detail=f"Backend '{req.backend}' not found")
     be = gateway.backends[req.backend]
@@ -757,10 +787,7 @@ def simulate_threat(
                 "mitigation": "Rejected forged signature; client-supplied claimed_role ignored.",
             }
 
-    try:
-        requester = gateway.auth.authenticate(authorization=authorization, api_key=x_api_key)
-    except AuthenticationError:
-        requester = None
+    requester = _require_auth(authorization, x_api_key)
 
     # The attack runs as the least-privileged role on purpose. Executing it as the
     # requesting Admin would bypass the filter-probe guard (Admin is exempt) and report
@@ -768,7 +795,7 @@ def simulate_threat(
     caller = AuthenticatedCaller(
         actor="simulated_attacker",
         role="Support",
-        tenant_id=requester.tenant_id if requester else "saffron_in",
+        tenant_id=requester.tenant_id,
         auth_method="simulated",
     )
 

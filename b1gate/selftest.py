@@ -61,13 +61,6 @@ def run_selftest(gateway: B1Gateway, backend_name: str = "sqlite") -> dict[str, 
 
         return run
 
-    def contains(caller: Any, sql: str, column: str, needle: str) -> Callable[[], tuple[str, bool]]:
-        def run() -> tuple[str, bool]:
-            actual = cell(caller, sql, column)
-            return (f"contains {needle}" if needle in actual else actual), needle in actual
-
-        return run
-
     def denied(sql: str, reason_prefix: str) -> Callable[[], tuple[str, bool]]:
         def run() -> tuple[str, bool]:
             try:

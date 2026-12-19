@@ -141,7 +141,7 @@ def test_unknown_backend_is_rejected(client: TestClient, tokens: dict[str, str])
 
 
 def test_scan_lists_tagged_columns(client: TestClient, tokens: dict[str, str]) -> None:
-    body = client.get("/api/scan", params={"sample_limit": 5}).json()
+    body = client.get("/api/scan", params={"sample_limit": 5}, headers=auth(tokens, "Admin")).json()
     catalog = {item["column"]: item["sensitivity_tag"] for item in body["catalog"]}
     assert catalog["card_no"] == "PII_HIGH"
     assert catalog["pan_no"] == "PII_HIGH"
@@ -160,7 +160,7 @@ def test_compare_shows_four_roles_on_one_query(client: TestClient, tokens: dict[
 
 
 def test_integrity_and_baseline(client: TestClient, tokens: dict[str, str]) -> None:
-    report = client.get("/api/integrity").json()
+    report = client.get("/api/integrity", headers=auth(tokens, "Auditor")).json()
     assert report["status"] == "INTEGRITY VERIFIED"
     assert report["tables_monitored"] >= 1
     assert report["changed_tables"] == []
