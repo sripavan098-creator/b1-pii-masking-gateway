@@ -418,3 +418,89 @@ def test_inserting_no_rows_is_a_no_op() -> None:
         assert insert_rows(conn, "branches", []) == 0
     finally:
         conn.close()
+
+
+def test_ner_returns_nothing_for_empty_text() -> None:
+    from b1gate.ner import LocalNER
+
+    assert LocalNER().detect_entities("") == []
+
+
+def test_scanner_skips_empty_sample_values() -> None:
+    scanner = PolicyScanner(CONFIG_DIR)
+    evidence = scanner.scan_lineage("notes", set(), [None, "", "   "])
+    assert evidence.sensitivity_tag in {"PUBLIC", "FREE_TEXT", "PII_MODERATE"}
+
+
+def test_verify_restore_defaults_to_the_newest_backup(tmp_path: Path) -> None:
+    from b1gate.backup import BackupManager
+    from b1gate.bootstrap import ensure_sqlite_db
+
+    db = tmp_path / "db.sqlite"
+    ensure_sqlite_db(db)
+    manager = BackupManager(db, tmp_path / "backups")
+    created = manager.create_backup(actor="admin_anita")
+    result = manager.verify_restore()
+    assert result["backup_id"] == created["backup_id"]
+
+
+def test_api_key_can_be_read_from_the_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from b1gate.auth import AuthResolver
+
+    monkeypatch.delenv("B1_AUTH_SECRET", raising=False)
+    monkeypatch.setenv("B1_TEST_SUPPORT_KEY", "key-from-env")
+    path = tmp_path / "users.json"
+    path.write_text(
+        json.dumps({"users": [{"actor": "support_ravi", "role": "Support", "api_key_env": "B1_TEST_SUPPORT_KEY"}]}),
+        encoding="utf-8",
+    )
+    resolver = AuthResolver(path, signing_secret="s")
+    assert resolver.authenticate(api_key="key-from-env").actor == "support_ravi"
+
+
+def test_sqlite_bootstrap_loads_the_sample_csvs(tmp_path: Path) -> None:
+    from b1gate.app import SAMPLE_DATA_DIR
+    from b1gate.bootstrap import ensure_sqlite_db
+
+    if not (SAMPLE_DATA_DIR / "customers.csv").exists():
+        pytest.skip("the sample CSV set is not present")
+    path = tmp_path / "fresh.sqlite"
+    ensure_sqlite_db(path, sample_dir=SAMPLE_DATA_DIR)
+    conn = sqlite3.connect(path)
+    try:
+        assert conn.execute("SELECT COUNT(*) FROM customers;").fetchone()[0] >= 1
+    finally:
+        conn.close()
+
+
+def test_access_requests_can_be_listed_per_actor() -> None:
+    from b1gate.enterprise import AccessRequestWorkflow
+
+    store = AccessRequestWorkflow()
+    first = store.create_request(actor="analyst_kavya", role="Analyst", target_table="cards", purpose="dispute")
+    store.create_request(actor="support_ravi", role="Support", target_table="cards", purpose="callback")
+    mine = store.list_requests(actor="analyst_kavya")
+    assert [item["request_id"] for item in mine] == [first["request_id"]]
+
+
+def test_a_self_heal_that_is_also_blocked_reports_the_block(
+    gateway, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from b1gate.ai.copilot import GatewayCopilot
+    from b1gate.gateway import PolicyDeniedError
+
+    def deny(**kwargs):
+        raise PolicyDeniedError("still blocked", "FILTER_PROBE_BLOCKED")
+
+    monkeypatch.setattr(gateway, "execute_query", deny)
+    copilot = GatewayCopilot(gateway)
+    from b1gate.auth import AuthenticatedCaller
+
+    result = copilot.ask(
+        invoker=AuthenticatedCaller(actor="admin_anita", role="Admin", tenant_id="saffron_in", auth_method="test"),
+        question="show me pan numbers",
+        backend_name="sqlite",
+        auto_heal=True,
+    )
+    assert result["blocked"] is True
+    assert any(step["action"] == "agent_self_heal_retry" and step["status"] == "BLOCKED" for step in result["agent_trace"])
