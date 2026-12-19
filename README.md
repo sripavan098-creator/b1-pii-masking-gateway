@@ -136,15 +136,15 @@ B1_PG_DSN="dbname=saffron_bank" .venv/bin/uvicorn b1gate.app:app --port 8000
 | `POST /api/auth/logout` | `Bearer` / `X-API-Key` | Revokes caller's `jti` token immediately and logs logout |
 | `GET /api/auth/sessions` / `POST /api/auth/revoke` | `Admin` | List active sessions & revoke tokens |
 | `GET /api/analytics/overview` | Authenticated | Role-scoped sensitivity counts, 9-table counts, and role tasks |
-| `GET /api/scan` | Public | Auto-tag all 9 tables (`120` columns) from schema metadata, samples, and NER |
+| `GET /api/scan` | `Bearer` / `X-API-Key` | Auto-tag all 9 tables (`120` columns) from schema metadata, samples, and NER. Gated: the report carries up to 3 sampled raw values per column, so an anonymous call was a PII sample feed |
 | `POST /api/query` | `Bearer` / `X-API-Key` | Execute read-only SQL with AST lineage, pagination (`page`, `page_size`), timeout & audit |
 | `GET /api/query/history` | Authenticated | Caller-scoped (or all for `Admin`) recent query execution history |
 | `POST /api/export` | `Admin`/`Analyst`/`Auditor` | Permission-gated masked CSV/JSON export (`403` for `Support`) |
 | `POST /api/compare` | Tokens / Keys | Run same SQL across all 4 roles with before/after DB checksums |
 | `POST /api/journey` | `Bearer` / `X-API-Key` | 6-stage Live Data Protection Journey trace with per-stage latency |
-| `POST /api/lineage` | Public | Interactive AST column-lineage graph & 4-role policy actions |
+| `POST /api/lineage` | `Bearer` / `X-API-Key` | Interactive AST column-lineage graph & 4-role policy actions (gated: it echoes the parsed query and its tags) |
 | `POST /api/threats/simulate` | `Bearer` / `X-API-Key` | 5 controlled adversarial scenarios (`alias_bypass`, `metadata_probe`, `where_inference`, `role_escalation`, `dml_mutation`) |
-| `GET /api/integrity` / `POST /api/integrity/baseline` / `POST /api/integrity/tamper-demo` | Public / `Admin` | 9-table SHA-256 verification, baseline capture, and non-destructive 1-byte tamper drill |
+| `GET /api/integrity` / `POST /api/integrity/baseline` / `POST /api/integrity/tamper-demo` | `Bearer` / `Admin` | 9-table SHA-256 verification, baseline capture, and non-destructive 1-byte tamper drill |
 | `GET /api/audit` / `GET /api/audit/verify` / `GET /api/vault/stats` | `Admin`+`Auditor` | Recent audit entries + tamper-evident hash-chain verification. Gated: the feed names the actor, role, backend and reason code of every blocked probe, which is a free oracle for timing the next attempt |
 | `GET /api/policies` / `GET /api/policies/history` / `POST /api/policies/test` / `POST /api/policies/rollback` / `POST /api/policies/reload` | `Admin` / `Auditor` | Policy inspection, dry-run rule testing, version history, rollback, and hot-reload |
 | `POST /api/dr/backup` / `GET /api/dr/status` / `POST /api/dr/verify` | `Admin` / `Auditor` | Online SQLite backup + isolated restore & `PRAGMA integrity_check` verification |
@@ -162,9 +162,11 @@ B1_PG_DSN="dbname=saffron_bank" .venv/bin/uvicorn b1gate.app:app --port 8000
 B1_PG_DSN="dbname=saffron_bank" .venv/bin/pytest -q
 ```
 
-**227 automated tests**, all offline (no network, no API key). 208 pass on a sqlite-only
-checkout; the other 19 need `B1_PG_DSN` / `B1_MYSQL_DSN` and run in CI, which brings
-`b1gate` to **90.8% line coverage** (83.7% without a database server).
+**422 automated tests**, all offline (no network, no API key). 399 pass on a sqlite-only
+checkout; the other 23 need `B1_PG_DSN` / `B1_MYSQL_DSN` and run in CI, which brings
+`b1gate` to **98.9% line coverage** (90.7% without a database server). The 32 lines that
+remain uncovered are PostgreSQL connection-loss handlers, `__main__` guards and defensive
+`return` branches that only a corrupted install can reach.
 
 - `tests/test_api_endpoints.py`: every HTTP route through `TestClient` — auth (passcode, MFA, lockout, demo switch), `/api/audit` + `/api/vault/stats` gating, scan, query/journey/compare/export, threat arena, policy twist + history, tamper drill.
 - `tests/test_offline_paths.py`: masking actions and partial-mask shapes, token vault TTL/purge, integrity baseline drift, the hosted LLM client against a real TLS server (and its stub fallback), self-test reporting on a broken chain.
@@ -172,6 +174,9 @@ checkout; the other 19 need `B1_PG_DSN` / `B1_MYSQL_DSN` and run in CI, which br
 - `tests/test_enterprise_hardening.py`: Token revocation, RFC 6238 TOTP MFA, failed-login lockout, rate limiter, pagination, permission-gated CSV export, policy versioning/rollback, DR backup/restore verification, diagnostics, real notifications, access request workflow, and compliance evidence.
 - `tests/test_signature_features.py`: 4-role login, analytics overview, 6-stage journey, interactive lineage, threat simulation arena, non-destructive tamper drill, and security intelligence.
 - `tests/test_tracks_abcd.py`: Persistent PG audit/baseline hooks, expanded Indian PII patterns (`GSTIN`, `VOTER_ID`, `DRIVING_LICENCE`), Hindi/Telugu NER cues, `/metrics`, webhook no-op, and UI smoke checks.
+- `tests/test_route_contract.py`: the HTTP contract of every route — anonymous, forged and wrong-role matrices for all gated endpoints, the exact `401` vs `403` split, error codes, and response shapes.
+- `tests/test_failure_paths.py`: corrupt audit seal, unreachable Postgres/MySQL at boot, missing and tampered backups, policy rollback, a checkpoint that cannot be written, and an app import with the database down.
+- `tests/test_engine_edges.py`: CTE/star/subquery lineage, a write hidden inside a `SELECT`, junit and coverage inputs, self-test denial reporting, self-heal heuristics, and the SQLite dialect fallback.
 - `tests/test_ai_and_ner.py`, `tests/test_backend_parity.py`, `tests/test_sql_guard.py`, `tests/test_synthetic_pii.py`, `tests/test_masking_roles.py`, `tests/test_security_controls.py`.
 
 ---
